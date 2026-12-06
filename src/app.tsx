@@ -87,7 +87,7 @@ export function App() {
 }
 
 /** Where configuring Oathweave browser sign-in for HiveXUI is described. */
-export const BROWSER_SIGN_IN_DOCS = 'https://github.com/ChefTaco/HiveXUI#runtimejson';
+export const BROWSER_SIGN_IN_DOCS = 'https://github.com/HiveMagnus/HiveXUI#runtimejson';
 
 /**
  * No Oathweave browser sign-in is configured. HiveXUI never asks for a password on a product's

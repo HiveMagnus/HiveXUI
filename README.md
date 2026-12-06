@@ -5,8 +5,8 @@ across every installed product. It is a static React application. Every operatio
 owning product's API with the signed-in user's own credentials. Products keep their independent
 APIs and can still run without it.
 
-It is one product in the [Hive:Magnus](https://github.com/ChefTaco/hive) suite. The
-[Hive installer](https://github.com/ChefTaco/hive#readme) deploys tested combinations of the
+It is one product in the [Hive:Magnus](https://github.com/HiveMagnus/Hive) suite. The
+[Hive installer](https://github.com/HiveMagnus/Hive#readme) deploys tested combinations of the
 suite's products.
 
 This project was extracted from Hive with its migration history and client protocols intact.
@@ -31,7 +31,7 @@ The sidebar has one section per installed product, plus Hive and System.
 | Studio | `ardentstudio` | Ardent Project Studio: Projects and Gallery open a fullscreen page at `/studio`. Needs at least one Ardent agent in Magnus |
 | System | | API docs and settings |
 
-Cindertrace's [investigation lab](https://github.com/ChefTaco/cindertrace/blob/main/docs/INVESTIGATION-LAB.md)
+Cindertrace's [investigation lab](https://github.com/HiveMagnus/Cindertrace/blob/main/docs/INVESTIGATION-LAB.md)
 is a separate disposable installation that rejects Oathweave settings. HiveXUI serves it in local
 mode (below) and adds the Lab tab only when the connected Cindertrace reports its lab enabled.
 
@@ -44,7 +44,7 @@ installations without the suite. Cindertrace 0.8.0 removed its own console: its 
 and the lab serve HiveXUI in local mode. Every product API stays usable on its own, by native
 clients and scripts.
 Synthetic browser renders do not establish backend authorization or workflow parity. See the
-[releases](https://github.com/ChefTaco/HiveXUI/releases) for what has been published.
+[releases](https://github.com/HiveMagnus/HiveXUI/releases) for what has been published.
 
 ## Theme
 

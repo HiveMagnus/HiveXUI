@@ -2,7 +2,7 @@
   "schema": 1,
   "product": "magnus-browser",
   "version": 1,
-  "repository": "https://github.com/ChefTaco/magnus",
+  "repository": "https://github.com/HiveMagnus/Magnus",
   "revision": "6e4801bcbf20644ffba4dd0717b5ec2e5b778dfe",
   "files": [
     {

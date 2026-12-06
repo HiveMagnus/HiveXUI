@@ -2,19 +2,19 @@ Hive
 Copyright 2026 ChefTaco and contributors
 
 This product includes software developed by ChefTaco and contributors
-(https://github.com/ChefTaco/hive).
+(https://github.com/HiveMagnus/Hive).
 
 Security console components and contracts are derived from Cindertrace:
-https://github.com/ChefTaco/cindertrace
+https://github.com/HiveMagnus/Cindertrace
 Cindertrace, Copyright contributors.
 Includes Security Fusion code derived from Magnus, Copyright Magnus contributors.
 
 Magnus console pages and browser contracts are derived from Magnus:
-https://github.com/ChefTaco/magnus
+https://github.com/HiveMagnus/Magnus
 Original Apache-2.0 license is retained in notices/.
 
 Browser-safe chat contract declarations are derived from ChatterMost:
-https://github.com/ChefTaco/ChatterMost
+https://github.com/HiveMagnus/ChatterMost
 ChatterMost, Copyright ChatterMost contributors.
 An independent Mattermost-compatible project; no affiliation or certification is implied.
 
@@ -24,15 +24,15 @@ HiveXUI's own browser dependency licenses and version inventory are collected du
 its build and included under /licenses in the static distribution.
 
 Browser-safe model administration contracts are derived from Emberpath:
-https://github.com/ChefTaco/Emberpath
+https://github.com/HiveMagnus/Emberpath
 Original Apache-2.0 license and source notice are retained in notices/.
 
 Browser-safe memory API contracts are derived from HiveMem:
-https://github.com/ChefTaco/HiveMem
+https://github.com/HiveMagnus/HiveMem
 Original Apache-2.0 license and source notice are retained in notices/.
 
 Browser-safe identity contracts are derived from Oathweave:
-https://github.com/ChefTaco/Oathweave
+https://github.com/HiveMagnus/Oathweave
 Browser-safe registry contracts are derived from HiveSkills:
-https://github.com/ChefTaco/HiveSkills
+https://github.com/HiveMagnus/HiveSkills
 Original Apache-2.0 licenses and source notices are retained in notices/.

@@ -1,5 +1,5 @@
 {
-  "repository": "https://github.com/ChefTaco/magnus",
+  "repository": "https://github.com/HiveMagnus/Magnus",
   "revision": "0ea5943222ae77c8ccf05f41be40faaf681ef9d4",
   "note": "Pages and components ported from apps/dashboard. Each work package lists its source files in routes/<package>.provenance.json."
 }

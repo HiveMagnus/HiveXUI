@@ -14,7 +14,7 @@ export function verifyMagnusContracts(directory) {
     manifest.schema !== 1 ||
     manifest.product !== 'magnus-browser' ||
     !Number.isInteger(manifest.version) ||
-    manifest.repository !== 'https://github.com/ChefTaco/magnus' ||
+    manifest.repository !== 'https://github.com/HiveMagnus/Magnus' ||
     !/^[a-f0-9]{40}$/u.test(manifest.revision) ||
     JSON.stringify(manifest.files?.map((file) => file.path)) !== JSON.stringify(NAMES)
   )
