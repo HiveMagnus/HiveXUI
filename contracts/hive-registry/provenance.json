@@ -2,7 +2,7 @@
   "schema": 1,
   "product": "hive-registry-browser",
   "version": 5,
-  "repository": "https://github.com/ChefTaco/hive",
+  "repository": "https://github.com/HiveMagnus/Hive",
   "revision": "41f7fbccc4a8fd5ff0d99cc7d97fa60abb5bffba",
   "files": [
     {

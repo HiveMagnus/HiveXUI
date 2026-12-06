@@ -82,13 +82,13 @@ export const decideTaskRecovery = (taskId: string, decision: RecoveryDecision, i
 // ── Lineage ──
 
 /*
- * Ardent's GET /tasks/{id}/lineage (ChefTaco/Ardent src/lineage.ts). Studio relays it as-is (a record in
+ * Ardent's GET /tasks/{id}/lineage (HiveMagnus/Ardent src/lineage.ts). Studio relays it as-is (a record in
  * its contract) and no browser contract describes it, so it is read here, leniently.
  */
 const optional = <S extends z.ZodType>(schema: S) => schema.optional().catch(undefined);
 const text = z.string().nullable().catch(null);
 const count = z.number().int().nullable().catch(null);
-/** Ardent's `GET /tasks/{id}/lineage` (ChefTaco/Ardent src/lineage.ts), passed through Magnus and Studio. */
+/** Ardent's `GET /tasks/{id}/lineage` (HiveMagnus/Ardent src/lineage.ts), passed through Magnus and Studio. */
 const requestSourcesSchema = z.object({
   total: z.number().int().nonnegative(),
   sources: z.array(z.object({

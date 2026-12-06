@@ -6,7 +6,7 @@ const bytes = readFileSync(
 const spec = JSON.parse(bytes);
 const provenance = JSON.parse(readFileSync(new URL('../contracts/hivemem.provenance.json', import.meta.url), 'utf8'));
 if (provenance.schema !== 1 || provenance.product !== 'hivemem' || provenance.contractVersion !== 1 ||
-    provenance.repository !== 'https://github.com/ChefTaco/HiveMem' || provenance.source !== 'docs/openapi.json' ||
+    provenance.repository !== 'https://github.com/HiveMagnus/HiveMem' || provenance.source !== 'docs/openapi.json' ||
     !/^[a-f0-9]{40}$/.test(provenance.revision) || !/^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(provenance.productVersion) ||
     provenance.sha256 !== createHash('sha256').update(bytes).digest('hex'))
   throw Error('HiveMem immutable API contract provenance drift');

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 const root = new URL('../contracts/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('embermend.provenance.json', root), 'utf8'));
-if (manifest.schema !== 1 || manifest.product !== 'embermend-browser' || manifest.repository !== 'https://github.com/ChefTaco/Embermend' || !/^[a-f0-9]{40}$/u.test(manifest.revision) || !/^\d+\.\d+\.\d+$/u.test(manifest.version) || manifest.files?.length !== 1) throw new Error('Embermend contract provenance drift');
+if (manifest.schema !== 1 || manifest.product !== 'embermend-browser' || manifest.repository !== 'https://github.com/HiveMagnus/Embermend' || !/^[a-f0-9]{40}$/u.test(manifest.revision) || !/^\d+\.\d+\.\d+$/u.test(manifest.version) || manifest.files?.length !== 1) throw new Error('Embermend contract provenance drift');
 const file = manifest.files[0];
 if (file.path !== 'embermend.generated.ts' || file.source !== 'packages/contracts/src/index.ts' || !/^[a-f0-9]{64}$/u.test(file.sourceSha256)) throw new Error('Unexpected Embermend contract source');
 const source = readFileSync(new URL(file.path, root), 'utf8');

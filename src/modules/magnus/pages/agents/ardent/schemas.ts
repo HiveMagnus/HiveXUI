@@ -1,5 +1,5 @@
 // The Ardent routes have no released browser contract yet, so their shapes live here. Each one names
-// its source in the Magnus repository, or in the Ardent repository (ChefTaco/Ardent) for the runtime's
+// its source in the Magnus repository, or in the Ardent repository (HiveMagnus/Ardent) for the runtime's
 // own API. A node's Ardent reports these, so they are read leniently.
 import { z } from 'zod';
 import { executionRefsSchema, taskRecoverySchema } from '../../../../../lib/execution';
@@ -118,7 +118,7 @@ export const ardentProfilesResponseSchema = ok(z.array(ardentProfileSummarySchem
   reachable: z.boolean(),
 })));
 
-// ChefTaco/Ardent src/api.ts: every resource and action answers inside { success, data }.
+// HiveMagnus/Ardent src/api.ts: every resource and action answers inside { success, data }.
 export const revisionedTextSchema = z.object({ text: z.string(), revision: z.string() });
 export type RevisionedText = z.output<typeof revisionedTextSchema>;
 export const revisionSchema = z.object({ revision: z.string() });
