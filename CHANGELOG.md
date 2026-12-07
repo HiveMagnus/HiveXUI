@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.22.2] - 2026-12-07
+
 - Serve HiveXUI from NGINX on Chainguard Wolfi with the existing non-root UID,
   read-only runtime, SPA routing and response headers.
 
