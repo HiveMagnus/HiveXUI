@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 /** The static container's nginx.conf must send the security headers on every route. */
 const config = readFileSync(new URL('../nginx.conf', import.meta.url), 'utf8').replace(/#.*$/gm, '');
+const runtime = readFileSync(new URL('../nginx-runtime.conf', import.meta.url), 'utf8');
 const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
 
 const POLICY =
@@ -84,14 +85,23 @@ describe('static serving', () => {
   });
 
   it('runs on an nginx that understands add_header_inherit', () => {
-    const version = /^FROM nginxinc\/nginx-unprivileged:(\d+)\.(\d+)\.(\d+)-alpine@sha256:[a-f0-9]{64}$/m.exec(dockerfile);
-    expect(version, 'runtime base pinned by exact version and digest').not.toBeNull();
+    expect(dockerfile).toMatch(/^FROM cgr\.dev\/chainguard\/wolfi-base@sha256:[a-f0-9]{64}$/m);
+    const version = /nginx-mainline>=(\d+)\.(\d+)\.(\d+)-r\d+/.exec(dockerfile);
+    expect(version, 'minimum nginx package version').not.toBeNull();
     const [major, minor, patch] = version!.slice(1).map(Number) as [number, number, number];
     expect(major * 1e6 + minor * 1e3 + patch).toBeGreaterThanOrEqual(1_029_003);
   });
 
   it('serves as the unprivileged user', () => {
-    expect(dockerfile.trimEnd().split('\n').filter((line) => line.startsWith('USER ')).at(-1)).toBe('USER 101');
+    expect(dockerfile.trimEnd().split('\n').filter((line) => line.startsWith('USER ')).at(-1)).toBe('USER 101:101');
+  });
+
+  it('loads the site config and writes runtime files under the writable /tmp', () => {
+    expect(runtime).toContain('include /etc/nginx/conf.d/hivexui.conf;');
+    expect(runtime).toMatch(/^pid \/tmp\/nginx\.pid;/m);
+    const temporaryPaths = [...runtime.matchAll(/_temp_path\s+(\S+);/g)];
+    expect(temporaryPaths).toHaveLength(5);
+    for (const [, path] of temporaryPaths) expect(path).toMatch(/^\/tmp\//);
   });
 });
 
@@ -122,7 +132,7 @@ describe('the access log', () => {
 
   it('is the only format any route logs with', () => {
     const logs = [...config.matchAll(/access_log\s+([^;]+);/g)].map((match) => match[1]!.trim());
-    expect(server.directives).toContain(`access_log /var/log/nginx/access.log ${name}`);
+    expect(server.directives).toContain(`access_log /dev/stdout ${name}`);
     for (const log of logs) expect(log === 'off' || log.endsWith(` ${name}`), log).toBe(true);
   });
 });

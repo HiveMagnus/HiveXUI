@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Serve HiveXUI from NGINX on Chainguard Wolfi with the existing non-root UID,
+  read-only runtime, SPA routing and response headers.
+
 ## [0.22.1] - 2026-12-04
 
 - Follow cursor pages for Studio task history. Embermend can load older occurrences on demand and keeps verification incomplete until every occurrence is read.
