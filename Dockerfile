@@ -5,16 +5,17 @@ RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
-USER root
-# The console only serves static files. Remove unused modules tied to the base nginx version
-# so Alpine can supply the patched nginx package before a refreshed base image is available.
-# OpenSSL 3.5.10 fixes CVE-2026-107494; requiring it fails the build if the mirror lacks it.
-RUN apk del --no-cache curl nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt \
- && apk upgrade --no-cache \
- && apk add --no-cache --upgrade 'nginx>=1.30.7-r0' 'libssl3>=3.5.10-r0' 'libcrypto3>=3.5.10-r0'
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+FROM cgr.dev/chainguard/wolfi-base@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd
+# Wolfi's maintained nginx package uses OpenSSL 4. The UI only serves static files.
+RUN apk upgrade --no-cache \
+ && apk add --no-cache 'nginx-mainline>=1.31.10-r1' nginx-mainline-mime-types wget \
+    'openssl-4.0-libssl>=4.0.4-r0' 'openssl-4.0-libcrypto>=4.0.4-r0'
+COPY nginx-runtime.conf /etc/nginx/nginx.conf
+COPY nginx.conf /etc/nginx/conf.d/hivexui.conf
 COPY --from=build /build/dist /usr/share/nginx/html
-USER 101
+USER 101:101
 EXPOSE 8080
+ENTRYPOINT []
+STOPSIGNAL SIGQUIT
 HEALTHCHECK --interval=10s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/health
+CMD ["nginx", "-e", "/dev/stderr", "-g", "daemon off;"]
