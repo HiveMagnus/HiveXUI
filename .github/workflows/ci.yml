@@ -34,6 +34,18 @@ jobs:
       - run: npm run check:private
       - name: Install Chromium and system dependencies
         timeout-minutes: 8
-        run: npx playwright install --with-deps chromium
+        run: |
+          npx playwright install chromium
+          chromium_ready() {
+            node --input-type=module -e '
+              import { chromium } from "@playwright/test";
+              const browser = await chromium.launch({ timeout: 15000 });
+              await browser.close();
+            '
+          }
+          if ! chromium_ready; then
+            npx playwright install-deps chromium
+            chromium_ready
+          fi
       - name: Accessibility check against a mocked runtime
         run: npm run e2e:a11y
