@@ -185,6 +185,12 @@ function configure(port) {
       [studioMagnus]: { audience: 'magnus', permissions: ['magnus:ardent'], lifetimeSeconds: 300, rotationOwner: 'hive-suite', issuer: 'browser' },
       [studioHivemem]: { audience: 'hivemem', permissions: ['hivemem:workspaces:write', 'hivemem:memories:write'], lifetimeSeconds: 300, rotationOwner: 'hive-suite' },
       [magnusHivemem]: { audience: 'hivemem', permissions: magnusHivememScopes.map(scope => `hivemem:${scope}`), lifetimeSeconds: 300, rotationOwner: 'hive-suite' } }))
+    // Match the suite's Studio delegation. The exchange remains bound to a Studio user's sign-in.
+    + line('IAM_TOKEN_EXCHANGE_POLICIES', JSON.stringify({
+      [studioMagnus]: { subjectAudiences: ['ardentstudio'], audiences: {
+        magnus: { permissions: ['magnus:view', 'magnus:operate', 'magnus:admin'], lifetimeSeconds: 120 },
+      } },
+    }))
     + line('IAM_MACHINE_CLIENT_SECRETS', JSON.stringify({ [studioMagnus]: s.studioMagnus, [studioHivemem]: s.studioHivemem, [magnusHivemem]: s.magnusHivemem }))
     + line('TLS_CERT_PATH', '/config/tls.crt') + line('TLS_KEY_PATH', '/config/tls.key') + line('CORS_ORIGIN', origin)
     + line('WEBAUTHN_RP_ID', 'localhost') + line('WEBAUTHN_RP_ORIGIN', origin) + line('WEBAUTHN_RP_NAME', 'Oathweave')
