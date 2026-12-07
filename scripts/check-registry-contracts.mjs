@@ -21,7 +21,7 @@ export function verifyRegistryContracts(directory) {
     manifest.schema !== 1 ||
     manifest.product !== 'hive-registry-browser' ||
     !Number.isInteger(manifest.version) ||
-    manifest.repository !== 'https://github.com/ChefTaco/hive' ||
+    manifest.repository !== 'https://github.com/HiveMagnus/Hive' ||
     !/^[a-f0-9]{40}$/u.test(manifest.revision) ||
     JSON.stringify(Object.keys(manifest).sort()) !== JSON.stringify(['files', 'product', 'repository', 'revision', 'schema', 'version']) ||
     JSON.stringify(manifest.files?.map((file) => file.path)) !== JSON.stringify(NAMES)

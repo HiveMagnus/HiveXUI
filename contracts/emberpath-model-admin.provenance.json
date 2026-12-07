@@ -3,7 +3,7 @@
   "product": "emberpath-model-admin",
   "contractVersion": 1,
   "productVersion": "2.6.0",
-  "repository": "https://github.com/ChefTaco/Emberpath",
+  "repository": "https://github.com/HiveMagnus/Emberpath",
   "revision": "7cd32f83a0cf59fd69872dfb0e53ec9f8fff2daa",
   "source": "src/contracts/model-admin.ts",
   "sha256": "6b2d9556b52b87c711d1f1f23042e7cd810bc03eac903f383049ad8c83b3ec21"

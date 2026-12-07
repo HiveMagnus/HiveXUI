@@ -33,19 +33,19 @@ jobs:
           persist-credentials: false
       # The stack builds these public products from their default branches.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { repository: ChefTaco/magnus, path: products/Magnus, persist-credentials: false }
+        with: { repository: HiveMagnus/Magnus, path: products/Magnus, persist-credentials: false }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { repository: ChefTaco/Ardent, path: products/Ardent, persist-credentials: false }
+        with: { repository: HiveMagnus/Ardent, path: products/Ardent, persist-credentials: false }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { repository: ChefTaco/ArdentStudio, path: products/ArdentStudio, persist-credentials: false }
+        with: { repository: HiveMagnus/ArdentStudio, path: products/ArdentStudio, persist-credentials: false }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { repository: ChefTaco/Oathweave, path: products/Oathweave, persist-credentials: false }
+        with: { repository: HiveMagnus/Oathweave, path: products/Oathweave, persist-credentials: false }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { repository: ChefTaco/HiveMem, path: products/HiveMem, persist-credentials: false }
+        with: { repository: HiveMagnus/HiveMem, path: products/HiveMem, persist-credentials: false }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { repository: ChefTaco/HiveSkills, path: products/HiveSkills, persist-credentials: false }
+        with: { repository: HiveMagnus/HiveSkills, path: products/HiveSkills, persist-credentials: false }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { repository: ChefTaco/Hive, path: products/Hive, persist-credentials: false, sparse-checkout: deployment }
+        with: { repository: HiveMagnus/Hive, path: products/Hive, persist-credentials: false, sparse-checkout: deployment }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24.22.3

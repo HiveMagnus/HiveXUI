@@ -9,7 +9,7 @@ Security fixes are released for the latest `0.x` version of HiveXUI.
 Please **do not** report security vulnerabilities through public GitHub issues.
 
 Report them privately through
-[GitHub private vulnerability reporting](https://github.com/ChefTaco/HiveXUI/security/advisories/new).
+[GitHub private vulnerability reporting](https://github.com/HiveMagnus/HiveXUI/security/advisories/new).
 Please include:
 
 - the affected module (for example Magnus, Studio, chat or sign-in) and version or commit

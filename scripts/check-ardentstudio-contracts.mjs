@@ -17,7 +17,7 @@ export function verifyArdentStudioContracts(manifest, read) {
     manifest.schema !== 1 ||
     manifest.product !== 'ardentstudio-browser' ||
     !Number.isInteger(manifest.version) ||
-    manifest.repository !== 'https://github.com/ChefTaco/ArdentStudio' ||
+    manifest.repository !== 'https://github.com/HiveMagnus/ArdentStudio' ||
     !/^[a-f0-9]{40}$/u.test(manifest.revision) ||
     JSON.stringify(manifest.files?.map((file) => [file.path, file.source])) !== JSON.stringify(FILES.map((file) => [file.path, file.source]))
   )
