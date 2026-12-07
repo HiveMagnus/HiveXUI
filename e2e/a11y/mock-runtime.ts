@@ -716,7 +716,7 @@ export const FIXED_NOW = new Date(NOW_MS);
 /** Serve the runtime and product APIs from fixtures. `log` collects requests that had no fixture. */
 /** Oathweave's browser API as HiveXUI uses it: the session, authorization, code exchange and keys. */
 const SIGNING = generateKeyPair('RS256', { extractable: true });
-async function identity(page: Page, route: import('@playwright/test').Route, target: string, request: Request, signedOut: boolean): Promise<boolean> {
+async function identity(route: import('@playwright/test').Route, target: string, request: Request, signedOut: boolean, now: number): Promise<boolean> {
   const answer = async (status: number, json: unknown) => { await route.fulfill({ status, json }); return true; };
   if (target === '/api/iam/browser/session')
     return signedOut ? answer(401, { error: 'UNAUTHORIZED', message: 'Sign in to continue' }) : answer(200, { principal: { sub: ADMIN.id, username: ADMIN.username, roles: ADMIN.roles, permissions: ADMIN.permissions } });
@@ -731,8 +731,6 @@ async function identity(page: Page, route: import('@playwright/test').Route, tar
     const { client, nonce } = JSON.parse(Buffer.from(body.code, 'base64url').toString()) as { client: string; nonce: string };
     const access = `fixture-access-${client}`;
     const at_hash = createHash('sha256').update(access).digest().subarray(0, 16).toString('base64url');
-    // Sign with the page's clock, which most tests freeze: the page checks the token's times.
-    const now = Math.floor((await page.evaluate(() => Date.now())) / 1000);
     const id = await new SignJWT({ nonce, at_hash, auth_time: now }).setProtectedHeader({ alg: 'RS256', kid: 'a11y' })
       .setSubject(ADMIN.id).setIssuer(ISSUER).setAudience(client).setIssuedAt(now).setExpirationTime(now + 300).sign((await SIGNING).privateKey);
     return answer(200, { access_token: access, id_token: id, token_type: 'Bearer', expires_in: 900 });
@@ -741,6 +739,9 @@ async function identity(page: Page, route: import('@playwright/test').Route, tar
 }
 
 export async function installMocks(page: Page, log: string[] = [], options: { signedOut?: boolean } = {}): Promise<string[]> {
+  // Match the browser clock, which most tests freeze, before installing the routes.
+  // A token exchange can still be in flight when the page closes.
+  const now = Math.floor((await page.evaluate(() => Date.now())) / 1000);
   // Chat opens a websocket; accept it locally (never forwarded) so the page shows "Connected".
   await page.routeWebSocket(/\/api\/chat\/api\/v4\/websocket/, () => {});
   await page.route(/\/runtime\.json(\?.*)?$/, (route) => route.fulfill({ json: RUNTIME }));
@@ -748,7 +749,7 @@ export async function installMocks(page: Page, log: string[] = [], options: { si
     const request = route.request();
     const url = new URL(request.url());
     const target = url.pathname + url.search;
-    if (await identity(page, route, target, request, options.signedOut ?? false)) return;
+    if (await identity(route, target, request, options.signedOut ?? false, now)) return;
     for (const [method, pattern, value] of [...MOCK_ROUTES, ...ROUTES]) {
       if (method !== request.method()) continue;
       const match = target.match(pattern);
