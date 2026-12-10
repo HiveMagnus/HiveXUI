@@ -1,6 +1,6 @@
 import { Panel } from '@ui';
 import { RecentWork } from '@edition/overview';
-import { linkTo } from '../../lib/routes';
+import { crossLink, linkTo } from '../../lib/routes';
 import { productInstalled } from '../../lib/runtime';
 import type { OverviewRow } from './index';
 
@@ -15,6 +15,7 @@ export function StartByIntent({ admin, rows = [] }: { admin: boolean; rows?: rea
   const studio = productInstalled('ardentstudio');
   const denied = (key:string) => rows.some(r=>r.key===key && r.state==='denied');
   const setup = linkTo('hive', 'setup', { intent: intent ?? 'run' });
+  const hosts = crossLink('magnus', '/nodes');
   return <Panel title="What would you like to do?">
     <nav aria-label="Agent workflows" className="flex flex-wrap gap-4">
       {Object.entries(intentNames).map(([key, name]) =>
@@ -26,7 +27,7 @@ export function StartByIntent({ admin, rows = [] }: { admin: boolean; rows?: rea
       <a href={starter}>Open the editable starter</a>
     </div> : null}
     {intent === 'run' ? <div>
-      {managed && denied('magnus') ? <p>Your sign-in lacks fleet access. Ask your Magnus administrator for access to the enrolled host.</p> : managed ? <><p>Choose an enrolled host to see its agents and their work.</p><a href={linkTo('magnus', '/nodes')}>Open fleet hosts</a></>
+      {managed && denied('magnus') ? <p>Your sign-in lacks fleet access. Ask your Magnus administrator for access to the enrolled host.</p> : managed ? <><p>Choose an enrolled host to see its agents and their work.</p>{hosts && <a href={hosts}>Open fleet hosts</a>}</>
         : <p>Magnus is needed to manage hosts from this installation. {admin ? <a href={setup}>Review installation setup</a> : 'Ask an installation administrator to add Magnus and grant fleet access.'}</p>}
     </div> : null}
     {intent === 'improve' ? <div>

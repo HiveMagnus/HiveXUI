@@ -177,10 +177,20 @@ jobs:
           ARM64: ${{ needs.build.outputs[format('digest-{0}-arm64', matrix.edition)] }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          if docker buildx imagetools inspect "$IMAGE:$version" >/dev/null 2>&1; then
-            echo "Refusing to overwrite $IMAGE:$version" >&2; exit 1
+          # A version tag is written once. "Re-run failed jobs" keeps the build job's digests, so a
+          # leg that failed after it tagged (or whose sibling edition failed) finds its own tag
+          # here: the same two images, which it keeps, and then attests again. A tag that holds
+          # anything else is never replaced. That includes "Re-run all jobs", which builds new images.
+          if existing=$(docker buildx imagetools inspect "$IMAGE:$version" --raw 2>/dev/null); then
+            held=$(jq -c '[.manifests[]?.digest] | sort' <<< "$existing" || true)
+            wanted=$(jq -cn --arg amd64 "$AMD64" --arg arm64 "$ARM64" '[$amd64, $arm64] | sort')
+            if [[ "$held" != "$wanted" ]]; then
+              echo "Refusing to overwrite $IMAGE:$version: it holds $held, not $wanted" >&2; exit 1
+            fi
+            echo "$IMAGE:$version already holds these two images; keeping it"
+          else
+            docker buildx imagetools create --tag "$IMAGE:$version" "$IMAGE@$AMD64" "$IMAGE@$ARM64"
           fi
-          docker buildx imagetools create --tag "$IMAGE:$version" "$IMAGE@$AMD64" "$IMAGE@$ARM64"
           digest=$(docker buildx imagetools inspect "$IMAGE:$version" --format '{{json .Manifest.Digest}}' | tr -d '"')
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "digest-$EDITION=$digest" >> "$GITHUB_OUTPUT"

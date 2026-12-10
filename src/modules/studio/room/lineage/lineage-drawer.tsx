@@ -6,7 +6,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { GitBranch, History } from 'lucide-react';
 import { Badge, Button, Drawer, EmptyState, LoadingRows, ResourceError } from '@ui';
 import { formatBytes } from '../../projects/logic';
-import { linkTo } from '../../../../lib/routes';
+import { crossLink } from '../../../../lib/routes';
 import { traceOutcome } from '../../../agents/trace-outcome';
 import type { StudioFile, Task } from '../../api/endpoints';
 import { downloadOriginal } from '../../review/api';
@@ -160,6 +160,9 @@ function AttemptSection({ attempt: entry, files,index, count, traces }: { files:
   const requestedStep = search.get('step')?.split('/').at(-1);
   const selectedRequest = search.get('modelRequest');
   const latest = artifactAttempt || entry.current || index === count - 1;
+  // Null where this UI has no HiveMem or Emberpath pages (the Ops edition): the facts stay, unlinked.
+  const memoriesHref = crossLink('hivemem', 'memories');
+  const tracesLinked = crossLink('emberpath', 'traces') !== null;
   const heading = (
     <h4 id={headingId} className="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold text-text-strong">
       <GitBranch className="size-4" aria-hidden="true" />
@@ -182,7 +185,7 @@ function AttemptSection({ attempt: entry, files,index, count, traces }: { files:
       {attempt.project_search && <details><summary>Project memory returned {attempt.project_search.returned_ids.length} records</summary>
         <p>HiveMem returned these authorized records for this query, with a limit of {attempt.project_search.limit}.</p>
         <ul>{attempt.project_search.returned_ids.map(id=><li key={id}><code>{id}</code></li>)}</ul>
-        <StudioLink href={linkTo('hivemem','memories')}>Open HiveMem records</StudioLink></details>}
+        {memoriesHref && <StudioLink href={memoriesHref}>Open HiveMem records</StudioLink>}</details>}
       <Collapsible title="Model attempts" count={attempt.model_attempts.length} open={latest}>
         {attempt.model_attempts.length ? (
           <ul className="m-0 grid gap-2 p-0" aria-label="Model attempts">
@@ -208,7 +211,7 @@ function AttemptSection({ attempt: entry, files,index, count, traces }: { files:
                         <Badge tone={outcome.tone}>{outcome.label}</Badge>
                         {trace.provider?.name ?? trace.providerId ?? null}
                         {trace.attempts && trace.attempts.length > 1 ? ` · ${trace.attempts.length} provider attempts${trace.attempts.some((step) => step.failover) ? ', failover' : ''}` : ''}
-                        <StudioLink href={linkTo('emberpath', 'traces', { trace: trace.id })}>Emberpath trace</StudioLink>
+                        {tracesLinked && <StudioLink href={crossLink('emberpath', 'traces', { trace: trace.id })}>Emberpath trace</StudioLink>}
                       </span>
                     );
                   })}

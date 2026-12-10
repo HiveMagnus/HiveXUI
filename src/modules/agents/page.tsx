@@ -6,7 +6,7 @@ import { Badge, Button, buttonClass, DataTable, EmptyState, LoadingRows, PageHea
 import { RouteLink } from '../../components/route-link';
 import { HiveApiError } from '../../lib/api-error';
 import { formatTime, relativeTime } from '../../lib/format';
-import { linkTo, routeFor } from '../../lib/routes';
+import { crossLink, routeFor } from '../../lib/routes';
 import { parseExecutionRef } from '@hivemagnus/hive-common/execution';
 import { recoveryChip } from '../../lib/execution';
 import { agentSources as liveSources } from '@edition/agent-sources';
@@ -194,9 +194,9 @@ function IdentityFacts({ identity }: { identity: IdentityState }) {
 
 function NodePanel({ sources, nodeId }: { sources: AgentSources; nodeId: string }) {
   const node = useLoad((signal) => sources.node(nodeId, signal), [nodeId, sources]);
-  const href = linkTo('magnus', '/nodes/:nodeId', { nodeId });
+  const href = crossLink('magnus', '/nodes/:nodeId', { nodeId });
   return (
-    <Panel title="Node" eyebrow="Magnus" padding="sm" actions={<RouteLink href={href} className={buttonClass({ size: 'sm', className: 'no-underline' })}>Open node<ArrowUpRight className="btn-ico" aria-hidden="true" /></RouteLink>}>
+    <Panel title="Node" eyebrow="Magnus" padding="sm" actions={href && <RouteLink href={href} className={buttonClass({ size: 'sm', className: 'no-underline' })}>Open node<ArrowUpRight className="btn-ico" aria-hidden="true" /></RouteLink>}>
       {node.error instanceof HiveApiError && node.error.status === 404 ? (
         <EmptyState compact title="Magnus has no node with this ID" />
       ) : (
@@ -232,7 +232,7 @@ function ProfilePanel({ sources, agent, identity }: { sources: AgentSources; age
         : null,
     [runtime, agent.agentRef, sources],
   );
-  const href = runtime === 'ardent' ? linkTo('magnus', '/ardent/profiles/:id', { id: agent.agentRef }) : runtime === 'hermes' ? linkTo('magnus', '/orchestra/profiles') : null;
+  const href = runtime === 'ardent' ? crossLink('magnus', '/ardent/profiles/:id', { id: agent.agentRef }) : runtime === 'hermes' ? crossLink('magnus', '/orchestra/profiles') : null;
   return (
     <Panel
       title="Agent profile"
@@ -304,12 +304,13 @@ function Memories({ sources, actorId }: { sources: AgentSources; actorId: string
     event.preventDefault();
     setQuery(draft);
   }
+  const href = crossLink('hivemem', 'memories', { agent: actorId });
   return (
     <Panel
       title="Memories"
       eyebrow="HiveMem"
       description={stats.data ? `${stats.data.memories} memories in ${stats.data.sessions} sessions` : undefined}
-      actions={<RouteLink href={linkTo('hivemem', 'memories', { agent: actorId })} className={buttonClass({ size: 'sm', className: 'no-underline' })}>Open in Memories<ArrowUpRight className="btn-ico" aria-hidden="true" /></RouteLink>}
+      actions={href && <RouteLink href={href} className={buttonClass({ size: 'sm', className: 'no-underline' })}>Open in Memories<ArrowUpRight className="btn-ico" aria-hidden="true" /></RouteLink>}
     >
       <form className="inline-actions mb-3" onSubmit={search} role="search" aria-label="Search this agent's memories">
         <label className="sr-only" htmlFor="agent360-memory-query">Search this agent&apos;s memories</label>
@@ -338,7 +339,8 @@ function Memories({ sources, actorId }: { sources: AgentSources; actorId: string
 /* ===== Projects: Ardent Project Studio ===== */
 
 function StudioProjectLink({ project }: { project: ProjectSummary }) {
-  const href = linkTo('ardentstudio', 'project', { projectId: project.id });
+  const href = crossLink('ardentstudio', 'project', { projectId: project.id });
+  if (href === null) return <>{project.name}</>;
   return (
     <a
       href={href}
@@ -390,7 +392,7 @@ function Projects({ sources, agentRef }: { sources: AgentSources; agentRef: stri
 
 const SEVERITY_TONE: Readonly<Record<string, 'neutral' | 'info' | 'warning' | 'danger'>> = { info: 'neutral', low: 'info', medium: 'warning', high: 'danger', critical: 'danger' };
 const caseColumns: ReadonlyArray<DataTableColumn<FusionCase>> = [
-  { key: 'title', header: 'Case', cell: (row) => <RouteLink href={linkTo('cindertrace', 'case', { caseId: row.id })}>{row.title}</RouteLink> },
+  { key: 'title', header: 'Case', cell: (row) => <RouteLink href={crossLink('cindertrace', 'case', { caseId: row.id })}>{row.title}</RouteLink> },
   { key: 'severity', header: 'Severity', cell: (row) => <Badge tone={SEVERITY_TONE[row.severity] ?? 'neutral'}>{row.severity}</Badge> },
   { key: 'status', header: 'Status', cell: (row) => row.status },
   { key: 'confidence', header: 'Confidence', className: 'cell-mono', cell: (row) => `${Math.round(row.confidence * 100)}%` },
@@ -451,7 +453,7 @@ function ExecutionsTab({ sources, agent, identity }: { sources: AgentSources; ag
 
 function Executions({ sources, agent }: { sources: AgentSources; agent: AgentRef }) {
   const tasks = useLoad((signal) => sources.executions(agent.nodeId, agent.profile, signal), [agent.agentRef, sources]);
-  const taskHref = (task: ArdentExecutionTask) => linkTo('magnus', '/ardent/profiles/:id', { id: agent.agentRef, tab: 'tasks', task: task.id });
+  const taskHref = (task: ArdentExecutionTask) => crossLink('magnus', '/ardent/profiles/:id', { id: agent.agentRef, tab: 'tasks', task: task.id });
   const columns: ReadonlyArray<DataTableColumn<ArdentExecutionTask>> = [
     { key: 'started', header: 'Started', cell: (row) => <RouteLink href={taskHref(row)}>{formatTime(new Date(row.created_ms).toISOString())}</RouteLink> },
     { key: 'prompt', header: 'Task', cell: (row) => <span className="line-clamp-2">{row.prompt}</span> },
@@ -460,12 +462,13 @@ function Executions({ sources, agent }: { sources: AgentSources; agent: AgentRef
     { key: 'root', header: 'Root', cell: (row) => <RefText value={row.execution?.root} /> },
     { key: 'parent', header: 'Caused by', cell: (row) => <RefText value={row.execution?.parent} /> },
   ];
+  const tasksHref = crossLink('magnus', '/ardent/profiles/:id', { id: agent.agentRef, tab: 'tasks' });
   return (
     <Panel
       title="Executions"
       eyebrow="Magnus"
       description="The newest Ardent tasks of this profile, with how a restart left them and the request each one belongs to. Open one for its journal, artifacts and recovery."
-      actions={<RouteLink href={linkTo('magnus', '/ardent/profiles/:id', { id: agent.agentRef, tab: 'tasks' })} className={buttonClass({ size: 'sm', className: 'no-underline' })}>Open tasks<ArrowUpRight className="btn-ico" aria-hidden="true" /></RouteLink>}
+      actions={tasksHref && <RouteLink href={tasksHref} className={buttonClass({ size: 'sm', className: 'no-underline' })}>Open tasks<ArrowUpRight className="btn-ico" aria-hidden="true" /></RouteLink>}
     >
       <Loaded load={tasks} product="magnus" what="this profile's tasks">
         {(list) => (
@@ -482,7 +485,7 @@ function Executions({ sources, agent }: { sources: AgentSources; agent: AgentRef
 /* ===== Traffic: Emberpath ===== */
 
 const traceColumns: ReadonlyArray<DataTableColumn<Trace>> = [
-  { key: 'time', header: 'Started', cell: (row) => <RouteLink href={linkTo('emberpath', 'traces', { trace: row.id })}>{formatTime(row.startedAt)}</RouteLink> },
+  { key: 'time', header: 'Started', cell: (row) => <RouteLink href={crossLink('emberpath', 'traces', { trace: row.id })}>{formatTime(row.startedAt)}</RouteLink> },
   { key: 'request', header: 'Request', className: 'cell-mono', cell: (row) => `${row.method} ${row.path}` },
   { key: 'model', header: 'Model', cell: (row) => row.providerModel ?? '—' },
   {
@@ -573,12 +576,13 @@ function SkillTargets({ sources, agent }: { sources: AgentSources; agent: AgentR
     { key: 'enabled', header: 'Deployments', cell: (row) => <Badge tone={row.enabled ? 'success' : 'neutral'}>{row.enabled ? 'Enabled' : 'Disabled'}</Badge> },
     { key: 'agent', header: 'This agent', cell: (row) => (row.agentRefs?.includes(agent.agentRef) ? <Badge tone="accent">Linked</Badge> : <span className="text-text-muted">Node only</span>) },
   ];
+  const skillsHref = crossLink('hiveskills', 'skills');
   return (
     <Panel
       title="Deployment targets"
       eyebrow="HiveSkills"
       description="HiveSkills targets bound to this agent's node."
-      actions={<RouteLink href={linkTo('hiveskills', 'skills')} className={buttonClass({ size: 'sm', className: 'no-underline' })}>Open HiveSkills<ArrowUpRight className="btn-ico" aria-hidden="true" /></RouteLink>}
+      actions={skillsHref && <RouteLink href={skillsHref} className={buttonClass({ size: 'sm', className: 'no-underline' })}>Open HiveSkills<ArrowUpRight className="btn-ico" aria-hidden="true" /></RouteLink>}
     >
       <Loaded load={targets} product="hiveskills" what="deployment targets">
         {(answer) =>

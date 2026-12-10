@@ -3,9 +3,11 @@ import { navigateTo } from '../lib/routes';
 
 /**
  * A link to an address inside HiveXUI, usually from `linkTo`. A plain click moves without a reload;
- * a modified click, or any other target, behaves as an ordinary link.
+ * a modified click, or any other target, behaves as an ordinary link. With no address (`crossLink`
+ * to a product this edition lacks) the content is plain text.
  */
-export function RouteLink({ href, onClick, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+export function RouteLink({ href, onClick, ...props }: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { href: string | null }) {
+  if (href === null) return <span>{props.children}</span>;
   return (
     <a
       {...props}

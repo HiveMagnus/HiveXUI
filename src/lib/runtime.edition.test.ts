@@ -58,6 +58,66 @@ describe('the edition in runtime.json', () => {
   });
 });
 
+describe('local sign-in, which is Cindertrace\'s', () => {
+  const local = { schema: 1, mode: 'local', products: { cindertrace: '/api/cindertrace' } };
+  const suite = {
+    schema: 1,
+    products: { cindertrace: '/api/cindertrace', hivemem: '/api/hivemem' },
+    identity: { issuer: 'https://identity.example.com', apiPrefix: '/api/oathweave', clients: { cindertrace: 'hivexui-cindertrace', hivemem: 'hivexui-hivemem' } },
+  };
+  const chosenBefore = () => vi.stubGlobal('sessionStorage', { getItem: () => 'cindertrace' });
+
+  it('starts in the suite and Ops editions', async () => {
+    const first = await import('./runtime');
+    serve(local);
+    await expect(first.initializeRuntime()).resolves.toBeUndefined();
+    expect(first.localSignIn()).toBe(true);
+    vi.resetModules();
+    vi.doMock('@edition/brand', () => import('../editions/ops/brand'));
+    vi.doMock('@edition/products', () => import('../editions/ops/products'));
+    const ops = await import('./runtime');
+    serve(local);
+    await expect(ops.initializeRuntime()).resolves.toBeUndefined();
+    expect(ops.localSignIn()).toBe(true);
+  });
+
+  it('is refused by an Agents build, with what to do about it', async () => {
+    vi.doMock('@edition/brand', () => import('../editions/agents/brand'));
+    vi.doMock('@edition/products', () => import('../editions/agents/products'));
+    const { LocalSignInUnsupported, StartRefused, initializeRuntime, localSignIn } = await import('./runtime');
+    serve(local);
+    const refusal = await initializeRuntime().catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(LocalSignInUnsupported);
+    expect(refusal).toBeInstanceOf(StartRefused);
+    expect((refusal as Error).message).toBe(
+      'This is the Hive:Magnus Agents UI (edition "agents"), and runtime.json sets "mode" to "local". ' +
+        'Local sign-in is not supported on an Agent server: it signs in to Cindertrace, which is on the Ops server. ' +
+        'Set "mode" to "suite" in runtime.json, or use the Ops UI for local sign-in, then reload.',
+    );
+    expect(localSignIn()).toBe(false);
+  });
+
+  it('is the recovery sign-in of a suite installation in the suite edition, once chosen', async () => {
+    chosenBefore();
+    const { initializeRuntime, localSignIn, localSignInOffered } = await import('./runtime');
+    serve(suite);
+    await initializeRuntime();
+    expect(localSignInOffered()).toBe(true);
+    expect(localSignIn()).toBe(true);
+  });
+
+  it('is never the recovery sign-in of an Agents build, even where it was chosen before', async () => {
+    chosenBefore();
+    vi.stubGlobal('location', new URL('https://console.example.com/')); // suite sign-in reads the origin
+    vi.doMock('@edition/products', () => import('../editions/agents/products'));
+    const { initializeRuntime, localSignIn, localSignInOffered } = await import('./runtime');
+    serve(suite);
+    await initializeRuntime();
+    expect(localSignInOffered()).toBe(false);
+    expect(localSignIn()).toBe(false);
+  });
+});
+
 describe('the products an edition counts as installed', () => {
   it('counts whatever runtime.json configures in the suite edition', async () => {
     const { initializeRuntime, productInstalled } = await import('./runtime');

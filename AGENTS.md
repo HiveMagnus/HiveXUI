@@ -68,7 +68,9 @@ statement of the vendored Magnus revision (Magnus `main` at `6e4801b`, five comm
 - `HIVEXUI_EDITION` (`suite` by default, `ops`, `agents`) chooses the build. Shared code never
   imports a product module to reach another product: it goes through `@edition/<file>`, and every
   edition folder exports the same names. A new screen is one entry in its product's file under
-  `src/editions/sections`. The suite edition must keep behaving as the one UI.
+  `src/editions/sections`. The suite edition must keep behaving as the one UI. A link to another
+  product is `crossLink`, never `linkTo`: it is null in an edition without that product, and the
+  page shows plain text or nothing (`src/lib/cross-links.test.ts` checks every call).
 - Security behaviour needs a regression test. Conventional Commits.
 - Release by pushing a `vX.Y.Z` tag: `.github/workflows/release-image.yml` builds the amd64 and
   arm64 image and records its digest in the GitHub release. There is no npm package.

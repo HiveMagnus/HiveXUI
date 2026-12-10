@@ -12,7 +12,7 @@ import { IdentityPrompts } from './components/identity-prompts';
 import { ToastProvider } from './components/toast';
 import { UpdateBanner } from './components/update-banner';
 import { BRAND } from '@edition/brand';
-import { EditionMismatch, initializeRuntime } from './lib/runtime';
+import { StartRefused, initializeRuntime } from './lib/runtime';
 import { applyStoredFxLevel } from './lib/motion';
 import { installTheme } from './lib/theme';
 import { installChunkReload } from './lib/chunk-reload';
@@ -34,7 +34,7 @@ try {
 } catch (error) {
   root.setAttribute('role', 'alert');
   root.textContent =
-    error instanceof EditionMismatch
+    error instanceof StartRefused
       ? error.message
       : `${BRAND.name} could not load its configuration. Check runtime.json and reload the console.`;
   throw new Error('Invalid console runtime configuration');

@@ -51,8 +51,9 @@ export interface LinkScreens {
  *   linkTo('magnus', '/nodes/:nodeId', { nodeId: 'n' }) -> '/fleet/nodes/n'
  *   linkTo('agents', 'agent', { agentRef: 'n~p' })      -> '/agents/n~p'
  *
- * Also throws for a product this edition has no screens for, so link to another product only
- * where that product is installed.
+ * Also throws for a product this edition has no screens for. So `linkTo` is for a product's own
+ * pages, and for the screens every edition has (the overview, setup, Agent 360). A link to another
+ * product is `crossLink`, which a narrower edition answers with null.
  */
 export function linkTo<P extends keyof LinkScreens>(product: P, screen: LinkScreens[P], params: LinkParams = {}): string {
   if (product === 'magnus') {
@@ -72,4 +73,18 @@ export function linkTo<P extends keyof LinkScreens>(product: P, screen: LinkScre
   if (!route || route.linkKey !== undefined || route.product !== product) throw new Error(`Unknown ${product} screen: ${screen}`);
   if (route.prefix) return withQuery(route.prefix.path, Object.entries(params).map(([name, value]) => [name, String(value)]));
   return withQuery('/', [['page', route.id], ...Object.entries(params).map(([name, value]): [string, string] => [name, String(value)])]);
+}
+
+/** Whether this edition has any screen of a product that `linkTo` can address. */
+export const editionLinks = (product: keyof LinkScreens): boolean =>
+  ROUTES.some((route: ScreenRoute) => (route.linkKey ?? route.product) === product);
+
+/**
+ * `linkTo` for a link from one product's page to another product: the address, or null when this
+ * edition has no screens for that product (Emberpath in the Ops edition, Magnus in the Agents
+ * edition). Render nothing, or the plain text, for null. A screen the product does not have still
+ * throws, as in `linkTo`: that is a mistake in the code, in every edition.
+ */
+export function crossLink<P extends keyof LinkScreens>(product: P, screen: LinkScreens[P], params: LinkParams = {}): string | null {
+  return editionLinks(product) ? linkTo(product, screen, params) : null;
 }

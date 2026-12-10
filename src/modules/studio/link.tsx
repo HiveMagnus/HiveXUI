@@ -24,13 +24,15 @@ export function setStudioQuery(values: Record<string, string | null | undefined>
   goStudio(location.pathname + (text ? '?' + text : ''), mode);
 }
 
-type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { href: string; children?: ReactNode };
+type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { href: string | null; children?: ReactNode };
 
 /**
  * A link inside Studio, or out of it to a console page. Studio links keep the console page Studio
- * was opened from; a console link leaves Studio. Anything else renders as text.
+ * was opened from; a console link leaves Studio. Anything else renders as text, and so does a link
+ * with no address (`crossLink` to a product this edition lacks).
  */
 export function StudioLink({ href, onClick, children, ...props }: LinkProps) {
+  if (href === null) return <span className={props.className}>{children}</span>;
   const pathname = href.split(/[?#]/, 1)[0]!;
   const inside = isStudioPath(pathname);
   if (!inside && !safeOrigin(href)) return <span className={props.className}>{children}</span>;

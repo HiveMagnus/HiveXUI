@@ -35,6 +35,9 @@ export const runtimeSchema = z
     mode: z.enum(['suite', 'legacy', 'local']).default('suite'),
     // The edition the installation serves (src/editions). Optional: a controller that names it has
     // the UI refuse to start as any other edition, so an Ops server never shows the Agents UI.
+    // Written only for an `ops` or `agents` installation, never for a `suite` one: this object is
+    // strict, and so is every UI image older than this field, which rejects a runtime.json that has
+    // it. A suite installation that carried `edition` could not roll back to an earlier image.
     edition: z.enum(EDITIONS).optional(),
     products: z.partialRecord(product, prefix),
     enrollmentInstallationId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/).optional(),
@@ -180,14 +183,32 @@ export const registryEntryPresented = (id: string) => {
   const known = product.safeParse(id);
   return !known.success || productInstalled(known.data);
 };
-/** runtime.json names an edition and this build is another one. The message is for the person at the screen. */
-export class EditionMismatch extends Error {
+/** This build will not start with this runtime.json. The message is for the person at the screen. */
+export class StartRefused extends Error {}
+
+/** runtime.json names an edition and this build is another one. */
+export class EditionMismatch extends StartRefused {
   constructor(readonly expected: string) {
     super(
       `This is the ${BRAND.name} UI (edition "${BRAND.edition}"), but runtime.json says this installation serves the "${expected}" edition. ` +
         'Install the UI image for that edition, or correct "edition" in runtime.json, then reload.',
     );
     this.name = 'EditionMismatch';
+  }
+}
+
+/**
+ * runtime.json asks for local sign-in, which is Cindertrace's, in an edition without Cindertrace
+ * (the Agents edition): its pages are not this edition's, and would have nowhere to link.
+ */
+export class LocalSignInUnsupported extends StartRefused {
+  constructor() {
+    super(
+      `This is the ${BRAND.name} UI (edition "${BRAND.edition}"), and runtime.json sets "mode" to "local". ` +
+        'Local sign-in is not supported on an Agent server: it signs in to Cindertrace, which is on the Ops server. ' +
+        'Set "mode" to "suite" in runtime.json, or use the Ops UI for local sign-in, then reload.',
+    );
+    this.name = 'LocalSignInUnsupported';
   }
 }
 
@@ -203,8 +224,10 @@ export async function initializeRuntime(): Promise<void> {
     throw new Error('Console configuration could not be loaded');
   const config = runtimeSchema.parse(await response.json());
   if (config.edition !== undefined && config.edition !== BRAND.edition) throw new EditionMismatch(config.edition);
+  if (config.mode === 'local' && !editionHas('cindertrace')) throw new LocalSignInUnsupported();
   const cindertrace = config.products.cindertrace;
-  recoveryOffered = config.mode === 'suite' && !!cindertrace;
+  // The recovery sign-in is local sign-in too, so an edition without Cindertrace never offers it.
+  recoveryOffered = config.mode === 'suite' && !!cindertrace && editionHas('cindertrace');
   if (config.mode === 'local' || (recoveryOffered && storedLocalChoice())) {
     local = true;
     configureEndpoint('cindertrace', cindertrace!);

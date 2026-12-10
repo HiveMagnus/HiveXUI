@@ -147,6 +147,16 @@ An optional top-level `"edition"` (`"suite"`, `"ops"` or `"agents"`) names the e
 installation serves. A UI built as another edition then refuses to start and says which edition it
 is, so an Ops server cannot come up with the Agents UI by mistake. Without it, any edition starts.
 
+Write `"edition"` only for an `ops` or `agents` installation. A `suite` installation's
+`runtime.json` must not carry it: every HiveXUI image older than this field reads `runtime.json`
+strictly and refuses to start on a key it does not know, so a suite installation that carried
+`"edition"` could not roll back to an earlier image. The Ops and Agents images have no earlier
+version to roll back to.
+
+The Agents edition does not support local mode (`"mode": "local"`): local sign-in is Cindertrace's,
+and Cindertrace is on the Ops server. An Agents UI given a local `runtime.json` refuses to start and
+says so, and it never offers the recovery sign-in.
+
 Register every selected public client and its exact
 `https://hivexui.example.com/auth/callback` redirect URI in Oathweave. Configure
 resource permission ceilings and reviewed product-account links in each backend.
