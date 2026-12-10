@@ -312,9 +312,10 @@ Memory and workspace administration use the reviewed immutable HiveMem OpenAPI a
 covers provenance and generated browser validators, including URL and array limits.
 
 The Hive Registry uses Hive's own browser contract export (`services/hive-registry/src/browser-contract.ts`),
-vendored unchanged as `contracts/hive-registry/browser.ts` and pinned by source revision, version and
-checksum. Its administrator inventory contract (`services/hive-registry/src/inventory-contract.ts`)
-is vendored the same way as `contracts/hive-registry/inventory.ts`.
+vendored unchanged as `contracts/hive-registry/browser.ts` (version 6). The administrator inventory
+contract is vendored as `contracts/hive-registry/inventory.ts` (version 2). Both are pinned by
+source revision and checksum. They accept Hive 3.x responses and describe installation kinds,
+tenants and linked Agent servers for Hive 4.
 
 Proser's anonymous readiness answer is `contracts/proser-readiness.ts`, written from Proser's public
 readiness view (`ProserFactory/src/api/readinessView.ts`) and pinned by source revision and

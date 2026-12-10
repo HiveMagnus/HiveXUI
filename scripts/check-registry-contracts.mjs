@@ -11,7 +11,7 @@ const SOURCES = {
 };
 /** Each file declares its own contract version; the browser contract's is the manifest's. */
 const VERSIONS = { 'browser.ts': /registryBrowserContractVersion\s*=\s*(\d+)/u, 'inventory.ts': /registryInventoryContractVersion\s*=\s*(\d+)/u };
-const INVENTORY_VERSION = 1;
+const INVENTORY_VERSION = 2;
 const IGNORED = new Set(['provenance.json']);
 
 export function verifyRegistryContracts(directory) {
