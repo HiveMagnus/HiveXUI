@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { summary } from '../studio/test-fixtures';
-import { executionTraces, liveSources, resetSupportCache } from './api';
+import { agentSources as liveSources } from '@edition/agent-sources';
+import { executionTraces, resetSupportCache } from './api';
 
 type Answer = { status?: number; body: unknown };
 let routes: Array<[RegExp, (url: URL, init: RequestInit | undefined) => Answer]>;

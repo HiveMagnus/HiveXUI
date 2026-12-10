@@ -1,10 +1,9 @@
-// Every read Agent 360 makes, one product at a time. Each answer is parsed with the product's own
-// contract. A filter a product release does not know is never trusted: an older release that ignores
-// it answers with everything, so each filtered read checks support first and reports `unsupported`
-// rather than showing another agent's records as this one's.
+// The reads Agent 360 makes, one product at a time. Magnus's are in ./api-magnus and Studio's in
+// ./api-studio, so an edition without them (src/editions) never bundles their clients. Each answer
+// is parsed with the product's own contract. A filter a product release does not know is never
+// trusted: an older release that ignores it answers with everything, so each filtered read checks
+// support first and reports `unsupported` rather than showing another agent's records as this one's.
 import { z } from 'zod';
-import { agentIdentityResponseSchema, hermesInstallationsResponseSchema, hermesProfilesResponseSchema, nodeDetailResponseSchema } from '@contracts/magnus/browser';
-import { listProjectsResponseSchema } from '@contracts/ardentstudio.generated';
 import { MemoryBrowseResponseSchema, MemorySearchRequestSchema, MemorySearchResponseSchema, MemoryStatsSchema } from '@contracts/hivemem.generated';
 import { tracePageSchema, traceReadSchema } from '@contracts/emberpath-model-admin.generated';
 import { TargetSchema } from '@contracts/hiveskills.generated';
@@ -13,12 +12,10 @@ import { HiveApiError, HiveContractError, hiveApiError } from '../../lib/api-err
 import { memoryRequest } from '../../lib/memory-api';
 import { productInstalled } from '../../lib/runtime';
 import { apiFetch, type Product } from '../../lib/transport';
-import { magnus, segment } from '../magnus/api/client';
-import { readInstallation, readResource } from '../magnus/pages/agents/ardent/api';
-import { executionTaskListSchema, skillsSchema, type ArdentExecutionTask, type ArdentProfileSummary, type ArdentSkill } from '../magnus/pages/agents/ardent/schemas';
+import type { agentIdentityResponseSchema, hermesProfilesResponseSchema, nodeDetailResponseSchema } from '@contracts/magnus/browser';
+import type { listProjectsResponseSchema } from '@contracts/ardentstudio.generated';
+import type { ArdentExecutionTask, ArdentProfileSummary, ArdentSkill } from '../magnus/pages/agents/ardent/schemas';
 import type { ConsoleRole } from '../magnus/routes';
-import { sessionStore } from '../magnus/session-store';
-import { studio } from '../studio/api/client';
 import { securityCall } from '../security/lib/security-api';
 
 export type AgentIdentity = z.infer<typeof agentIdentityResponseSchema>['data'];
@@ -57,7 +54,7 @@ export interface TracePage {
   nextCursor: string | null;
 }
 
-/** Everything the page reads. Tests pass their own; the page uses `liveSources`. */
+/** Everything the page reads. Tests pass their own; the page uses the edition's (`@edition/agent-sources`). */
 export interface AgentSources {
   installed: (product: Product) => boolean;
   /** The Magnus role of this person, or null without a Magnus session. */
@@ -88,7 +85,7 @@ const TRACE_LIMIT = 50;
  */
 const support = new Map<string, Promise<boolean>>();
 export const resetSupportCache = (): void => support.clear();
-function supports(key: string, probe: () => Promise<unknown>): Promise<boolean> {
+export function supports(key: string, probe: () => Promise<unknown>): Promise<boolean> {
   let known = support.get(key);
   if (!known) {
     known = probe().then(
@@ -105,7 +102,7 @@ function supports(key: string, probe: () => Promise<unknown>): Promise<boolean> 
   return known;
 }
 /** A 400 to the real filter: a release that validates its query strictly but has never heard of it. */
-async function unlessRefused<T>(read: () => Promise<T>): Promise<Filtered<T>> {
+export async function unlessRefused<T>(read: () => Promise<T>): Promise<Filtered<T>> {
   try {
     return { supported: true, data: await read() };
   } catch (error) {
@@ -125,21 +122,6 @@ function parsed<S extends z.ZodType>(schema: S, value: unknown, product: string)
   const result = schema.safeParse(value);
   if (!result.success) throw new HiveContractError(`${product} answered in a shape this page does not know`, false);
   return result.data;
-}
-
-async function role(): Promise<ConsoleRole | null> {
-  await sessionStore.load();
-  const state = sessionStore.get();
-  return state.status === 'ready' ? state.session.role : null;
-}
-
-async function hermesProfile(nodeId: string, profile: string, signal: AbortSignal): Promise<HermesProfile | null> {
-  const [installations, profiles] = await Promise.all([
-    magnus.get('/orchestra/installations', hermesInstallationsResponseSchema, { signal }),
-    magnus.get('/orchestra/profiles', hermesProfilesResponseSchema, { signal }),
-  ]);
-  const onNode = new Set(installations.data.filter((installation) => installation.nodeId === nodeId).map((installation) => installation.id));
-  return profiles.data.find((entry) => entry.name === profile && onNode.has(entry.installationId)) ?? null;
 }
 
 async function memories(actorId: string, query: string, signal: AbortSignal): Promise<Filtered<MemoryPage>> {
@@ -165,15 +147,6 @@ async function memoryStats(actorId: string, signal: AbortSignal): Promise<Memory
   } catch {
     return null;
   }
-}
-
-async function projects(agentRef: string, signal: AbortSignal): Promise<Filtered<ProjectSummary[]>> {
-  const list = (value: string) => studio.get('/projects', listProjectsResponseSchema, { query: { status: 'all', agentRef: value }, signal });
-  const answer = await unlessRefused(() => list(agentRef));
-  if (!answer.supported) return answer;
-  // Studio 0.3.0 refuses a malformed agentRef; an older Studio ignores it and lists every project.
-  if (!(await supports('ardentstudio', () => list('not-an-agent-ref')))) return { supported: false };
-  return { supported: true, data: answer.data.projects };
 }
 
 const caseList = z.object({ success: z.literal(true), data: z.array(fusionCaseSchema) });
@@ -232,20 +205,26 @@ async function skillTargets(nodeId: string, signal: AbortSignal): Promise<Filter
   return answer.data.every((target) => target.magnusNodeId === nodeId) ? answer : { supported: false };
 }
 
-export const liveSources: AgentSources = {
+/** The reads that need neither Magnus nor Studio. */
+export const sharedSources = {
   installed: productInstalled,
-  role,
-  identity: (agentRef, signal) => magnus.get(`/agents/${segment(agentRef)}/identity`, agentIdentityResponseSchema, { signal }).then((answer) => answer.data),
-  node: (nodeId, signal) => magnus.get(`/nodes/${segment(nodeId)}`, nodeDetailResponseSchema, { signal }).then((answer) => answer.data),
-  ardentProfile: (nodeId, profile, signal) =>
-    readInstallation(nodeId, signal).then((installation) => installation.profiles.find((entry) => entry.id === profile || entry.name === profile) ?? null),
-  hermesProfile,
   memories,
   memoryStats,
-  projects,
   cases,
   traces,
-  executions: (nodeId, profile, signal) => readResource(nodeId, profile, 'tasks', executionTaskListSchema, signal).then((answer) => answer.tasks),
   skillTargets,
-  profileSkills: (nodeId, profile, signal) => readResource(nodeId, profile, 'skills', skillsSchema, signal).then((answer) => answer.skills),
-};
+} satisfies Partial<AgentSources>;
+
+const notHere = (product: string) => (): Promise<never> => Promise.reject(new Error(`${product} is not part of this edition`));
+/** Magnus's reads in an edition without Magnus. The page never asks: Magnus is not installed there. */
+export const absentMagnus = {
+  role: async () => null,
+  identity: notHere('Magnus'),
+  node: notHere('Magnus'),
+  ardentProfile: notHere('Magnus'),
+  hermesProfile: notHere('Magnus'),
+  executions: notHere('Magnus'),
+  profileSkills: notHere('Magnus'),
+} satisfies Partial<AgentSources>;
+/** Studio's read in an edition without Studio. */
+export const absentStudio = { projects: notHere('Ardent Project Studio') } satisfies Partial<AgentSources>;

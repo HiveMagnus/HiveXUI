@@ -10,7 +10,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { describeApiError } from '@lib/api-error';
-const ChatInviteRedemption = lazy(() => import('./modules/chat/invite-redemption'));
+import { BRAND } from '@edition/brand';
+import { ChatInviteRedemption, loadMagnusSession } from '@edition/products';
 const CommandPalette = lazy(() => import('./components/command-palette'));
 const InboxBell = lazy(() => import('./modules/inbox/bell'));
 import { ProductAccess } from './components/product-access';
@@ -35,9 +36,8 @@ import {
   visibleNavGroups,
   type ViewKey,
 } from './lib/navigation';
-import { navigateTo, ROUTES, routeFor, underPrefix } from './lib/routes';
+import { navigateTo, ROUTES, routeFor, underPrefix, type ScreenRoute } from './lib/routes';
 import { type MagnusNavContext } from './modules/magnus/nav';
-import { isStudioPath, openStudio } from './modules/studio/paths';
 import {
   browserIdentity,
   browserSignInMissing,
@@ -81,7 +81,7 @@ const SESSION_END_NOTICE: Record<SessionEnd, string> = {
 export function App() {
   if (location.pathname === '/auth/authorize') return <AuthorizationPortal />;
   // Public: the person redeeming an invite has no identity to sign in with.
-  if (location.pathname === '/signup') return <ViewBoundary label="Chat invite redemption"><Suspense fallback={<Background />}><ChatInviteRedemption /></Suspense></ViewBoundary>;
+  if (location.pathname === '/signup' && ChatInviteRedemption) return <ViewBoundary label="Chat invite redemption"><Suspense fallback={<Background />}><ChatInviteRedemption /></Suspense></ViewBoundary>;
   if (browserSignInMissing()) return <BrowserSignInRequired />;
   return <ConsoleApp />;
 }
@@ -97,7 +97,7 @@ function BrowserSignInRequired() {
   useDocumentTitle('Configure Oathweave sign-in');
   return <><Background /><main className="login-shell"><section className="login-card" aria-labelledby="browser-sign-in-title">
     <HiveSigil className="login-sigil" />
-    <p className="login-eyebrow">Hive:Magnus</p>
+    <p className="login-eyebrow">{BRAND.eyebrow}</p>
     <h1 id="browser-sign-in-title">Configure Oathweave browser sign-in</h1>
     <p className="login-sub">This console has no Oathweave browser sign-in, so nobody can sign in to it yet.</p>
     <div className="error-banner" role="alert">
@@ -214,6 +214,9 @@ function ConsoleApp() {
   return <SignedIn user={user} onLogout={handleAuthExpired} />;
 }
 
+/** The fullscreen product (Studio) that owns an address, installed or not. */
+const fullscreenAt = (pathname: string): ScreenRoute | undefined => ROUTES.find((route) => 'fullscreen' in route && underPrefix(pathname, route.prefix.path));
+
 const subscribeLocation = (listener: () => void) => {
   window.addEventListener('popstate', listener);
   return () => window.removeEventListener('popstate', listener);
@@ -305,7 +308,7 @@ function AuthorizationPortal() {
   const message = error || (!identity ? 'Oathweave sign-in is not configured for this console.' : 'Checking your sign-in and application access…');
   return <><Background /><main className="login-shell"><section className="login-card" aria-labelledby="authorization-title">
     <HiveSigil className="login-sigil" />
-    <p className="login-eyebrow">Hive:Magnus</p><h1 id="authorization-title">Oathweave sign-in</h1>
+    <p className="login-eyebrow">{BRAND.eyebrow}</p><h1 id="authorization-title">Oathweave sign-in</h1>
     <p className="login-sub">Continue securely to your application.</p>
     <p role={error || !identity ? 'alert' : 'status'} className={error || !identity ? 'error-banner' : 'muted'}>{message}</p>
     {!error && identity && selection.request && <Button disabled={cancelling} onClick={() => void cancel()}>Cancel authorization</Button>}
@@ -323,7 +326,7 @@ function SignInUnavailable({ detail, onRetry, onSignIn }: { detail: string; onRe
       <main className="login-shell">
         <section className="login-card" aria-labelledby="sign-in-unavailable-title">
           <HiveSigil className="login-sigil" />
-          <p className="login-eyebrow">Hive:Magnus</p>
+          <p className="login-eyebrow">{BRAND.eyebrow}</p>
           <h1 id="sign-in-unavailable-title">The identity service is unreachable</h1>
           <p className="login-sub">
             {service} did not answer, so the console cannot check your sign-in. Your session may still be valid.
@@ -491,7 +494,7 @@ function LoginScreen({ onSuccess, authorization = false, reauthentication = fals
       <div className="login-shell">
         <form className="login-card" onSubmit={submit}>
           <HiveSigil className="login-sigil" />
-          <p className="login-eyebrow">Hive:Magnus</p>
+          <p className="login-eyebrow">{BRAND.eyebrow}</p>
           <h1>{authorization ? 'Oathweave sign-in' : local ? (offered ? 'Cindertrace recovery sign-in' : 'Cindertrace sign-in') : 'Control Plane Console'}</h1>
           <p className="login-sub">
             {authorization
@@ -743,10 +746,10 @@ function Shell({
   // Role and capabilities decide which Magnus entries show. The session and its contract stay in
   // the module's chunks, so this adds one dynamic import to the main chunk.
   useEffect(() => {
-    if (!browserIdentity() || !productEnabled('magnus')) return;
+    if (!loadMagnusSession || !browserIdentity() || !productEnabled('magnus')) return;
     let active = true;
     let unsubscribe: (() => void) | undefined;
-    void import('./modules/magnus/session-store').then(({ sessionStore }) => {
+    void loadMagnusSession().then((sessionStore) => {
       if (!active) return;
       const update = () => {
         const state = sessionStore.get();
@@ -830,9 +833,10 @@ function Shell({
   function openAddress(href: string) {
     setNavOpen(false);
     browserIdentity()?.retryConsent();
-    if (isStudioPath(href.split(/[?#]/, 1)[0]!)) {
+    const overlay = fullscreenAt(href.split(/[?#]/, 1)[0]!);
+    if (overlay) {
       setPaletteOpen(false);
-      openStudio(href);
+      overlay.open?.(href);
       return;
     }
     navigateTo(href);
@@ -847,7 +851,7 @@ function Shell({
     // Studio opens over the shell and returns here when it closes.
     if (target.fullscreen) {
       setPaletteOpen(false);
-      openStudio(path);
+      target.open?.(path);
       return;
     }
     const next = target.id as ViewKey;
@@ -896,8 +900,8 @@ function Shell({
           <div className="brand">
             <HiveSigil className="brand-sigil" />
             <div>
-              <strong>HiveXUI</strong>
-              <span>Unified Control</span>
+              <strong>{BRAND.sidebar.title}</strong>
+              <span>{BRAND.sidebar.subtitle}</span>
             </div>
           </div>
 

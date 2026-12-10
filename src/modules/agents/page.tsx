@@ -6,12 +6,11 @@ import { Badge, Button, buttonClass, DataTable, EmptyState, LoadingRows, PageHea
 import { RouteLink } from '../../components/route-link';
 import { HiveApiError } from '../../lib/api-error';
 import { formatTime, relativeTime } from '../../lib/format';
-import { linkTo } from '../../lib/routes';
-import { openStudio } from '../studio/paths';
-import { projectHref } from '../studio/routes';
+import { linkTo, routeFor } from '../../lib/routes';
 import { parseExecutionRef } from '@hivemagnus/hive-common/execution';
 import { recoveryChip } from '../../lib/execution';
-import { liveSources, type AgentIdentity, type ArdentExecutionTask, type ArdentProfileSummary, type HermesProfile, type AgentSources, type FleetTarget, type FusionCase, type MemoryRecord, type ProjectSummary, type Trace } from './api';
+import { agentSources as liveSources } from '@edition/agent-sources';
+import { type AgentIdentity, type ArdentExecutionTask, type ArdentProfileSummary, type HermesProfile, type AgentSources, type FleetTarget, type FusionCase, type MemoryRecord, type ProjectSummary, type Trace } from './api';
 import { traceOutcome } from './trace-outcome';
 import type { AgentRef } from './paths';
 import { Forbidden, isForbidden, Loaded, NotInstalled, NotLinked, Unsupported, useLoad } from './states';
@@ -339,14 +338,14 @@ function Memories({ sources, actorId }: { sources: AgentSources; actorId: string
 /* ===== Projects: Ardent Project Studio ===== */
 
 function StudioProjectLink({ project }: { project: ProjectSummary }) {
-  const href = projectHref(project.id);
+  const href = linkTo('ardentstudio', 'project', { projectId: project.id });
   return (
     <a
       href={href}
       onClick={(event) => {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        openStudio(href);
+        routeFor('studio')?.open?.(href);
       }}
     >
       {project.name}

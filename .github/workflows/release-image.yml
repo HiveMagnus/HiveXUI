@@ -12,8 +12,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A pull request only builds and checks the images. It gets its own group, so it never waits behind
+# a release or takes a release's place in the queue.
 concurrency:
-  group: release-image
+  group: ${{ github.event_name == 'pull_request' && format('release-image-{0}', github.ref) || 'release-image' }}
   cancel-in-progress: false
 env:
   IMAGE: ghcr.io/hivemagnus/hivexui
@@ -24,18 +26,29 @@ jobs:
     needs: gates
     strategy:
       fail-fast: true
+      # One image per edition (src/editions): the suite UI keeps the name it has always had, and
+      # the Ops and Agents editions are published beside it as hivexui-ops and hivexui-agents.
       matrix:
+        edition: [suite, ops, agents]
+        arch: [amd64, arm64]
         include:
           - { arch: amd64, runner: ubuntu-24.04 }
           - { arch: arm64, runner: ubuntu-24.04-arm }
+          - { edition: suite, suffix: '', title: 'HiveXUI · Hive:Magnus' }
+          - { edition: ops, suffix: '-ops', title: 'Hive:Magnus Ops' }
+          - { edition: agents, suffix: '-agents', title: 'Hive:Magnus Agents' }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
       contents: read
       packages: write
     outputs:
-      digest-amd64: ${{ steps.result.outputs.digest-amd64 }}
-      digest-arm64: ${{ steps.result.outputs.digest-arm64 }}
+      digest-suite-amd64: ${{ steps.result.outputs.digest-suite-amd64 }}
+      digest-suite-arm64: ${{ steps.result.outputs.digest-suite-arm64 }}
+      digest-ops-amd64: ${{ steps.result.outputs.digest-ops-amd64 }}
+      digest-ops-arm64: ${{ steps.result.outputs.digest-ops-arm64 }}
+      digest-agents-amd64: ${{ steps.result.outputs.digest-agents-amd64 }}
+      digest-agents-arm64: ${{ steps.result.outputs.digest-agents-arm64 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -52,8 +65,9 @@ jobs:
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
+          build-args: EDITION=${{ matrix.edition }}
           load: true
-          tags: hivexui-candidate:${{ matrix.arch }}
+          tags: hivexui${{ matrix.suffix }}-candidate:${{ matrix.arch }}
           provenance: false
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
@@ -62,7 +76,8 @@ jobs:
             org.opencontainers.image.licenses=Apache-2.0
       - name: Verify non-root runtime, patched nginx and OpenSSL, and the served security headers
         env:
-          CANDIDATE: hivexui-candidate:${{ matrix.arch }}
+          CANDIDATE: hivexui${{ matrix.suffix }}-candidate:${{ matrix.arch }}
+          TITLE: ${{ matrix.title }}
         run: |
           test "$(docker run --rm --entrypoint id "$CANDIDATE" -u)" = 101
           docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges:true --entrypoint sh "$CANDIDATE" -ec '. /etc/os-release; test "$ID" = wolfi; apk info -e "nginx-mainline>=1.31.10-r1" "openssl-4.0-libssl>=4.0.4-r0" "openssl-4.0-libcrypto>=4.0.4-r0"; nginx -v'
@@ -76,6 +91,8 @@ jobs:
           test "$ready" = true
           page=$(docker exec "$container" wget -q -O - http://127.0.0.1:8080/fleet/commands)
           [[ "$page" == *'id="root"'* ]]
+          # The image holds the edition it is named for.
+          [[ "$page" == *"<title>$TITLE</title>"* ]]
           # The Content-Security-Policy and the other headers of nginx.conf, on live answers.
           bash scripts/check-served-headers.sh "$container"
           docker exec "$container" wget -q -O /dev/null 'http://127.0.0.1:8080/fleet/commands?code=fixture-query-marker'
@@ -85,17 +102,17 @@ jobs:
           docker image inspect "$CANDIDATE" --format '{{.Id}}' > "$RUNNER_TEMP/validated-config"
       - name: Scan all HIGH and CRITICAL findings before publication
         env:
-          CANDIDATE: hivexui-candidate:${{ matrix.arch }}
+          CANDIDATE: hivexui${{ matrix.suffix }}-candidate:${{ matrix.arch }}
         run: |
           mkdir -p "$RUNNER_TEMP/image-security"
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/image-security:/reports" \
             aquasec/trivy@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e image \
             --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 \
-            --format json --output "/reports/hivexui-${{ matrix.arch }}.json" "$CANDIDATE"
+            --format json --output "/reports/hivexui${{ matrix.suffix }}-${{ matrix.arch }}.json" "$CANDIDATE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: image-security-${{ matrix.arch }}
+          name: image-security${{ matrix.suffix }}-${{ matrix.arch }}
           path: ${{ runner.temp }}/image-security
           if-no-files-found: ignore
       - id: build
@@ -104,7 +121,8 @@ jobs:
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
-          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          build-args: EDITION=${{ matrix.edition }}
+          outputs: type=image,name=${{ env.IMAGE }}${{ matrix.suffix }},push-by-digest=true,name-canonical=true,push=true
           provenance: false
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
@@ -114,22 +132,36 @@ jobs:
       - name: Require the published candidate to match the scanned runtime
         if: github.event_name == 'push'
         env:
+          IMAGE: ${{ env.IMAGE }}${{ matrix.suffix }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           expected=$(cat "$RUNNER_TEMP/validated-config")
           docker buildx imagetools inspect "$IMAGE@$DIGEST" --raw | jq -e --arg expected "$expected" '.config.digest==$expected'
       - id: result
         if: github.event_name == 'push'
-        run: echo "digest-${{ matrix.arch }}=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+        run: echo "digest-${{ matrix.edition }}-${{ matrix.arch }}=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
   publish:
     if: github.event_name == 'push'
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { edition: suite, suffix: '' }
+          - { edition: ops, suffix: '-ops' }
+          - { edition: agents, suffix: '-agents' }
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: read
       packages: write
       id-token: write
       attestations: write
+    env:
+      IMAGE: ghcr.io/hivemagnus/hivexui${{ matrix.suffix }}
+    outputs:
+      digest-suite: ${{ steps.manifest.outputs.digest-suite }}
+      digest-ops: ${{ steps.manifest.outputs.digest-ops }}
+      digest-agents: ${{ steps.manifest.outputs.digest-agents }}
     steps:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -140,8 +172,9 @@ jobs:
       - name: Publish the multi-architecture image
         id: manifest
         env:
-          AMD64: ${{ needs.build.outputs.digest-amd64 }}
-          ARM64: ${{ needs.build.outputs.digest-arm64 }}
+          EDITION: ${{ matrix.edition }}
+          AMD64: ${{ needs.build.outputs[format('digest-{0}-amd64', matrix.edition)] }}
+          ARM64: ${{ needs.build.outputs[format('digest-{0}-arm64', matrix.edition)] }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           if docker buildx imagetools inspect "$IMAGE:$version" >/dev/null 2>&1; then
@@ -150,15 +183,27 @@ jobs:
           docker buildx imagetools create --tag "$IMAGE:$version" "$IMAGE@$AMD64" "$IMAGE@$ARM64"
           digest=$(docker buildx imagetools inspect "$IMAGE:$version" --format '{{json .Manifest.Digest}}' | tr -d '"')
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "digest-$EDITION=$digest" >> "$GITHUB_OUTPUT"
           echo "$IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.manifest.outputs.digest }}
           push-to-registry: true
-      - name: Record the digest in a GitHub release
+  release:
+    if: github.event_name == 'push'
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Record the digests in a GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          DIGEST: ${{ steps.manifest.outputs.digest }}
+          SUITE: ${{ needs.publish.outputs.digest-suite }}
+          OPS: ${{ needs.publish.outputs.digest-ops }}
+          AGENTS: ${{ needs.publish.outputs.digest-agents }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "Image: \`$IMAGE@$DIGEST\`"
+          # The first line is the suite image, in the form release notes have always had.
+          notes=$(printf 'Image: `%s@%s`\n\nOps edition: `%s-ops@%s`\n\nAgents edition: `%s-agents@%s`\n' "$IMAGE" "$SUITE" "$IMAGE" "$OPS" "$IMAGE" "$AGENTS")
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "$notes"

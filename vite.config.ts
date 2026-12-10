@@ -6,6 +6,41 @@ import tailwind from '@tailwindcss/vite';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
+import { excludedModules } from './src/editions/boundary';
+import { parseEdition, type Brand, type Edition } from './src/editions/types';
+import { BRAND as agentsBrand } from './src/editions/agents/brand';
+import { BRAND as opsBrand } from './src/editions/ops/brand';
+import { BRAND as suiteBrand } from './src/editions/suite/brand';
+
+/**
+ * The edition this build is: `suite` (the default: every product in one UI), `ops` or `agents`.
+ * `@edition` resolves to its folder under src/editions, so a bundle holds only its own edition's
+ * screens and names. See src/editions/types.ts.
+ */
+const edition: Edition = parseEdition(process.env.HIVEXUI_EDITION);
+const BRANDS: Record<Edition, Brand> = { suite: suiteBrand, ops: opsBrand, agents: agentsBrand };
+
+const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!);
+/** index.html's title and description are the edition's (src/editions/<edition>/brand.ts). */
+function brandedHtml(brand: Brand): Plugin {
+  return {
+    name: 'hivexui-brand',
+    transformIndexHtml: (html) => html.replaceAll('%BRAND_HOME%', escapeHtml(brand.home)).replaceAll('%BRAND_DESCRIPTION%', escapeHtml(brand.description)),
+  };
+}
+
+/** Fails the build when a chunk holds a module this edition must not have (src/editions/boundary.ts). */
+function editionBoundary(name: Edition): Plugin {
+  return {
+    name: 'hivexui-edition-boundary',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const modules = Object.values(bundle).flatMap((chunk) => (chunk.type === 'chunk' ? Object.keys(chunk.modules) : []));
+      const found = excludedModules(name, modules, import.meta.dirname);
+      if (found.length) this.error(`The ${name} edition must not bundle:\n${found.map((file) => `  - ${file}`).join('\n')}`);
+    },
+  };
+}
 
 /**
  * /version.json names this build's version and the hashed entry script its index.html loads. An
@@ -27,7 +62,7 @@ function versionManifest(): Plugin {
 
 export default defineConfig({
   root: resolve(import.meta.dirname),
-  plugins: [react(), tailwind(), versionManifest()],
+  plugins: [react(), tailwind(), brandedHtml(BRANDS[edition]), versionManifest(), editionBoundary(edition)],
   resolve: {
     alias: {
       '@contracts': resolve(import.meta.dirname, './contracts'),
@@ -35,6 +70,7 @@ export default defineConfig({
       '@magnus': resolve(import.meta.dirname, './src/modules/magnus'),
       '@ui': resolve(import.meta.dirname, './src/components/ui.tsx'),
       '@lib': resolve(import.meta.dirname, './src/lib'),
+      '@edition': resolve(import.meta.dirname, './src/editions', edition),
     },
   },
   build: {

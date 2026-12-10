@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { BRAND } from '@edition/brand';
+import { editionHas } from '@edition/products';
+import { EDITIONS } from '../editions/types';
 import { createBrowserAuth } from './browser-auth';
 import { readSetupSignedIn, REGISTRY_INVENTORY_CLIENT, REGISTRY_PREFIX, registryAllows, registryAnnouncesInventory, startRegistry } from './registry';
 import type { ConsoleSignIn } from './authorization-portal';
@@ -30,6 +33,9 @@ export const runtimeSchema = z
   .object({
     schema: z.literal(1),
     mode: z.enum(['suite', 'legacy', 'local']).default('suite'),
+    // The edition the installation serves (src/editions). Optional: a controller that names it has
+    // the UI refuse to start as any other edition, so an Ops server never shows the Agents UI.
+    edition: z.enum(EDITIONS).optional(),
     products: z.partialRecord(product, prefix),
     enrollmentInstallationId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/).optional(),
     // Accepted and ignored for one release: Magnus now lives at /fleet, and older controllers
@@ -154,15 +160,18 @@ export function selectEnrollmentInstallation(value: string): void {
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(value)) throw new Error('Select an explicit installation identifier');
   enrollmentInstallation = value;
 }
-/** A console product must be both configured in runtime.json and, when known, installed. */
-export const productEnabled = (product: Product) => enabled.has(product) && registryAllows(product);
+/**
+ * A console product must be one this edition has (every product, in the suite edition), configured
+ * in runtime.json and, when known, installed.
+ */
+export const productEnabled = (product: Product) => editionHas(product) && enabled.has(product) && registryAllows(product);
 export const browserIdentity = () => identity;
 /**
  * Whether the console should present a product. Legacy standalone recovery has no suite
  * identity and talks to the retained native console API, so its surface stays unfiltered.
  */
 export const productInstalled = (product: Product) =>
-  local ? enabled.has(product) : !identity || productEnabled(product);
+  editionHas(product) && (local ? enabled.has(product) : !identity || productEnabled(product));
 /**
  * Whether the console can show a Registry entry. One of its own products must be installed by the
  * rule above; the rest (the ingress, the Registry itself, external products) have no section.
@@ -171,6 +180,17 @@ export const registryEntryPresented = (id: string) => {
   const known = product.safeParse(id);
   return !known.success || productInstalled(known.data);
 };
+/** runtime.json names an edition and this build is another one. The message is for the person at the screen. */
+export class EditionMismatch extends Error {
+  constructor(readonly expected: string) {
+    super(
+      `This is the ${BRAND.name} UI (edition "${BRAND.edition}"), but runtime.json says this installation serves the "${expected}" edition. ` +
+        'Install the UI image for that edition, or correct "edition" in runtime.json, then reload.',
+    );
+    this.name = 'EditionMismatch';
+  }
+}
+
 export async function initializeRuntime(): Promise<void> {
   const response = await fetch('/runtime.json', {
     cache: 'no-store',
@@ -182,6 +202,7 @@ export async function initializeRuntime(): Promise<void> {
   if (!response.ok)
     throw new Error('Console configuration could not be loaded');
   const config = runtimeSchema.parse(await response.json());
+  if (config.edition !== undefined && config.edition !== BRAND.edition) throw new EditionMismatch(config.edition);
   const cindertrace = config.products.cindertrace;
   recoveryOffered = config.mode === 'suite' && !!cindertrace;
   if (config.mode === 'local' || (recoveryOffered && storedLocalChoice())) {

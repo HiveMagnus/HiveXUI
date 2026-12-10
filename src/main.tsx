@@ -11,7 +11,8 @@ import { App } from './app';
 import { IdentityPrompts } from './components/identity-prompts';
 import { ToastProvider } from './components/toast';
 import { UpdateBanner } from './components/update-banner';
-import { initializeRuntime } from './lib/runtime';
+import { BRAND } from '@edition/brand';
+import { EditionMismatch, initializeRuntime } from './lib/runtime';
 import { applyStoredFxLevel } from './lib/motion';
 import { installTheme } from './lib/theme';
 import { installChunkReload } from './lib/chunk-reload';
@@ -30,10 +31,12 @@ if (!root) {
 
 try {
   await initializeRuntime();
-} catch {
+} catch (error) {
   root.setAttribute('role', 'alert');
   root.textContent =
-    'HiveXUI could not load its configuration. Check runtime.json and reload the console.';
+    error instanceof EditionMismatch
+      ? error.message
+      : `${BRAND.name} could not load its configuration. Check runtime.json and reload the console.`;
   throw new Error('Invalid console runtime configuration');
 }
 ReactDOM.createRoot(root).render(

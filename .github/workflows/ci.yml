@@ -27,6 +27,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run check:bundle
+      - name: Build the Ops and Agents editions and check their bundles
+        run: npm run check:editions
       - run: npm test
       - run: npm run check:contracts
       - run: bash scripts/privacy-output.test.sh

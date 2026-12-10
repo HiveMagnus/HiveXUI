@@ -15,6 +15,8 @@
     "scan:secrets": "bash scripts/scan-secrets.sh",
     "check:private": "bash scripts/check-private-data.sh",
     "check:bundle": "node scripts/check-bundle-size.mjs",
+    "build:editions": "HIVEXUI_EDITION=ops vite build --logLevel warn --outDir dist-editions/ops && HIVEXUI_EDITION=agents vite build --logLevel warn --outDir dist-editions/agents",
+    "check:editions": "npm run build:editions && node scripts/check-bundle-size.mjs dist-editions/ops && node scripts/check-bundle-size.mjs dist-editions/agents",
     "postbuild": "node scripts/collect-browser-licenses.mjs",
     "check:contracts": "node scripts/check-owned-identity-skills.mjs && node scripts/generate-memory-client.mjs --check && node scripts/check-chat-contracts.mjs && node scripts/check-emberpath-contracts.mjs && node scripts/check-security-contracts.mjs && node scripts/check-magnus-contracts.mjs && node scripts/check-registry-contracts.mjs && node scripts/check-ardentstudio-contracts.mjs && node scripts/check-embermend-contracts.mjs && node scripts/check-proser-contracts.mjs",
     "contracts:magnus:import": "node scripts/import-magnus-contracts.mjs",
