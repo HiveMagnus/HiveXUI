@@ -45,6 +45,8 @@ it('checks the Ops identity and retries a lost rotation for the same audience be
   const shell = await sign('hivexui@agents-a', { hive_installation: config.installationId });
   const atHash = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(shell))).subarray(0, 16).toString('base64url');
   let authorization: URL;
+  let idToken: string | undefined;
+  let refusedSignOut = true;
   const turns: string[][] = [];
   const request = vi.fn<typeof fetch>().mockImplementation(async (input, init) => {
     expect(init?.credentials).toBe('omit');
@@ -58,13 +60,18 @@ it('checks the Ops identity and retries a lost rotation for the same audience be
     }
     const fields = new URLSearchParams(String(init?.body));
     expect(fields.get('client_id')).toBe(client);
+    if (url.pathname.endsWith('/logout')) {
+      expect(fields.get('id_token_hint')).toBe(idToken);
+      expect(url.search).toBe('');
+      return Response.json({ signedOut: !refusedSignOut });
+    }
     if (fields.get('grant_type') === 'authorization_code') {
       const verifier = fields.get('code_verifier')!;
       const challenge = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))).toString('base64url');
       expect(challenge).toBe(authorization.searchParams.get('code_challenge'));
       expect(fields.get('redirect_uri')).toBe(origin + '/auth/callback');
-      return Response.json({ access_token: shell, refresh_token: 'fixture-original', expires_in: 600, token_type: 'Bearer',
-        id_token: await sign(client, { nonce: authorization.searchParams.get('nonce')!, at_hash: atHash }) });
+      idToken = await sign(client, { nonce: authorization.searchParams.get('nonce')!, at_hash: atHash });
+      return Response.json({ access_token: shell, refresh_token: 'fixture-original', expires_in: 600, token_type: 'Bearer', id_token: idToken });
     }
     const audience = fields.get('audience')!;
     turns.push([fields.get('refresh_token')!, audience]);
@@ -87,6 +94,9 @@ it('checks the Ops identity and retries a lost rotation for the same audience be
     ['fixture-original', 'hivemem@agents-a'],
     ['fixture-successor-2', 'hiveskills@agents-a'],
   ]);
-  session.invalidate();
+  await expect(session.logout()).rejects.toThrow(/did not confirm/);
+  await expect(session.me()).resolves.toMatchObject({ user: { id: 'example-person' } });
+  refusedSignOut = false;
+  await session.logout();
   await expect(session.me()).rejects.toMatchObject({ status: 401 });
 });

@@ -58,6 +58,7 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
   let generation = 0;
   let subject: string | undefined;
   let refreshToken: string | undefined;
+  let idToken: string | undefined;
   let unresolved: { product?: Product; audience: string } | undefined;
   let turn: Promise<void> = Promise.resolve();
   const access = new Map<string, { token: string; expiresAt: number }>();
@@ -119,6 +120,7 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
     await verifyAccess(answer.access_token, shellAudience, payload.sub);
     if (started !== generation) throw new Error('Agent server sign-in ended');
     subject = payload.sub;
+    idToken = answer.id_token;
     refreshToken = answer.refresh_token;
     access.set(shellAudience, { token: answer.access_token, expiresAt: Date.now() + answer.expires_in * 1000 });
     return localRoute(saved.data.returnPath);
@@ -128,6 +130,7 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
     generation++;
     subject = undefined;
     refreshToken = undefined;
+    idToken = undefined;
     unresolved = undefined;
     access.clear();
     clearAccess();
@@ -186,8 +189,24 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
     return { user: { id: result.sub, username: result.preferred_username ?? result.sub, permissions: [], roles: result.roles } };
   }
 
+  function logout(): Promise<void> {
+    const started = generation;
+    const operation = turn.then(async () => {
+      if (started !== generation || !idToken) return;
+      const result = await oauth('logout', {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: clientId, id_token_hint: idToken }),
+      });
+      if (!(z.object({ signedOut: z.boolean() }).parse(await result.json())).signedOut)
+        throw new Error('Ops did not confirm sign-out');
+      if (started === generation) invalidate();
+    });
+    turn = operation.catch(() => {});
+    return operation;
+  }
+
   return {
-    start, finish, me, invalidate,
+    start, finish, me, logout, invalidate,
     ensure: (product: Product) => ensureAudience(product + '@' + config.installationId, product),
   };
 }

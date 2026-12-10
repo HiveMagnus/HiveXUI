@@ -822,7 +822,7 @@ export function createBrowserAuth(
     recover,
     resetPassword,
     stepUp,
-    logout: linked ? async () => linked.invalidate() : logout,
+    logout: linked?.logout ?? logout,
     invalidate: linked?.invalidate ?? invalidate,
   };
 }
