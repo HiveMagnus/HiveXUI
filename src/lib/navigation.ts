@@ -1,8 +1,6 @@
 // What the shell derives from the route table (./routes): sidebar sections, the active entry, the
 // breadcrumb, palette screens and the opening view for an address. Pure data and no React.
 import type { MagnusNavContext } from '../modules/magnus/nav';
-import { toConsolePath } from '../modules/magnus/paths';
-import { hasRoute } from '../modules/magnus/routes';
 import {
   gateOpen,
   matchSubroute,
@@ -340,7 +338,8 @@ export function knownAddress(href: unknown, installed: ProductCheck): string | n
   for (const route of ROUTES) {
     if (!('prefix' in route) || !underPrefix(pathname, route.prefix.path)) continue;
     if (!viewAvailable(route.id, installed)) return null;
-    if (route.id === 'magnus') return hasRoute(toConsolePath(pathname)) ? address : null;
+    // A product with its own page table (Magnus) says whether it has the page.
+    if ('knows' in route) return route.knows(routePath(route, pathname)) ? address : null;
     if ('subroutes' in route) return matchSubroute(route.prefix.path, route.subroutes as readonly SubRoute[], pathname) ? address : null;
     return null;
   }

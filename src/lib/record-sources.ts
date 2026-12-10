@@ -5,6 +5,7 @@
 // refusal (401/403) hides the source. Lists without a server-side search are read and filtered
 // here, so the query never leaves the browser for them. Nothing here logs a query.
 import { z } from 'zod';
+import { loadMagnusSession } from '@edition/products';
 import { listProjectsResponseSchema } from '@contracts/ardentstudio.generated';
 import { securityBrowserResponseSchema, type FusionCase } from '@contracts/cindertrace/browser';
 import { adminMeSchema, modelConsoleSchemas } from '@contracts/emberpath-model-admin.generated';
@@ -245,7 +246,8 @@ export function liveRecordSources(user: AdminUser | null): RecordSource[] {
     suite: !!browserIdentity(),
     fetch: quietApiFetch,
     async magnus() {
-      const { sessionStore } = await import('../modules/magnus/session-store');
+      if (!loadMagnusSession) return null;
+      const sessionStore = await loadMagnusSession();
       await sessionStore.load();
       const state = sessionStore.get();
       return state.status === 'ready' ? { hermes: state.session.capabilities.hermes } : null;

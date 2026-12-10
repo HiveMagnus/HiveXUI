@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { BRAND } from '@edition/brand';
 import { cn } from '../lib/cn';
 import { initials } from '../lib/format';
 import { CINDERTRACE_PAGES, SECURITY_PREFIX, matchSubroute, navigateTo, underPrefix } from '../lib/routes';
@@ -54,7 +55,7 @@ export function LocalShell({ user, onLogout }: { user: AdminUser | null; onLogou
         <div className="brand">
           <HiveSigil className="brand-sigil" />
           <div>
-            <strong>HiveXUI</strong>
+            <strong>{BRAND.sidebar.title}</strong>
             <span>{recovery ? 'Cindertrace recovery' : 'Cindertrace'}</span>
           </div>
         </div>

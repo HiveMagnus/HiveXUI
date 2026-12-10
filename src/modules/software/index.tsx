@@ -11,7 +11,8 @@ import { formatTime, relativeTime } from '../../lib/format';
 import { isAdministrator } from '../../lib/permissions';
 import type { ScreenProps } from '../../lib/routes';
 import { productInstalled } from '../../lib/runtime';
-import { readAgentNodes, readInventory, readMagnusInstallation } from './api';
+import { softwareMagnus } from '@edition/software';
+import { readInventory } from './api';
 import { useInventoryAvailable } from './availability';
 import {
   attentionCount,
@@ -36,8 +37,8 @@ export interface SoftwareSources {
   agents: ((signal: AbortSignal) => Promise<AgentNode[]>) | null;
 }
 const liveSources = (): SoftwareSources => {
-  const withMagnus = productInstalled('magnus');
-  return { inventory: readInventory, magnus: withMagnus ? readMagnusInstallation : null, agents: withMagnus ? readAgentNodes : null };
+  const magnus = productInstalled('magnus') ? softwareMagnus : null;
+  return { inventory: readInventory, magnus: magnus?.installation ?? null, agents: magnus?.agents ?? null };
 };
 
 export default function SoftwareScreen({ currentUser }: Pick<ScreenProps, 'currentUser'>) {

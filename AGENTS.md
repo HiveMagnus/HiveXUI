@@ -20,7 +20,8 @@ Read `AGENTS.local.md` when present; never copy it into tracked content. Activat
 | Path | What it holds |
 | --- | --- |
 | `src/app.tsx`, `src/main.tsx` | Shell, sign-in bootstrap and routing |
-| `src/lib/` | Runtime config (`runtime.ts`), transport and auth, the route table (`routes.ts`), navigation, the Registry client, per-product API clients |
+| `src/lib/` | Runtime config (`runtime.ts`), transport and auth, the route table (`routes.ts` over `route-table.ts` and `route-pages.ts`), navigation, the Registry client, per-product API clients |
+| `src/editions/` | The three builds (`suite`, `ops`, `agents`): `sections/` holds each product's route entries, and each edition folder its route table, brand and product seams, imported as `@edition/<file>`. `boundary.ts` lists what a bundle must not hold |
 | `src/modules/<area>/` | One module per product or suite feature: `magnus` (fleet pages, see its PORTING.md), `studio`, `chat`, `skills`, `security`, `embermend`, `inbox`, `setup`, `agents` (Agent 360), `account`, `workspaces`, `memory-operations`, `suite` |
 | `src/pages/`, `src/components/` | Shared pages (Oathweave, Emberpath, HiveMem, incidents, docs) and components |
 | `contracts/` | Vendored, browser-safe product contracts, each with provenance (`npm run check:contracts`) |
@@ -34,6 +35,8 @@ Node.js 24.22.3 (CI and the image). `npm ci`, then before a PR run what CI runs:
 
 ```bash
 npm run build            # typecheck and production build
+npm run check:bundle
+npm run check:editions    # build the Ops and Agents editions and check their bundles
 npm test                 # vitest
 npm run check:contracts
 npm run scan:secrets
@@ -62,6 +65,12 @@ statement of the vendored Magnus revision (Magnus `main` at `6e4801b`, five comm
   memory, never in URLs or browser storage.
 - HiveXUI is "the UI" in docs and copy. A section appears only for a product that `runtime.json`
   configures and the Hive Registry lists. Existing route and variable names stay.
+- `HIVEXUI_EDITION` (`suite` by default, `ops`, `agents`) chooses the build. Shared code never
+  imports a product module to reach another product: it goes through `@edition/<file>`, and every
+  edition folder exports the same names. A new screen is one entry in its product's file under
+  `src/editions/sections`. The suite edition must keep behaving as the one UI. A link to another
+  product is `crossLink`, never `linkTo`: it is null in an edition without that product, and the
+  page shows plain text or nothing (`src/lib/cross-links.test.ts` checks every call).
 - Security behaviour needs a regression test. Conventional Commits.
 - Release by pushing a `vX.Y.Z` tag: `.github/workflows/release-image.yml` builds the amd64 and
   arm64 image and records its digest in the GitHub release. There is no npm package.

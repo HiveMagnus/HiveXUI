@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Added
+
+- Build editions. `HIVEXUI_EDITION` chooses what a build is: `suite` (the default) is the one UI
+  with every product, unchanged; `ops` builds "Hive:Magnus Ops" (the installation, Magnus, Studio,
+  Oathweave, Embermend, Cindertrace and Incidents) and `agents` builds "Hive:Magnus Agents" (an
+  Agent server's installation, Emberpath, HiveMem, HiveSkills and ChatterMost). Agent 360, Search
+  and the Inbox are in both, each over its own edition's products. Each bundle holds only its own
+  edition's pages, and the build fails if another edition's pages get in. The image takes the
+  edition as the build argument `EDITION`, and a release publishes `hivexui-ops` and
+  `hivexui-agents` beside `hivexui`. The Ops and Agents editions are groundwork for Hive 4.0: they
+  build and are tested, but sign-in on an Agent server and links between servers are not there yet.
+- `runtime.json` accepts an optional `edition`. A UI built as another edition refuses to start and
+  says which edition it is and which one the installation asked for. Write it only for an `ops` or
+  `agents` installation: an earlier HiveXUI image rejects a `runtime.json` that has it, so a suite
+  installation must leave it out to stay able to roll back.
+- A link from one product's page to another product (`crossLink`) is plain text, or left out, in an
+  edition without that product. The Agents edition refuses local mode (`"mode": "local"`) with a
+  message that says so, and never offers the recovery sign-in: both are Cindertrace's, which is on
+  the Ops server.
+
 ## [0.22.2] - 2026-12-07
 
 - Serve HiveXUI from NGINX on Chainguard Wolfi with the existing non-root UID,

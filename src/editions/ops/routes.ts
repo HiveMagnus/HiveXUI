@@ -1,0 +1,17 @@
+// The Ops edition's screens: the installation, the fleet (Magnus), Studio, identity (Oathweave),
+// Embermend and Cindertrace. The products that run on Agent servers have no screen here, so this
+// bundle carries none of their pages.
+import type { ScreenRoute } from '../../lib/route-table';
+import { AGENT_360 } from '../sections/agent-360';
+import { CINDERTRACE } from '../sections/cindertrace';
+import { EMBERMEND } from '../sections/embermend';
+import { INCIDENTS } from '../sections/incidents';
+import { INSTALLATION_TOOLS, OVERVIEW } from '../sections/installation';
+import { MAGNUS } from '../sections/magnus';
+import { OATHWEAVE } from '../sections/oathweave';
+import { STUDIO } from '../sections/studio';
+import { SYSTEM } from '../sections/system';
+
+export const ROUTES = [
+  OVERVIEW, INCIDENTS, ...INSTALLATION_TOOLS, MAGNUS, STUDIO, AGENT_360, ...OATHWEAVE, EMBERMEND, CINDERTRACE, ...SYSTEM,
+] as const satisfies readonly ScreenRoute[];

@@ -3,7 +3,9 @@ WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY . .
-RUN npm run build
+# The edition to build: suite (every product, the default), ops or agents. See src/editions/types.ts.
+ARG EDITION=suite
+RUN HIVEXUI_EDITION="$EDITION" npm run build
 
 FROM cgr.dev/chainguard/wolfi-base@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd
 # Wolfi's maintained nginx package uses OpenSSL 4. The UI only serves static files.

@@ -77,6 +77,36 @@ regressions with `npm test`. `Dockerfile` serves only compiled assets as UID 101
 The web container has no application backend, database client, signing keys or
 infrastructure credentials. Configure HTTPS and API routing in a separate ingress.
 
+### Editions
+
+One source tree builds three UIs. `HIVEXUI_EDITION` chooses at build time, and the image takes the
+same choice as the build argument `EDITION`:
+
+| Edition | Name shown | Screens | Image |
+| --- | --- | --- | --- |
+| `suite` (default) | HiveXUI | Every product in one UI | `hivexui` |
+| `ops` | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Magnus, Studio, Oathweave, Actors, Embermend, Cindertrace | `hivexui-ops` |
+| `agents` | Hive:Magnus Agents | Installation, Setup, Software, Emberpath, HiveMem, HiveSkills, ChatterMost | `hivexui-agents` |
+
+Agent 360, Search, the Inbox, API Docs and Settings are in every edition, each over the products
+its edition has. A product outside the edition never shows, even when `runtime.json` configures it.
+
+```bash
+npm run build                          # the suite edition, into dist/
+HIVEXUI_EDITION=ops npm run build      # one other edition, into dist/
+npm run check:editions                 # build Ops and Agents into dist-editions/ and check their size
+docker build --build-arg EDITION=agents -t hivexui-agents .
+```
+
+Each edition is a folder under `src/editions` with the same files: its route table, its names and
+the few places where shared code reaches into one product. Shared code imports them as
+`@edition/<file>`, so a bundle holds only its own edition's pages. The build fails when a bundle
+holds a page its edition must not have (`src/editions/boundary.ts`).
+
+The Ops and Agents editions are groundwork for Hive 4.0, where a tenant runs one Ops server and
+many Agent servers. They build and are tested, but sign-in on an Agent server and links between
+the two are not there yet, so install the suite edition.
+
 ### runtime.json
 
 Mount a public `/usr/share/nginx/html/runtime.json` in the static container:
@@ -112,6 +142,20 @@ Mount a public `/usr/share/nginx/html/runtime.json` in the static container:
   }
 }
 ```
+
+An optional top-level `"edition"` (`"suite"`, `"ops"` or `"agents"`) names the edition the
+installation serves. A UI built as another edition then refuses to start and says which edition it
+is, so an Ops server cannot come up with the Agents UI by mistake. Without it, any edition starts.
+
+Write `"edition"` only for an `ops` or `agents` installation. A `suite` installation's
+`runtime.json` must not carry it: every HiveXUI image older than this field reads `runtime.json`
+strictly and refuses to start on a key it does not know, so a suite installation that carried
+`"edition"` could not roll back to an earlier image. The Ops and Agents images have no earlier
+version to roll back to.
+
+The Agents edition does not support local mode (`"mode": "local"`): local sign-in is Cindertrace's,
+and Cindertrace is on the Ops server. An Agents UI given a local `runtime.json` refuses to start and
+says so, and it never offers the recovery sign-in.
 
 Register every selected public client and its exact
 `https://hivexui.example.com/auth/callback` redirect URI in Oathweave. Configure

@@ -3,6 +3,7 @@
 // reads every announced feed in parallel with a per-product timeout, merges what arrives and polls
 // every minute while the tab is visible.
 import { useEffect, useSyncExternalStore } from 'react';
+import { loadInboxMagnusReads } from '@edition/products';
 import { readRegistryCatalog, type RegistryEntry } from '../../lib/registry';
 import { productInstalled, registryEntryPresented } from '../../lib/runtime';
 import { apiFetch, type Product } from '../../lib/transport';
@@ -283,14 +284,16 @@ export function createInboxStore(options: InboxOptions): InboxStore {
 
 let current: { subject: string; store: InboxStore } | undefined;
 let magnusReads: Promise<MagnusReads> | undefined;
-const loadMagnusReads = () => (magnusReads ??= import('./magnus-reads').then((module) => module.magnusReads));
+const loadMagnusReads = (load: NonNullable<typeof loadInboxMagnusReads>) => (magnusReads ??= load());
 
 /** The store for this person. Signing in as someone else starts afresh. */
 export function inboxFor(subject: string): InboxStore {
   if (current?.subject !== subject) {
-    const lazyMagnus: MagnusReads = {
-      readFlags: async (signal) => (await loadMagnusReads()).readFlags(signal),
-      markAllRead: async () => (await loadMagnusReads()).markAllRead(),
+    // Magnus's own read flags, in an edition that has Magnus.
+    const load = loadInboxMagnusReads;
+    const lazyMagnus: MagnusReads | null = load && {
+      readFlags: async (signal) => (await loadMagnusReads(load)).readFlags(signal),
+      markAllRead: async () => (await loadMagnusReads(load)).markAllRead(),
     };
     current = { subject, store: createInboxStore({ subject, magnus: lazyMagnus }) };
   }
