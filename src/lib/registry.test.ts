@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { registryConnectionSchema, registryProductSchema } from '@contracts/hive-registry/browser';
+import { registryConnectionSchema, registryInstallationSchema, registryProductSchema } from '@contracts/hive-registry/browser';
 import { catalogConnectionSchema, catalogProductSchema, FIRST_PAINT_BUDGET_MS, readRegistryState } from './registry';
 import type { Product } from './transport';
 
@@ -44,6 +44,14 @@ describe('what the console treats as installed', () => {
   it('shows a product that is both configured and installed', async () => {
     const { runtime } = await boot(() => installed('hive-registry', 'oathweave', 'emberpath', 'magnus'));
     for (const name of ['oathweave', 'emberpath', 'magnus'] as const) expect(runtime.productInstalled(name)).toBe(true);
+  });
+  it('accepts an Ops installation while keeping the existing product visibility rules', async () => {
+    const installation = { schema: 1, id: 'ops', kind: 'ops', tenant: 'example', products: ['hive-registry', 'oathweave', 'magnus'] };
+    expect(registryInstallationSchema.parse(installation)).toEqual(installation);
+    const { runtime, state } = await boot(() => Response.json(installation));
+    expect(state.registryState().status).toBe('ready');
+    expect(runtime.productInstalled('magnus')).toBe(true);
+    expect(runtime.productInstalled('emberpath')).toBe(false);
   });
   it('hides a product that is configured but not registered, from every gate and the sidebar', async () => {
     const { runtime, navigation } = await boot(() => installed('oathweave', 'emberpath'));

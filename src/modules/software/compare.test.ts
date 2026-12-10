@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { registryInventorySchema } from '@contracts/hive-registry/inventory';
+import { registryAgentServerListSchema, registryInventorySchema } from '@contracts/hive-registry/inventory';
 import { attentionCount, compareComponents, compareMagnus, compareRelease, imageDigest, shortDigest, summarizeAgents } from './compare';
 import { systemInstallationSchema as magnusInstallationSchema } from '@contracts/magnus/browser';
 import { IMAGES, MANIFEST_3127, fleet, inventory3129, nativeMagnus } from './test-fixtures';
@@ -10,6 +10,19 @@ describe('comparing pins with what the hosts report', () => {
   it('fixtures are valid contract answers', () => {
     expect(registryInventorySchema.safeParse(inventory3129()).success).toBe(true);
     expect(magnusInstallationSchema.safeParse(nativeMagnus()).success).toBe(true);
+  });
+
+  it('reads Hive 4 inventory and a pending Agent server without release data', () => {
+    const inventory = { ...inventory3129(), kind: 'agents', tenant: 'example' };
+    expect(registryInventorySchema.parse(inventory)).toMatchObject({ kind: 'agents', tenant: 'example' });
+    const agentServers = [{
+      id: 'agents-one', kind: 'agents', status: 'pending', origin: 'https://agents.example.com',
+      release: null, phase: null, revision: 0, linkProtocol: 1, products: [],
+      joinedAt: null, lastSeenAt: null, updatedAt: '2026-01-02T00:00:00Z',
+    }];
+    expect(registryAgentServerListSchema.parse({ schema: 1, tenant: 'example', agentServers })).toEqual({
+      schema: 1, tenant: 'example', agentServers,
+    });
   });
 
   it('matches every component of a clean 3.12.9 host, and leaves the external Magnus to its own report', () => {

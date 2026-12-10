@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- Vendor Hive Registry browser contract version 6 and inventory contract version 2. They describe
+  Hive 4 installation kinds and linked Agent servers and continue to accept Hive 3.x responses.
+
 ### Added
 
 - Build editions. `HIVEXUI_EDITION` chooses what a build is: `suite` (the default) is the one UI
