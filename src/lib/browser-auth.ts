@@ -13,6 +13,7 @@ import {
 import { authenticatePasskey, passkeysSupported } from './passkeys';
 import { noteAccountChanged, sessionEnded } from './session-events';
 import { STEP_UP_CANCELLED_MESSAGE } from './step-up-notice';
+import type { createLinkedBrowserSession } from './linked-browser-session';
 import {
   LoginRequestSchema,
   MfaChallengeRequestSchema,
@@ -155,6 +156,7 @@ export function createBrowserAuth(
     noteAccountChanged();
     location.reload();
   },
+  linked?: ReturnType<typeof createLinkedBrowserSession>,
 ) {
   const issuerUrl = new URL(config.issuer);
   if (
@@ -803,11 +805,15 @@ export function createBrowserAuth(
     invalidate();
   }
   return {
-    ensure,
+    linked,
+    ensure: linked ? (product: Product) => {
+      if (!config.clients[product]) return Promise.reject(new Error('Sign-in is not configured for this product'));
+      return linked.ensure(product);
+    } : ensure,
     approveAuthorization,
     cancelAuthorization,
     retryConsent: () => declined.clear(),
-    me,
+    me: linked?.me ?? me,
     login,
     completeMfa,
     completePasskey,
@@ -816,7 +822,7 @@ export function createBrowserAuth(
     recover,
     resetPassword,
     stepUp,
-    logout,
-    invalidate,
+    logout: linked?.logout ?? logout,
+    invalidate: linked?.invalidate ?? invalidate,
   };
 }

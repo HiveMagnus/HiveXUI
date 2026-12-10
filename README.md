@@ -157,6 +157,13 @@ The Agents edition does not support local mode (`"mode": "local"`): local sign-i
 and Cindertrace is on the Ops server. An Agents UI given a local `runtime.json` refuses to start and
 says so, and it never offers the recovery sign-in.
 
+A linked Agent server sets `identity.linkedInstallationId` to its approved Oathweave installation
+ID and points `identity.issuer` to the Ops issuer. Set every configured product's public client
+to `hivexui-agents--<installationId>`. The UI redirects to the Ops sign-in portal, accepts its
+registered `/auth/callback` code, and keeps the rotating refresh token and scoped product
+credentials in memory. The Agent ingress relays only the OAuth endpoints used by this browser
+flow. Ending the Ops session ends Agent access.
+
 Register every selected public client and its exact
 `https://hivexui.example.com/auth/callback` redirect URI in Oathweave. Configure
 resource permission ceilings and reviewed product-account links in each backend.

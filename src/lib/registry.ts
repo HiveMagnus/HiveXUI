@@ -36,6 +36,7 @@ export const FIRST_PAINT_BUDGET_MS = 300;
 export type RegistryState =
   /** Not asked yet, or never asked: legacy recovery and the authorization portal have no Registry. */
   | { status: 'pending' }
+  | { status: 'remote' }
   | {
       status: 'ready';
       installationId: string;
@@ -139,6 +140,7 @@ let inFlight: Promise<void> | undefined;
 const listeners = new Set<() => void>();
 
 export const registryState = (): RegistryState => state;
+export const setRegistryRemote = (): void => apply({ status: 'remote' });
 export function subscribeRegistry(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -224,11 +226,12 @@ function forgetSignedInSetup(): void {
 
 /** Asks again. A repeated answer changes nothing, so polling does not re-render the shell. */
 export function refreshRegistry(): Promise<void> {
+  if (state.status === 'remote') return Promise.resolve();
   inFlight ??= readRegistryState(configuredProducts)
     .then(withSignedInSetup)
     .then((next) => {
       inFlight = undefined;
-      apply(next);
+      if (state.status !== 'remote') apply(next);
     });
   return inFlight;
 }

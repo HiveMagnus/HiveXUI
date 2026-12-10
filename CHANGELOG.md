@@ -17,7 +17,9 @@
   edition's pages, and the build fails if another edition's pages get in. The image takes the
   edition as the build argument `EDITION`, and a release publishes `hivexui-ops` and
   `hivexui-agents` beside `hivexui`. The Ops and Agents editions are groundwork for Hive 4.0: they
-  build and are tested, but sign-in on an Agent server and links between servers are not there yet.
+  build and are tested.
+- Linked Agent servers redirect sign-in to Ops, verify the callback and rotate one browser token
+  family for the configured products. The Ops Registry is not treated as a local Agent service.
 - `runtime.json` accepts an optional `edition`. A UI built as another edition refuses to start and
   says which edition it is and which one the installation asked for. Write it only for an `ops` or
   `agents` installation: an earlier HiveXUI image rejects a `runtime.json` that has it, so a suite

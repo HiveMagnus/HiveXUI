@@ -17,6 +17,7 @@ export type MagnusSessionLoader = (() => Promise<MagnusSessionStore>) | null;
 export type InboxMagnusReadsLoader = (() => Promise<MagnusReads>) | null;
 /** The public chat invite page at /signup; null in an edition without ChatterMost. */
 export type InviteRedemption = ComponentType | null;
+export type LinkedSignInView = ComponentType<{ start: (path: string) => Promise<string>; notice?: string | undefined }> | null;
 
 /** What the Installed software page reads from Magnus; null in an edition without Magnus. */
 export type SoftwareMagnus = {

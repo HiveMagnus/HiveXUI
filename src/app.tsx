@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { describeApiError } from '@lib/api-error';
 import { BRAND } from '@edition/brand';
-import { ChatInviteRedemption, loadMagnusSession } from '@edition/products';
+import { ChatInviteRedemption, LinkedSignIn, loadMagnusSession } from '@edition/products';
 const CommandPalette = lazy(() => import('./components/command-palette'));
 const InboxBell = lazy(() => import('./modules/inbox/bell'));
 import { ProductAccess } from './components/product-access';
@@ -79,7 +79,7 @@ const SESSION_END_NOTICE: Record<SessionEnd, string> = {
 };
 
 export function App() {
-  if (location.pathname === '/auth/authorize') return <AuthorizationPortal />;
+  if (location.pathname === '/auth/authorize' && !browserIdentity()?.linked) return <AuthorizationPortal />;
   // Public: the person redeeming an invite has no identity to sign in with.
   if (location.pathname === '/signup' && ChatInviteRedemption) return <ViewBoundary label="Chat invite redemption"><Suspense fallback={<Background />}><ChatInviteRedemption /></Suspense></ViewBoundary>;
   if (browserSignInMissing()) return <BrowserSignInRequired />;
@@ -190,6 +190,10 @@ function ConsoleApp() {
     );
 
   if (auth === 'unauthed') {
+    const linked = browserIdentity()?.linked;
+    if (linked && LinkedSignIn) return <><Background /><Suspense fallback={null}>
+      <LinkedSignIn start={linked.start} notice={ended ? SESSION_END_NOTICE[ended] : undefined} />
+    </Suspense></>;
     return (
       <>
         <LoginScreen
