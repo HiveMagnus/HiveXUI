@@ -83,14 +83,21 @@ export function SetupPage({ registry, context, refresh }: { registry: RegistrySt
         title="Setup"
         status={setup ? <Badge tone={pending > 0 ? 'warning' : 'success'} dot>{pending > 0 ? pendingLabel(pending) : 'All settled'}</Badge> : null}
         description="Steps after an install or upgrade that still need a person. HiveXUI only reads this list: ./hive.sh post-upgrade records the steps it completes, and ./hive.sh setup done or skip settles one by hand."
-        actions={
+        actions={registry.status !== 'remote' && (
           <Button variant="ghost" icon={<RefreshCw className="size-4" />} loading={refreshing} onClick={() => void again()}>
             Refresh
           </Button>
-        }
+        )}
       />
       {registry.status === 'pending' ? (
         <p role="status">Reading the Hive Registry…</p>
+      ) : registry.status === 'remote' ? (
+        <EmptyState
+          framed
+          icon={<ClipboardCheck className="size-5" />}
+          title="Setup record on Ops"
+          message="The Ops server holds this Agent server’s setup checklist."
+        />
       ) : registry.status === 'unavailable' ? (
         <EmptyState
           framed

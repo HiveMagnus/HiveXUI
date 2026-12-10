@@ -77,8 +77,8 @@ export async function readRegistryHealth(
 }
 export async function readSuiteHealth(
   send: typeof apiFetch = apiFetch,
-  // Legacy recovery talks to the native console API, which has no Registry behind it.
-  registry: (() => Promise<ServiceReadiness>) | null = browserIdentity() ? readRegistryHealth : null,
+  // Linked Agent installations use the Ops Registry, and legacy recovery has no Registry.
+  registry: (() => Promise<ServiceReadiness>) | null = browserIdentity() && !browserIdentity()?.linked ? readRegistryHealth : null,
 ): Promise<ServiceReadiness[]> {
   const products = Promise.all(
     // Only installed products are probed or reported; an absent one leaves no row.

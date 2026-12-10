@@ -3,7 +3,7 @@ import { BRAND } from '@edition/brand';
 import { editionHas } from '@edition/products';
 import { EDITIONS } from '../editions/types';
 import { createBrowserAuth } from './browser-auth';
-import { readSetupSignedIn, REGISTRY_INVENTORY_CLIENT, REGISTRY_PREFIX, registryAllows, registryAnnouncesInventory, startRegistry } from './registry';
+import { readSetupSignedIn, REGISTRY_INVENTORY_CLIENT, REGISTRY_PREFIX, registryAllows, registryAnnouncesInventory, setRegistryRemote, startRegistry } from './registry';
 import type { ConsoleSignIn } from './authorization-portal';
 import {
   configureEndpoint,
@@ -74,6 +74,7 @@ export const runtimeSchema = z
           );
         }),
         apiPrefix: prefix,
+        linkedInstallationId: z.string().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/).max(48).optional(),
         clients: z.partialRecord(
           product,
           z.string().regex(/^hivexui-[a-z0-9-]+$/),
@@ -84,6 +85,12 @@ export const runtimeSchema = z
   })
   .strict()
   .superRefine((config, context) => {
+    const linked = config.identity?.linkedInstallationId;
+    if (linked && (config.edition !== 'agents' || config.mode !== 'suite' ||
+        Object.values(config.identity?.clients ?? {}).some(client => client !== 'hivexui-agents--' + linked)))
+      context.addIssue({ code: 'custom', message: 'Linked sign-in needs an Agents runtime and its own Oathweave client' });
+    if (config.mode === 'suite' && config.edition === 'agents' && !linked)
+      context.addIssue({ code: 'custom', message: 'An Agent server needs its linked Oathweave client' });
     if (config.mode === 'suite' && !config.identity)
       context.addIssue({
         code: 'custom',
@@ -169,6 +176,8 @@ export function selectEnrollmentInstallation(value: string): void {
  */
 export const productEnabled = (product: Product) => editionHas(product) && enabled.has(product) && registryAllows(product);
 export const browserIdentity = () => identity;
+let linkedSignInFailed = false;
+export const linkedSignInRefused = () => linkedSignInFailed;
 /**
  * Whether the console should present a product. Legacy standalone recovery has no suite
  * identity and talks to the retained native console API, so its surface stays unfiltered.
@@ -244,14 +253,32 @@ export async function initializeRuntime(): Promise<void> {
   if (config.identity) {
     identityConfig = config.identity;
     identityClients = [...new Set(Object.values(config.identity.clients).filter((id): id is string => !!id))].sort();
-    identity = createBrowserAuth(config.identity);
+    const { issuer, apiPrefix, linkedInstallationId } = config.identity;
+    const linked = linkedInstallationId ? (await import('./linked-browser-session')).createLinkedBrowserSession({
+      issuer, apiPrefix, installationId: linkedInstallationId,
+    }) : undefined;
+    identity = createBrowserAuth(config.identity, fetch, undefined, linked);
     setAccessProvider(identity.ensure);
-    setStepUpProvider(identity.stepUp);
+    if (identity.linked && location.pathname === '/auth/callback') {
+      const callback = new URL(location.href);
+      history.replaceState(null, '', '/auth/callback');
+      try {
+        history.replaceState(null, '', await identity.linked.finish(callback));
+      } catch {
+        linkedSignInFailed = true;
+        history.replaceState(null, '', '/');
+      }
+    }
+    setStepUpProvider(identity.linked ? undefined : identity.stepUp);
+    if (identity.linked) {
+      requireConfiguredProducts();
+      setRegistryRemote();
+    }
     // Any product's 401 asks Oathweave whether the session still exists; only its refusal signs out.
     setSessionChecker(identity.me);
     setUnauthorizedHandler(() => verifySession());
     // The authorization portal shows no sections and serves other applications' sign-ins.
-    if (location.pathname !== '/auth/authorize') await startRegistry([...enabled]);
+    if (location.pathname !== '/auth/authorize' && !identity.linked) await startRegistry([...enabled]);
   } else signInMissing = true;
 }
 
@@ -261,7 +288,7 @@ export { REGISTRY_INVENTORY_CLIENT };
  * client and prefix are fixed, so runtime.json need not name them. A no-op without suite sign-in.
  */
 export function enableRegistryInventory(): boolean {
-  if (local || !identityConfig) return false;
+  if (local || !identityConfig || identity?.linked) return false;
   identityConfig.clients['hive-registry'] ??= REGISTRY_INVENTORY_CLIENT;
   configureEndpoint('hive-registry', REGISTRY_PREFIX);
   enabled.add('hive-registry');
@@ -276,7 +303,7 @@ export function enableRegistryInventory(): boolean {
  * and the checklist is whatever the Registry gives to anyone.
  */
 export function readRegistrySetupSignedIn(): Promise<void> {
-  if (local || !identity) return Promise.resolve();
+  if (local || !identity || identity.linked) return Promise.resolve();
   return readSetupSignedIn(async (path) => {
     if (!productEnabled('hive-registry') && !((await registryAnnouncesInventory()) && enableRegistryInventory() && productEnabled('hive-registry')))
       return null;
