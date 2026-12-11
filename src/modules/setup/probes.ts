@@ -37,7 +37,7 @@ const list = (names: readonly string[]): string => names.join(', ');
  * which node is the Magnus host. Any online node with a running agent counts, and the detail says so.
  */
 const magnusAgent: Probe = async (context, signal) => {
-  if (!context.installed('magnus')) return { state: 'unknown', detail: 'Magnus is not part of this HiveXUI, so it cannot be checked here.' };
+  if (!context.installed('magnus')) return { state: 'unknown', detail: 'Magnus is not part of this UI, so it cannot be checked here.' };
   for (let page = 1; ; page++) {
     signal.throwIfAborted();
     const answer = await read(context.fetch, `/api/magnus/nodes?page=${page}&pageSize=100`, nodeListResponseSchema, signal);
@@ -45,7 +45,7 @@ const magnusAgent: Probe = async (context, signal) => {
     const names = answer.data.filter((node) => node.status === 'ONLINE' && node.agent?.status === 'RUNNING').map((node) => node.name);
     if (names.length > 0) return {
       state: 'done',
-      detail: `${names.length === 1 ? `${names[0]} reports` : `${names.length} nodes report`} a running agent. HiveXUI cannot tell which node is the Magnus host, so any online node counts.`,
+      detail: `${names.length === 1 ? `${names[0]} reports` : `${names.length} nodes report`} a running agent. The UI cannot tell which node is the Magnus host, so any online node counts.`,
     };
     if (!answer.meta.hasMore) return {
       state: 'not-done',
@@ -56,13 +56,13 @@ const magnusAgent: Probe = async (context, signal) => {
 
 /** `oathweave.console-client`: every Oathweave client HiveXUI signs in with exists and is active. */
 const consoleClients: Probe = async (context, signal) => {
-  if (context.clients.length === 0) return { state: 'unknown', detail: 'This HiveXUI does not sign in through Oathweave clients, so there is nothing to check.' };
-  if (!context.installed('oathweave')) return { state: 'unknown', detail: 'Oathweave is not part of this HiveXUI, so it cannot be checked here.' };
+  if (context.clients.length === 0) return { state: 'unknown', detail: 'This UI does not sign in through Oathweave clients, so there is nothing to check.' };
+  if (!context.installed('oathweave')) return { state: 'unknown', detail: 'Oathweave is not part of this UI, so it cannot be checked here.' };
   const { clients } = await read(context.fetch, '/api/iam/clients', IamClientsResponseSchema, signal);
   const active = new Set(clients.filter((client) => client.active).map((client) => client.id));
   const missing = context.clients.filter((id) => !active.has(id));
   if (missing.length > 0) return { state: 'not-done', detail: `Oathweave has no active ${missing.length === 1 ? 'client' : 'clients'} ${list(missing)}.` };
-  return { state: 'done', detail: `Oathweave has every HiveXUI browser client: ${list(context.clients)}.` };
+  return { state: 'done', detail: `Oathweave has every browser client of this UI: ${list(context.clients)}.` };
 };
 
 /** Oathweave roles that make an account an administrator of the installation. */
@@ -76,7 +76,7 @@ const LISTED = 100;
  * newer than the initial operator.
  */
 const firstAdmin: Probe = async (context, signal) => {
-  if (!context.installed('oathweave')) return { state: 'unknown', detail: 'Oathweave is not part of this HiveXUI, so it cannot be checked here.' };
+  if (!context.installed('oathweave')) return { state: 'unknown', detail: 'Oathweave is not part of this UI, so it cannot be checked here.' };
   const { users, total } = await read(context.fetch, `/api/iam/users?limit=${LISTED}`, IamUsersResponseSchema, signal);
   // On a tie the later entry wins: in a newest-first list, it is the older account.
   const initial =

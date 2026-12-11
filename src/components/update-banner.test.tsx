@@ -27,7 +27,7 @@ describe('the new-version notice', () => {
     view = await mount(<UpdateBanner />);
     expect(document.querySelector('.update-banner')).toBeNull();
     await act(async () => report!({ version: '0.13.0', entry: '/assets/index-New456.js' }));
-    expect(document.querySelector('[role="status"].update-banner')?.textContent).toContain('HiveXUI 0.13.0 is available');
+    expect(document.querySelector('[role="status"].update-banner')?.textContent).toContain('Version 0.13.0 of the UI is available');
     await click(button('Reload'));
     expect(reload).toHaveBeenCalledTimes(1);
     await click(button('Later'));

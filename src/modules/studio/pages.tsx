@@ -71,7 +71,7 @@ function ServiceBody({ match, connection, onRetry }: { match: StudioMatch; conne
         framed
         icon={<Compass className="size-6" />}
         title="This console cannot open this page yet"
-        message={`This page shows ${PURPOSE[match.route.id]}. Ardent Project Studio answered, but this version of HiveXUI does not include its client yet. Update HiveXUI to work here.`}
+        message={`This page shows ${PURPOSE[match.route.id]}. Ardent Project Studio answered, but this version of the UI does not include its client yet. Update the UI to work here.`}
       />
     );
   return (

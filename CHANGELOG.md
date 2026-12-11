@@ -11,6 +11,13 @@
 - The breadcrumb is plain text (the terminal prompt and blinking cursor are part of full neon
   effects), and the sign-in form shows one main action: password recovery and the Cindertrace
   recovery sign-in are under "Trouble signing in?".
+- The Ops and Agents editions have their own home page. Ops is titled "Ops server" and leads with
+  the Agent servers joined to the installation, including any waiting for approval. Agents is titled
+  "Agent server" and leads with what runs on it and a link to its Ops server; it no longer offers
+  workflows that need Magnus or Studio. Neither shows the radar and gauges, which repeated the
+  figures below them. The suite edition's overview is unchanged.
+- Page text says "the UI" instead of "HiveXUI", and "installation" or "Hive release" instead of
+  "suite", so it reads right in every edition.
 - The Agents edition has its own accent, violet, in both themes, so the Agents UI and the Ops UI
   can be told apart at a glance. The suite and Ops editions keep cyan.
 

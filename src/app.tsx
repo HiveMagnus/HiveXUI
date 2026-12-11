@@ -108,7 +108,7 @@ function BrowserSignInRequired() {
       installation's <code>IAM_BROWSER_ISSUER</code>, the Oathweave API prefix and a public client for each product), then reload.
     </div>
     <p className="muted">
-      See <a href={BROWSER_SIGN_IN_DOCS} target="_blank" rel="noreferrer">runtime.json in the HiveXUI documentation</a>. A
+      See <a href={BROWSER_SIGN_IN_DOCS} target="_blank" rel="noreferrer">runtime.json in the UI documentation</a>. A
       standalone Cindertrace uses <code>{'"mode": "local"'}</code> instead. The Emberpath password sign-in this console used to
       offer is retired.
     </p>

@@ -92,8 +92,8 @@ export class HiveContractError extends HiveApiError {
 
 const unreadable = (product: string, applied: boolean): string =>
   applied
-    ? `The change was sent, but ${product} answered in a format this version of HiveXUI cannot read. Refresh to confirm the result.`
-    : `${product} answered in a format this version of HiveXUI cannot read.`;
+    ? `The change was sent, but ${product} answered in a format this version of the UI cannot read. Refresh to confirm the result.`
+    : `${product} answered in a format this version of the UI cannot read.`;
 
 /** Anything with zod's `safeParse`. Kept structural so this module needs no schema library. */
 export interface AnswerSchema<T> {

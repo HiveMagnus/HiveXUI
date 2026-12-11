@@ -54,13 +54,13 @@ describe('the shell error boundary', () => {
   it('reloads once for a chunk a new build removed, then offers the reload instead of looping', async () => {
     const Page = missingChunk();
     view = await mount(<ViewBoundary><Suspense fallback={null}><Page /></Suspense></ViewBoundary>);
-    await shown('Loading the new HiveXUI version');
+    await shown('Loading the new version of the UI');
     expect(reload).toHaveBeenCalledTimes(1);
     await view.unmount();
     // The reloaded page fails the same way: no second automatic reload.
     const Again = missingChunk();
     view = await mount(<ViewBoundary><Suspense fallback={null}><Again /></Suspense></ViewBoundary>);
-    await shown('A new HiveXUI version is available');
+    await shown('A new version of the UI is available');
     expect(reload).toHaveBeenCalledTimes(1);
     await click(button('Reload console'));
     expect(reload).toHaveBeenCalledTimes(2);

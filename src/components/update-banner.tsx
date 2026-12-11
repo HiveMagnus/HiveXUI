@@ -4,7 +4,7 @@ import { watchVersion, type ConsoleVersion } from '../lib/version-watch';
 import { Button } from './ui';
 import { Icon } from './icons';
 
-/** "A new HiveXUI version is available" after an upgrade, with Reload, for a tab left open. */
+/** "A new version of the UI is available" after an upgrade, with Reload, for a tab left open. */
 export function UpdateBanner() {
   const [update, setUpdate] = useState<ConsoleVersion | null>(null);
   const [dismissed, setDismissed] = useState(false);
@@ -14,7 +14,7 @@ export function UpdateBanner() {
     <div className="update-banner sync-warning" role="status">
       <Icon.Refresh aria-hidden="true" />
       <div>
-        <strong>{update.version ? `HiveXUI ${update.version} is available` : 'A new HiveXUI version is available'}</strong>
+        <strong>{update.version ? `Version ${update.version} of the UI is available` : 'A new version of the UI is available'}</strong>
         <span>Reload to use it. Unsaved changes on this page are lost.</span>
       </div>
       <Button variant="primary" size="sm" onClick={() => reloadConsole()}>

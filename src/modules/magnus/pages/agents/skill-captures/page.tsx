@@ -185,7 +185,7 @@ export default function SkillCapturesPage() {
         ) : data === undefined ? (
           waiting.loading ? <div role="status" aria-label="Loading captured skills"><LoadingRows /></div> : <ResourceError error={waiting.error} title="Captured skills could not be loaded" onRetry={() => void waiting.refresh()} />
         ) : data === null ? (
-          <EmptyState framed tone="warning" title="This Magnus does not offer the review of captured skills yet" message="Magnus, or the suite's ingress in front of it, is older than this page. Upgrade both, or approve a capture with the Magnus API as its Hermes registry guide describes." />
+          <EmptyState framed tone="warning" title="This Magnus does not offer the review of captured skills yet" message="Magnus, or the installation's ingress in front of it, is older than this page. Upgrade both, or approve a capture with the Magnus API as its Hermes registry guide describes." />
         ) : (
           <div className="grid gap-4">
             <div className="grid gap-1">

@@ -516,6 +516,33 @@ html:not([data-fx='full']) .crumbs__cursor {
   box-shadow: 0 0 var(--glow-mark-radius) var(--glow-accent);
   animation: cursor-blink 1s step-end infinite;
 }
+/* Short lists on the overview: the Agent servers joined to Ops, and the places on an Agent server. */
+.server-list,
+.place-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.server-list li,
+.place-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+}
+.server-list li > :last-child {
+  margin-left: auto;
+}
+.place-list a {
+  min-width: 9rem;
+  font-weight: 600;
+}
 /* Which server of the installation this is, its name, and the way to the other kind. */
 .server-chip {
   display: flex;
