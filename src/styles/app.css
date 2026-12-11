@@ -1307,6 +1307,30 @@ kbd.key {
   top: 0;
   z-index: 1;
 }
+/* A column heading that sorts: the heading's own look, as a button. */
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.th-sort:hover,
+th[aria-sort='ascending'] .th-sort,
+th[aria-sort='descending'] .th-sort {
+  color: var(--text-strong);
+}
+.th-sort__mark {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+th[aria-sort='ascending'] .th-sort__mark,
+th[aria-sort='descending'] .th-sort__mark {
+  color: var(--accent);
+}
 .cell-strong {
   color: var(--text-strong);
   font-weight: 600;

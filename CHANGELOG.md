@@ -27,6 +27,8 @@
   navigation button in the top bar puts the sidebar away on a wide screen (remembered per browser).
 - The Ops and Agents editions show which server this is in the top bar, with the installation's
   name: Ops links to its Agent servers, and an Agent server links to its Ops server.
+- The shared table can sort by a column: a column that can compare two rows gets a heading that
+  sorts ascending, descending, then back. The Agent servers table sorts by server and by status.
 - `npm run e2e:walkthrough` saves a picture of every sidebar screen of the Ops and Agents editions
   in both themes, against the mocked runtime, for looking at a change to the look before and after.
 

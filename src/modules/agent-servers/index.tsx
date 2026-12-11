@@ -74,10 +74,10 @@ export function AgentServersPage({ currentUser }: ScreenProps) {
         <DataTable label="Agent servers" rows={links.data} rowKey={server => server.id} loading={links.loading}
           error={links.error} errorTitle="Could not load Agent servers" onRetry={() => void links.refresh()}
           empty="No Agent servers are linked" columns={[
-            { key: 'id', header: 'Server', cell: server => server.id },
+            { key: 'id', header: 'Server', cell: server => server.id, sort: (a, b) => a.id.localeCompare(b.id) },
             { key: 'origin', header: 'Origin', cell: server => server.status === 'active'
               ? <a href={server.origin} target="_blank" rel="noreferrer">{server.origin}</a> : server.origin },
-            { key: 'status', header: 'Status', cell: server => <Badge tone={server.status === 'active' ? 'success' : server.status === 'pending' ? 'warning' : 'neutral'}>{server.status}</Badge> },
+            { key: 'status', header: 'Status', sort: (a, b) => a.status.localeCompare(b.status), cell: server => <Badge tone={server.status === 'active' ? 'success' : server.status === 'pending' ? 'warning' : 'neutral'}>{server.status}</Badge> },
             { key: 'products', header: 'Products', cell: server => <div className="flex flex-wrap gap-2">
               {server.products.map(product => {
                 const link = Object.hasOwn(productLinks, product) ? productLinks[product] : undefined;
