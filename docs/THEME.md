@@ -3,12 +3,21 @@
 HiveXUI is the single UI for Hive:Magnus products, so every page shares one set of
 tokens and components. This is how a page, new or ported, adopts them.
 
-There are two themes with the same voice. Dark is the Magnus look: near-black surfaces, neon cyan
-and magenta, saturated status colors that glow, a faint grid, scanlines, terminal breadcrumbs, and
-display headings in uppercase mono. Light is the same cyan and magenta deepened to read as text on
-cool paper-white, with glow turned down to a tint, no heading glow and no scanlines. Body text stays
-in the sans and meets WCAG AA in both: drama belongs in headings, status, data and focal widgets,
-not paragraphs.
+There are two themes with the same voice. Dark is the Magnus look: near-black surfaces, a neon
+accent and magenta, saturated status colors and a faint grid. Light is the same accent and magenta
+deepened to read as text on cool paper-white, with glow turned down to a tint. Headings and panel
+titles are in the display face, in the case they were written in and in the text color, so the
+accent means "you can act on this" or "this is selected". Navigation and controls are in the sans;
+only small labels and data keep the terminal's mono. Body text meets WCAG AA in both themes.
+
+Each edition may bring its own accent, set by `data-edition` on `<html>` at build time: the suite
+and Ops are cyan, Agents is violet (`:root[data-edition='agents']` in `tokens.css`). Write
+`accent`, never a hue, and a page follows whichever edition it is built into.
+
+There are three effect levels, kept per browser (`src/lib/motion.ts`). The default is calm.
+`html[data-fx='full']`, chosen with "Toggle full neon effects" in the command palette, adds
+scanlines, corner brackets on every panel and glowing headings in the dark theme.
+`html[data-fx='low']` stops every looping effect.
 
 `tokens.css` holds the dark tokens in `:root` and the light ones in `:root[data-theme='light']`.
 `src/lib/theme.ts` owns the choice: it follows `prefers-color-scheme` unless the viewer picked
@@ -85,7 +94,7 @@ use only tokens, and limit it to layout. Unlayered CSS would beat every utility.
 | Numbers | `num` for tabular figures |
 | Motion | `duration-[var(--duration-base)]`, `ease-standard`, `ease-out-expo`, `animate-halo`, `animate-shimmer`, `animate-glow-pulse`, `animate-flicker`, `animate-sweep`, `animate-ticker`, `animate-toast-in`, `animate-page-in` |
 | Glow | `glow-accent`, `glow-signal`, `glow-success`, `glow-warning`, `glow-danger`, `glow-info`, `glow-text-*`, `glow-hover`, `shadow-glow-sm`, `shadow-glow-md`, `shadow-[0_0_8px_var(--color-glow-danger)]` |
-| Backdrops | `panel-corners`, `grid-bg`, `scan-sweep`. Every `Panel` already has corner brackets |
+| Backdrops | `panel-corners` for corner brackets on a focal panel (every `Panel` has them only with full effects), `grid-bg`, `scan-sweep` |
 | Voice | `stat-label` for a short label, `data-figure` for a figure in the data font, `eyebrow` above a title |
 | Activity | `typing-dots` around three empty spans, always beside text saying what is happening |
 | SVG scenes | `fx-screen-glow` for a lit shape, `fx-dash-flow` for dashes moving along a path; both stop under `data-fx='low'` |

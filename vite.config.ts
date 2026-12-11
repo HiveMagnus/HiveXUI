@@ -21,11 +21,11 @@ const edition: Edition = parseEdition(process.env.HIVEXUI_EDITION);
 const BRANDS: Record<Edition, Brand> = { suite: suiteBrand, ops: opsBrand, agents: agentsBrand };
 
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!);
-/** index.html's title and description are the edition's (src/editions/<edition>/brand.ts). */
+/** index.html's title, description and `data-edition` (which picks the accent in tokens.css) are the edition's (src/editions/<edition>/brand.ts). */
 function brandedHtml(brand: Brand): Plugin {
   return {
     name: 'hivexui-brand',
-    transformIndexHtml: (html) => html.replaceAll('%BRAND_HOME%', escapeHtml(brand.home)).replaceAll('%BRAND_DESCRIPTION%', escapeHtml(brand.description)),
+    transformIndexHtml: (html) => html.replaceAll('%BRAND_EDITION%', brand.edition).replaceAll('%BRAND_HOME%', escapeHtml(brand.home)).replaceAll('%BRAND_DESCRIPTION%', escapeHtml(brand.description)),
   };
 }
 

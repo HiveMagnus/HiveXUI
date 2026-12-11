@@ -26,7 +26,14 @@ const more = {
   dark: { overrides: block('  :root', moreDark), base: tokens },
   light: { overrides: block(`  ${LIGHT}`, moreLight), base: light },
 };
-const THEMES = { dark: tokens, light } as const;
+// The Agents edition changes the accent and what follows from it, in both themes.
+const AGENTS = ":root[data-edition='agents']";
+const THEMES = {
+  dark: tokens,
+  light,
+  'Agents dark': new Map([...tokens, ...block(AGENTS)]),
+  'Agents light': new Map([...light, ...block(`${AGENTS}[data-theme='light']`)]),
+} as const;
 
 function parse(value: string): Rgb {
   const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value);
@@ -106,6 +113,22 @@ describe('the theme', () => {
   it('has no scanlines or heading glow in the light theme', () => {
     expect(light.get('--backdrop-scanline')).toBe('transparent');
     expect(light.get('--heading-glow')).toBe('none');
+  });
+  it('gives the Agents edition its own accent in both themes, from tokens the theme defines', () => {
+    const dark = block(AGENTS);
+    const lightOwn = block(`${AGENTS}[data-theme='light']`);
+    expect([...dark.keys()].filter((name) => !tokens.has(name))).toEqual([]);
+    expect([...lightOwn.keys()]).toEqual([...dark.keys()]);
+    expect(dark.get('--accent')).not.toBe(tokens.get('--accent'));
+    expect(lightOwn.get('--accent')).not.toBe(light.get('--accent'));
+    expect(lightOwn.get('--backdrop-scanline')).toBe('transparent');
+  });
+  it('keeps scanlines, corner brackets on every panel and glowing headings for full effects only', () => {
+    const effects = readFileSync(new URL('./effects.css', import.meta.url), 'utf8');
+    expect(effects).toMatch(/html:not\(\[data-fx='full'\]\) \.console-scanlines \{\n  display: none;/);
+    expect(effects).not.toMatch(/^\.panel::(?:before|after)/m);
+    expect(tokens.get('--heading-glow')).toBe('none');
+    expect(block(":root[data-fx='full']:not([data-theme='light'])").get('--heading-glow')).not.toBe('none');
   });
   it('uses meaning, not hue, for every token name', () => {
     const hue = /amber|teal|coral|sky|violet|red|green|blue|gold|cyan|magenta|neon/;

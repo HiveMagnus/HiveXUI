@@ -1,12 +1,15 @@
 /*
  * HiveXUI design tokens: the only place colors, type, radii and spacing are defined.
  *
- * Two themes share every token name. Dark, the Magnus look (near-black with neon cyan, magenta and
- * saturated, glowing status colors), is the first :root block. Light is `:root[data-theme='light']`:
+ * Two themes share every token name. Dark, the Magnus look (near-black with a neon accent, magenta
+ * and saturated status colors), is the first :root block. Light is `:root[data-theme='light']`:
  * the same cyan and magenta, deepened to read on paper-white, with glow and scanlines turned down.
  * src/lib/theme.ts sets `data-theme` from the viewer's choice or the operating system. Runtime
  * tokens are plain custom properties and describe meaning, never a hue, so components do not know
- * what they resolve to. The @theme blocks below expose them to Tailwind, so utilities such as
+ * what they resolve to. An edition may bring its own accent (`data-edition`, set in index.html at
+ * build time): Ops and the suite keep cyan, Agents is violet, so a person can tell the two servers
+ * apart at a glance. `data-fx='full'` (src/lib/motion.ts) brings back the scanlines, the corner
+ * brackets on every panel and the glowing headings for people who want the full neon look. The @theme blocks below expose them to Tailwind, so utilities such as
  * `bg-surface`, `text-text-muted`, `border-border`, `bg-accent`, `text-danger`, `rounded-panel`,
  * `text-sm` and `p-4` follow these values. See docs/THEME.md.
  *
@@ -89,36 +92,40 @@
   --glow-mark-radius: 5px;
 
   /* Backdrop behind every screen: a wash of color from the top, a grid, scanlines. */
-  --backdrop-wash: rgb(0 229 255 / 0.07);
-  --backdrop-grid: rgb(0 229 255 / 0.05);
+  --backdrop-wash: rgb(0 229 255 / 0.05);
+  --backdrop-grid: rgb(0 229 255 / 0.03);
   --backdrop-scanline: rgb(0 229 255 / 0.015);
 
-  /* Voice. Headings, labels and navigation speak like a terminal; body text stays in the sans. */
-  --heading-font: var(--font-mono);
-  --heading-case: uppercase;
-  --heading-tracking: 0.08em;
-  --heading-color: var(--accent);
-  --heading-glow: 0 0 8px var(--glow-accent), 0 0 20px var(--glow-accent);
-  --heading-size: var(--text-xl);
-  --panel-title-font: var(--font-mono);
-  --panel-title-case: uppercase;
-  --panel-title-tracking: 0.08em;
-  --panel-title-size: var(--text-sm);
+  /*
+   * Voice. Headings and panel titles are in the display face, in the case they were written in and
+   * in the text color, so the accent is left to mean "you can act on this" or "this is selected".
+   * Navigation and controls are in the sans. Only small labels and data keep the terminal's mono.
+   */
+  --heading-font: var(--font-display);
+  --heading-case: none;
+  --heading-tracking: -0.01em;
+  --heading-color: var(--text-strong);
+  --heading-glow: none;
+  --heading-size: var(--text-2xl);
+  --panel-title-font: var(--font-display);
+  --panel-title-case: none;
+  --panel-title-tracking: 0;
+  --panel-title-size: var(--text-base);
   --label-font: var(--font-mono);
   --label-case: uppercase;
-  --label-tracking: 0.12em;
+  --label-tracking: 0.08em;
   --data-font: var(--font-mono);
-  --nav-font: var(--font-mono);
-  --nav-case: uppercase;
-  --nav-tracking: 0.08em;
-  --nav-size: var(--text-xs);
-  --control-font: var(--font-mono);
-  --control-case: uppercase;
-  --control-tracking: 0.08em;
-  --control-size: var(--text-xs);
+  --nav-font: var(--font-sans);
+  --nav-case: none;
+  --nav-tracking: 0;
+  --nav-size: var(--text-sm);
+  --control-font: var(--font-sans);
+  --control-case: none;
+  --control-tracking: 0.01em;
+  --control-size: var(--text-sm);
   --eyebrow-mark: '// ';
   --eyebrow-color: var(--accent);
-  --eyebrow-tracking: 0.26em;
+  --eyebrow-tracking: 0.14em;
 
   /* Spacing: one step per Tailwind unit, so `--space-4` equals `p-4`. */
   --space-1: 0.25rem;
@@ -205,6 +212,45 @@
   --backdrop-scanline: transparent;
 
   --heading-glow: none;
+}
+
+/*
+ * The Agents edition's accent: violet, in both themes. Everything that takes its color from the
+ * accent follows (focus, corners, glow, the backdrop). Status colors and the signal do not change.
+ */
+:root[data-edition='agents'] {
+  --corner: rgb(176 140 255 / 0.6);
+  --accent: #b08cff;
+  --accent-hover: #c9b0ff;
+  --accent-soft: rgb(176 140 255 / 0.1);
+  --on-accent: #120a2a;
+  --focus: #c9b0ff;
+  --shadow-overlay: 0 24px 80px rgb(0 0 0 / 0.75), 0 0 32px rgb(176 140 255 / 0.1);
+  --glow-accent: rgb(176 140 255 / 0.28);
+  --glow-grid: rgb(176 140 255 / 0.05);
+  --backdrop-wash: rgb(176 140 255 / 0.05);
+  --backdrop-grid: rgb(176 140 255 / 0.03);
+  --backdrop-scanline: rgb(176 140 255 / 0.015);
+}
+:root[data-edition='agents'][data-theme='light'] {
+  --corner: rgb(90 63 192 / 0.55);
+  --accent: #5a3fc0;
+  --accent-hover: #4a32a6;
+  --accent-soft: rgb(90 63 192 / 0.08);
+  --on-accent: #ffffff;
+  --focus: #6a4fd0;
+  --shadow-overlay: 0 24px 64px rgb(16 20 38 / 0.18), 0 0 0 1px rgb(16 20 38 / 0.04);
+  --glow-accent: rgb(90 63 192 / 0.16);
+  --glow-grid: rgb(90 63 192 / 0.05);
+  --backdrop-wash: rgb(90 63 192 / 0.06);
+  --backdrop-grid: rgb(90 63 192 / 0.05);
+  --backdrop-scanline: transparent;
+}
+
+/* Full effects, a person's own choice: the dark theme's headings glow in the accent again. */
+:root[data-fx='full']:not([data-theme='light']) {
+  --heading-color: var(--accent);
+  --heading-glow: 0 0 8px var(--glow-accent), 0 0 20px var(--glow-accent);
 }
 
 /*

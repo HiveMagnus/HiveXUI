@@ -93,12 +93,12 @@
   opacity: 1;
 }
 
-/* Corner brackets, top left and bottom right. Every panel has them. */
+/* Corner brackets, top left and bottom right: on a panel that asks for them (`panel-corners`), and on every panel with full effects. */
 :where(.panel-corners) {
   position: relative;
 }
-.panel::before,
-.panel::after,
+html[data-fx='full'] .panel::before,
+html[data-fx='full'] .panel::after,
 .panel-corners::before,
 .panel-corners::after {
   position: absolute;
@@ -108,7 +108,7 @@
   content: '';
   pointer-events: none;
 }
-.panel::before,
+html[data-fx='full'] .panel::before,
 .panel-corners::before {
   top: -1px;
   left: -1px;
@@ -116,7 +116,7 @@
   border-left: 1px solid;
   border-top-left-radius: var(--radius-panel);
 }
-.panel::after,
+html[data-fx='full'] .panel::after,
 .panel-corners::after {
   right: -1px;
   bottom: -1px;
@@ -353,7 +353,8 @@ html[data-fx='low'] .fx-dash-flow,
 html[data-fx='low'] .crumbs__cursor {
   animation: none;
 }
-html[data-fx='low'] .console-scanlines {
+/* Scanlines are part of full effects only. */
+html:not([data-fx='full']) .console-scanlines {
   display: none;
 }
 html[data-fx='low'] .fx-screen-glow {
