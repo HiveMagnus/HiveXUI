@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import { Badge, Button, ConfirmDialog, DataTable, Drawer, Field, PageHeader, TextInput } from '@ui';
+import { describeApiError } from '@lib/api-error';
+import { can } from '@lib/permissions';
+import type { ScreenProps } from '@lib/route-table';
+import { useMagnusResource } from '../magnus/api/use-resource';
+import { changeAgentServer, createJoinToken, listAgentServers, type AgentServer, type JoinToken, type LinkAction } from './api';
+
+const actions: Record<AgentServer['status'], LinkAction[]> = {
+  pending: ['approve', 'revoke'], active: ['suspend', 'revoke'], suspended: ['resume', 'revoke'], left: [], revoked: [],
+};
+const titles: Record<LinkAction, string> = { approve: 'Approve', suspend: 'Suspend', resume: 'Resume', revoke: 'Revoke' };
+const productLinks: Record<string, { label: string; view: string }> = {
+  emberpath: { label: 'Emberpath', view: 'routers' },
+  hivemem: { label: 'HiveMem', view: 'memories' },
+  hiveskills: { label: 'HiveSkills', view: 'skills' },
+  chattermost: { label: 'ChatterMost', view: 'chat' },
+};
+
+export function AgentServersPage({ currentUser }: ScreenProps) {
+  const readable = can(currentUser, 'iam:clients:read');
+  const writable = can(currentUser, 'iam:clients:write') && can(currentUser, 'iam:roles:write');
+  const links = useMagnusResource(listAgentServers, [], { enabled: readable });
+  const [selection, setSelection] = useState<{ server: AgentServer; action: LinkAction } | null>(null);
+  const [fingerprint, setFingerprint] = useState('');
+  const [join, setJoin] = useState<JoinToken | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  function select(server: AgentServer, action: LinkAction) {
+    setSelection({ server, action });
+    setFingerprint('');
+    setFailure(null);
+  }
+
+  async function mint() {
+    if (!writable || busy) return;
+    setFailure(null);
+    setCopied(false);
+    setBusy(true);
+    try {
+      setJoin(await createJoinToken());
+    } catch (error) {
+      setFailure(describeApiError(error, 'Could not create a join token'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function change() {
+    if (!selection || !writable || busy
+      || (selection.action === 'approve' && fingerprint.trim().toLowerCase() !== selection.server.keyFingerprint)) return;
+    setFailure(null);
+    setBusy(true);
+    try {
+      await changeAgentServer(selection.server, selection.action, fingerprint.trim().toLowerCase());
+      setSelection(null);
+      await links.refresh();
+    } catch (error) {
+      setFailure(describeApiError(error, 'Could not update the Agent server'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="page-stack">
+      <PageHeader title="Agent servers" actions={writable ? <Button variant="primary" loading={busy && !selection} onClick={() => void mint()}>Create join token</Button> : undefined} />
+      {!readable ? <p role="status">Your Ops account needs permission to read Agent server links.</p> : (
+        <DataTable label="Agent servers" rows={links.data} rowKey={server => server.id} loading={links.loading}
+          error={links.error} errorTitle="Could not load Agent servers" onRetry={() => void links.refresh()}
+          empty="No Agent servers are linked" columns={[
+            { key: 'id', header: 'Server', cell: server => server.id },
+            { key: 'origin', header: 'Origin', cell: server => server.status === 'active'
+              ? <a href={server.origin} target="_blank" rel="noreferrer">{server.origin}</a> : server.origin },
+            { key: 'status', header: 'Status', cell: server => <Badge tone={server.status === 'active' ? 'success' : server.status === 'pending' ? 'warning' : 'neutral'}>{server.status}</Badge> },
+            { key: 'products', header: 'Products', cell: server => <div className="flex flex-wrap gap-2">
+              {server.products.map(product => {
+                const link = Object.hasOwn(productLinks, product) ? productLinks[product] : undefined;
+                return server.status === 'active' && link
+                  ? <a key={product} href={new URL('/?page=' + link.view, server.origin).href} target="_blank" rel="noreferrer">{link.label}</a>
+                  : <span key={product}>{link?.label ?? product}</span>;
+              })}
+            </div> },
+            { key: 'actions', header: 'Actions', cell: server => writable
+              ? <div className="flex flex-wrap gap-2">{actions[server.status].map(action => <Button key={action}
+                variant="default" size="sm" disabled={busy} onClick={() => select(server, action)}>{titles[action]}</Button>)}</div>
+              : null },
+          ]} />
+      )}
+      {failure && !selection ? <p role="alert" className="m-0 text-sm text-danger">{failure}</p> : null}
+      <Drawer open={join !== null} title="Agent server join token" onClose={() => setJoin(null)}
+        footer={<Button onClick={() => setJoin(null)}>Done</Button>}>
+        {join ? <>
+          <Field label="One-time join token" hint={`Expires ${new Date(join.expiresAt).toLocaleString()}`}>
+            <TextInput value={join.token} onChange={() => {}} readOnly />
+          </Field>
+          <Button onClick={() => {
+            void navigator.clipboard?.writeText(join.token).then(() => setCopied(true), () => setCopied(false));
+          }}>{copied ? 'Copied' : 'Copy join token'}</Button>
+        </> : null}
+      </Drawer>
+      <Drawer open={selection?.action === 'approve'} title={`Approve ${selection?.server.id ?? ''}`}
+        onClose={() => { if (!busy) setSelection(null); }}
+        footer={<Button variant="primary" loading={busy} onClick={() => void change()}
+          disabled={fingerprint.trim().toLowerCase() !== selection?.server.keyFingerprint}>Approve link</Button>}>
+        <p>Enter the fingerprint printed by the Agent server when it requested to join.</p>
+        <Field label="Key fingerprint" {...(selection ? { hint: selection.server.keyFingerprint } : {})}>
+          <TextInput value={fingerprint} onChange={setFingerprint} />
+        </Field>
+        {failure ? <p role="alert" className="m-0 text-sm text-danger">{failure}</p> : null}
+      </Drawer>
+      <ConfirmDialog open={selection !== null && selection.action !== 'approve'}
+        title={selection ? `${titles[selection.action]} ${selection.server.id}?` : ''}
+        message={selection?.action === 'revoke' ? 'Revoking this link is permanent. The Agent server must join under a new ID.' :
+          selection?.action === 'suspend' ? 'The Agent server will stop receiving new Ops tokens.' : 'The Agent server can receive Ops tokens again.'}
+        tone={selection?.action === 'resume' ? 'warning' : 'danger'} loading={busy}
+        confirmLabel={selection ? titles[selection.action] : 'Confirm'}
+        onCancel={() => { if (!busy) setSelection(null); }} onConfirm={() => void change()}>
+        {failure ? <p role="alert" className="m-0 text-sm text-danger">{failure}</p> : null}
+      </ConfirmDialog>
+    </div>
+  );
+}

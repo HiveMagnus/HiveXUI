@@ -1,0 +1,55 @@
+import { z } from 'zod';
+import { failureMeta, HiveApiError, readApiFailure, readJsonAnswer } from '@lib/api-error';
+import { apiFetch } from '@lib/transport';
+
+const serverId = z.string().regex(/^(?!.*--)[a-z](?:[a-z0-9-]{0,46}[a-z0-9])?$/);
+const fingerprint = z.string().regex(/^[a-f0-9]{4}(?::[a-f0-9]{4}){3}$/);
+const origin = z.url().refine(value => new URL(value).protocol === 'https:' && new URL(value).origin === value);
+const agentServer = z.object({
+  id: serverId, origin, status: z.enum(['pending', 'active', 'suspended', 'revoked', 'left']),
+  products: z.array(z.string().regex(/^[a-z][a-z0-9-]{0,47}$/)).max(32),
+  keyFingerprint: fingerprint,
+});
+
+export type AgentServer = z.infer<typeof agentServer>;
+export type LinkAction = 'approve' | 'suspend' | 'resume' | 'revoke';
+const pageSchema = z.object({ data: z.array(agentServer).max(100), nextCursor: serverId.nullable() });
+const joinToken = z.object({ token: z.string().regex(/^hjt_[A-Za-z0-9_.-]{1,512}$/), expiresAt: z.iso.datetime() });
+export type JoinToken = z.infer<typeof joinToken>;
+const API = '/api/iam/installations';
+
+async function call<Result>(path: string, schema: z.ZodType<Result>, options: RequestInit = {}): Promise<Result> {
+  const response = await apiFetch(API + path, options);
+  if (!response.ok) {
+    const failure = await readApiFailure(response, { fallback: status => `Oathweave returned HTTP ${status}` });
+    throw new HiveApiError(response.status, failure.message, failureMeta(failure));
+  }
+  return schema.parse(await readJsonAnswer(response, 'Oathweave', options.method === 'POST'));
+}
+
+export async function listAgentServers(signal: AbortSignal): Promise<AgentServer[]> {
+  const entries = new Map<string, AgentServer>();
+  let cursor: string | null = null;
+  do {
+    const page: z.infer<typeof pageSchema> = await call(cursor ? '?cursor=' + encodeURIComponent(cursor) : '', pageSchema, { signal });
+    for (const entry of page.data) {
+      if (entries.has(entry.id) || (cursor && entry.id <= cursor)) throw new Error('Oathweave repeated an Agent server');
+      entries.set(entry.id, entry);
+    }
+    if (page.nextCursor && (!entries.has(page.nextCursor) || (cursor && page.nextCursor <= cursor)))
+      throw new Error('Oathweave returned an invalid Agent server cursor');
+    cursor = page.nextCursor;
+  } while (cursor);
+  return [...entries.values()];
+}
+
+function post(body: object): RequestInit {
+  return { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+}
+
+export const createJoinToken = () => call('/join-tokens', joinToken, post({}));
+
+export function changeAgentServer(server: AgentServer, action: LinkAction, approval: string) {
+  const id = serverId.parse(server.id);
+  return call(`/${id}/${action}`, agentServer, post(action === 'approve' ? { keyFingerprint: fingerprint.parse(approval) } : {}));
+}
