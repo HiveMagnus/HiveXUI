@@ -5,6 +5,7 @@ import { can } from '@lib/permissions';
 import type { ScreenProps } from '@lib/route-table';
 import { useMagnusResource } from '../magnus/api/use-resource';
 import { changeAgentServer, createJoinToken, listAgentServers, type AgentServer, type JoinToken, type LinkAction } from './api';
+import { AgentServerAccess } from './access';
 
 const actions: Record<AgentServer['status'], LinkAction[]> = {
   pending: ['approve', 'revoke'], active: ['suspend', 'revoke'], suspended: ['resume', 'revoke'], left: [], revoked: [],
@@ -20,8 +21,10 @@ const productLinks: Record<string, { label: string; view: string }> = {
 export function AgentServersPage({ currentUser }: ScreenProps) {
   const readable = can(currentUser, 'iam:clients:read');
   const writable = can(currentUser, 'iam:clients:write') && can(currentUser, 'iam:roles:write');
+  const rolesReadable = can(currentUser, 'iam:roles:read');
   const links = useMagnusResource(listAgentServers, [], { enabled: readable });
   const [selection, setSelection] = useState<{ server: AgentServer; action: LinkAction } | null>(null);
+  const [accessServer, setAccessServer] = useState<AgentServer | null>(null);
   const [fingerprint, setFingerprint] = useState('');
   const [join, setJoin] = useState<JoinToken | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,13 +86,17 @@ export function AgentServersPage({ currentUser }: ScreenProps) {
                   : <span key={product}>{link?.label ?? product}</span>;
               })}
             </div> },
-            { key: 'actions', header: 'Actions', cell: server => writable
-              ? <div className="flex flex-wrap gap-2">{actions[server.status].map(action => <Button key={action}
-                variant="default" size="sm" disabled={busy} onClick={() => select(server, action)}>{titles[action]}</Button>)}</div>
-              : null },
+            { key: 'actions', header: 'Actions', cell: server => <div className="flex flex-wrap gap-2">
+              {rolesReadable && actions[server.status].length > 0 ?
+                <Button size="sm" onClick={() => setAccessServer(server)}>Access</Button> : null}
+              {writable ? actions[server.status].map(action => <Button key={action}
+                variant="default" size="sm" disabled={busy} onClick={() => select(server, action)}>{titles[action]}</Button>) : null}
+            </div> },
           ]} />
       )}
       {failure && !selection ? <p role="alert" className="m-0 text-sm text-danger">{failure}</p> : null}
+      {accessServer ? <AgentServerAccess server={accessServer} writable={writable}
+        usersReadable={can(currentUser, 'iam:users:read')} close={() => setAccessServer(null)} /> : null}
       <Drawer open={join !== null} title="Agent server join token" onClose={() => setJoin(null)}
         footer={<Button onClick={() => setJoin(null)}>Done</Button>}>
         {join ? <>

@@ -18,13 +18,17 @@ const joinToken = z.object({ token: z.string().regex(/^hjt_[A-Za-z0-9_.-]{1,512}
 export type JoinToken = z.infer<typeof joinToken>;
 const API = '/api/iam/installations';
 
-async function call<Result>(path: string, schema: z.ZodType<Result>, options: RequestInit = {}): Promise<Result> {
+async function send(path: string, options: RequestInit = {}): Promise<Response> {
   const response = await apiFetch(API + path, options);
   if (!response.ok) {
     const failure = await readApiFailure(response, { fallback: status => `Oathweave returned HTTP ${status}` });
     throw new HiveApiError(response.status, failure.message, failureMeta(failure));
   }
-  return schema.parse(await readJsonAnswer(response, 'Oathweave', options.method === 'POST'));
+  return response;
+}
+
+async function call<Result>(path: string, schema: z.ZodType<Result>, options: RequestInit = {}): Promise<Result> {
+  return schema.parse(await readJsonAnswer(await send(path, options), 'Oathweave', options.method === 'POST'));
 }
 
 export async function listAgentServers(signal: AbortSignal): Promise<AgentServer[]> {
@@ -52,4 +56,27 @@ export const createJoinToken = () => call('/join-tokens', joinToken, post({}));
 export function changeAgentServer(server: AgentServer, action: LinkAction, approval: string) {
   const id = serverId.parse(server.id);
   return call(`/${id}/${action}`, agentServer, post(action === 'approve' ? { keyFingerprint: fingerprint.parse(approval) } : {}));
+}
+
+const roleKey = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
+const assignment = z.object({ userId: roleKey, roleId: roleKey });
+export type Assignment = z.infer<typeof assignment>;
+const accessPage = z.object({
+  accessMode: z.enum(['explicit', 'tenant-wide']),
+  assignments: z.array(assignment).max(100),
+  nextCursor: z.string().regex(/^[A-Za-z0-9_-]{1,128}:[A-Za-z0-9_-]{1,128}$/).nullable(),
+});
+
+export function readAgentAccess(server: AgentServer, cursor: string | null, signal: AbortSignal) {
+  const query = cursor ? '?cursor=' + encodeURIComponent(cursor) : '';
+  return call(`/${serverId.parse(server.id)}/roles${query}`, accessPage, { signal });
+}
+
+export async function saveAgentRole(server: AgentServer, requested: Assignment, remove = false): Promise<void> {
+  const { userId, roleId } = assignment.parse(requested);
+  const roles = `/${serverId.parse(server.id)}/roles`;
+  const answer = remove
+    ? await send(`${roles}/${userId}/${roleId}`, { method: 'DELETE' })
+    : await send(roles, { ...post({ userId, roleId }), method: 'PUT' });
+  if (answer.status !== 204) throw new Error('Oathweave did not confirm the role change');
 }
