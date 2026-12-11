@@ -1,6 +1,7 @@
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createLinkedBrowserSession } from './linked-browser-session';
+import { configureEndpoint } from './transport';
 
 const config = {
   issuer: 'https://ops.example.com/api/oathweave',
@@ -100,3 +101,64 @@ it('checks the Ops identity and retries a lost rotation for the same audience be
   await session.logout();
   await expect(session.me()).rejects.toMatchObject({ status: 401 });
 });
+
+it.each(['verified', 'different session', 'stale identity'] as const)(
+  'binds an Emberpath step-up to its nonce and existing Ops session (%s)',
+  async outcome => {
+    configureEndpoint('emberpath', '/api/emberpath');
+    const keys = await generateKeyPair('RS256', { extractable: true });
+    const jwk = { ...await exportJWK(keys.publicKey), kid: 'fixture-key', alg: 'RS256', use: 'sig' };
+    const sign = (audience: string, claims: Record<string, string | number>) =>
+      new SignJWT(claims).setProtectedHeader({ alg: 'RS256', kid: jwk.kid }).setIssuer(config.issuer)
+        .setSubject('example-person').setAudience(audience).setIssuedAt().setExpirationTime('10m').sign(keys.privateKey);
+    const navigate = vi.fn<(url: string) => void>();
+    const challenge = 'd'.repeat(43);
+    const authenticatedAfter = Math.floor(Date.now() / 1000);
+    let authorization: URL;
+    let productProof = 0;
+    const request = vi.fn<typeof fetch>().mockImplementation(async (input, init) => {
+      const url = new URL(String(input), origin);
+      expect(init?.credentials).toBe('omit');
+      if (url.pathname.endsWith('/jwks')) return Response.json({ keys: [jwk] });
+      if (url.pathname.endsWith('/step-up/challenge'))
+        return Response.json({ nonce: challenge, startedAt: new Date(authenticatedAfter * 1000).toISOString() });
+      if (url.pathname.endsWith('/step-up')) {
+        expect(new Headers(init?.headers).get('authorization')).toMatch(/^Bearer /);
+        expect(JSON.parse(String(init?.body))).toEqual({ idToken: expect.any(String) });
+        productProof++;
+        return Response.json({ ok: true });
+      }
+      expect(url.pathname).toBe('/api/oathweave/oauth/token');
+      const fields = new URLSearchParams(String(init?.body));
+      const verified = authorization.searchParams.get('prompt') === 'login';
+      const sessionId = verified && outcome === 'different session' ? 'replacement-session' : 'original-session';
+      const access = await sign(fields.get('audience') ?? 'hivexui@agents-a', {
+        hive_installation: config.installationId, sessionId,
+      });
+      const atHash = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(access)))
+        .subarray(0, 16).toString('base64url');
+      const idToken = await sign(client, { nonce: authorization.searchParams.get('nonce')!, at_hash: atHash, sid: sessionId,
+        auth_time: verified && outcome !== 'stale identity' ? authenticatedAfter : authenticatedAfter - 301 });
+      return Response.json({ access_token: access, refresh_token: 'fixture-refresh', expires_in: 600,
+        token_type: 'Bearer', id_token: idToken });
+    });
+    const callback = () => {
+      const url = new URL('/auth/callback', origin);
+      url.search = new URLSearchParams({ code: 'fixture-code', iss: config.issuer, state: authorization.searchParams.get('state')! }).toString();
+      return url;
+    };
+    const before = createLinkedBrowserSession(config, request, navigate);
+    authorization = new URL(await before.start('/?page=keys'));
+    await before.finish(callback());
+    await expect(before.stepUp('emberpath')).rejects.toThrow(/submit the operation again/);
+    authorization = new URL(navigate.mock.calls[0]![0]);
+    expect(authorization.searchParams.get('nonce')).toBe(challenge);
+    expect(authorization.searchParams.get('prompt')).toBe('login');
+    expect(sessionStorage.getItem('hive.agent.authorization')).not.toContain('fixture-refresh');
+    const after = createLinkedBrowserSession(config, request);
+    if (outcome === 'verified') await expect(after.finish(callback())).resolves.toBe('/');
+    else await expect(after.finish(callback())).rejects.toThrow(/did not renew the same/);
+    expect(productProof).toBe(outcome === 'verified' ? 1 : 0);
+    await expect(after.finish(callback())).rejects.toThrow(/did not match/);
+  },
+);

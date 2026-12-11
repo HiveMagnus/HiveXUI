@@ -628,6 +628,32 @@ export function createBrowserAuth(
       if (verifying === phase) verifying = undefined;
     }
   }
+  async function verifyCurrentSession(current: () => void = () => {}): Promise<void> {
+    const input = await requestStepUp({ passkeyOnly: passkeySignInOffered() });
+    current();
+    if (!input) throw new ReauthenticationCancelled();
+    let assertion: Record<string, unknown> | undefined;
+    if (input.passkey) {
+      const options = await json('/auth/step-up/options', {});
+      current();
+      assertion = await authenticatePasskey(PasskeyOptionsResponseSchema.parse(options).data);
+      current();
+    }
+    try {
+      IamSuccessResponseSchema.parse(await json('/auth/step-up', input.password === undefined ? { assertion } : {
+        password: input.password,
+        ...(input.totpCode ? { totpCode: input.totpCode } : {}),
+        ...(assertion ? { assertion } : {}),
+      }));
+    } catch (error) {
+      if (input.password === undefined && error instanceof IdentityApiError && error.data.error === 'PASSWORD_REQUIRED') {
+        passwordless = false;
+        throw new Error('Oathweave needs your password for this check. Start the action again and enter your password.');
+      }
+      throw error;
+    }
+    current();
+  }
   function stepUp(product?: Product): Promise<void> {
     if (pendingStepUp) return pendingStepUp;
     const started = generation;
@@ -679,31 +705,11 @@ export function createBrowserAuth(
         current();
         if (authorization instanceof LoginRequired) {
           const ticket = authorization.ticket;
-          const input = await requestStepUp({ passkeyOnly: passkeySignInOffered() });
-          current();
-          if (!input) {
-            // Best effort: tell Oathweave, which ends the ticket; the action stays undone either way.
-            void json('/oauth/authorize/cancel', { clientId: client, redirectUri, responseType: 'code', codeChallenge, codeChallengeMethod: 'S256', scope: 'openid profile', state, nonce }).catch(() => {});
-            throw new ReauthenticationCancelled();
-          }
-          let assertion: Record<string, unknown> | undefined;
-          if (input.passkey) {
-            const options = await json('/auth/step-up/options', {});
-            current();
-            assertion = await authenticatePasskey(PasskeyOptionsResponseSchema.parse(options).data);
-            current();
-          }
           try {
-            // A passkey alone carries no password: Oathweave binds it to this session's user.
-            IamSuccessResponseSchema.parse(await json('/auth/step-up', input.password === undefined ? { assertion } : {
-              password: input.password,
-              ...(input.totpCode ? { totpCode: input.totpCode } : {}),
-              ...(assertion ? { assertion } : {}),
-            }));
+            await verifyCurrentSession(current);
           } catch (error) {
-            if (input.password === undefined && error instanceof IdentityApiError && error.data.error === 'PASSWORD_REQUIRED') {
-              passwordless = false;
-              throw new Error('Oathweave needs your password for this check. Start the action again and enter your password.');
+            if (error instanceof ReauthenticationCancelled) {
+              void json('/oauth/authorize/cancel', { clientId: client, redirectUri, responseType: 'code', codeChallenge, codeChallengeMethod: 'S256', scope: 'openid profile', state, nonce }).catch(() => {});
             }
             throw error;
           }
@@ -819,6 +825,12 @@ export function createBrowserAuth(
     completePasskey,
     signInWithPasskey,
     passkeySignInOffered,
+    verifyCurrentSession: () => {
+      const started = generation;
+      return duringVerification(() => verifyCurrentSession(() => {
+        if (started !== generation) throw new Error('Sign-in session ended');
+      }));
+    },
     recover,
     resetPassword,
     stepUp,
