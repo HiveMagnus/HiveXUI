@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUp, File, FileArchive, FileCode, FileImage, FileText, Folder, Home, RefreshCw } from 'lucide-react';
 import { quickCommandResponseSchema } from '@contracts/magnus/browser';
-import { Drawer, IconButton, DataTable, sortBy, sortTime, LoadingRows } from '@ui';
+import { Drawer, IconButton, DataTable, sortBy, LoadingRows } from '@ui';
 import { cn } from '@lib/cn';
 import { magnus, segment } from '../../../api/client';
 import { errorMessage } from '../../../api/errors';

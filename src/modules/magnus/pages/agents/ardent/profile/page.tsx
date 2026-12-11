@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Download, ExternalLink, RefreshCw } from 'lucide-react';
-import { Badge, Button, EmptyState, PageHeader, Select, statusTone, StatusDot, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, EmptyState, PageHeader, Select, statusTone, StatusDot, LoadingRows, ResourceError, Fact } from '@ui';
 import { cn } from '@lib/cn';
 import { errorMessage } from '../../../../api/errors';
 import { useMagnusResource } from '../../../../api/use-resource';
@@ -8,7 +8,6 @@ import { FxPanel, PageItem } from '../../../../effects';
 import Link, { useParams, useSearchParams } from '../../../../navigation';
 import { ADMIN_ONLY, RequireRole } from '../../../../session';
 import { CodexNodePanel } from '../../codex/installation-card';
-import { Fact } from '../../shared/fx';
 import { ardentAction, ARTIFACT_TRANSFER_V2, fetchArtifact, fetchArtifactContent, readInstallation, readResource, saveBlob } from '../api';
 import { asRecord, channelLabel, displayValue, parseProfileRef, taskArtifacts, taskIsFinal, type ArdentArtifact } from '../logic';
 import { CommandOwners } from '../command-owners';

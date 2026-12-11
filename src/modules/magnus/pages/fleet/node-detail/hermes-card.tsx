@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Bot, MousePointerClick, Puzzle, Search } from 'lucide-react';
-import { Badge, Drawer, statusTone, DataTable, sortBy, sortTime, type Tone } from '@ui';
+import { Badge, Drawer, statusTone, DataTable, sortBy, type Tone } from '@ui';
 import { formatTime } from '@lib/format';
 import { FxPanel } from '../../../effects';
 import { detectedPlugins, findPluginLabel, hermesDashboardAddress, skillSummary, type HermesInstallation, type HermesSkill } from './node-data';

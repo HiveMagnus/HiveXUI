@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Network, Radar, X } from 'lucide-react';
 import { commandsListResponseSchema } from '@contracts/magnus/browser';
-import { Badge, Button, EmptyState, IconButton, PageHeader, Skeleton, StatusDot, statusTone, DataTable, sortBy, sortTime, Toggle } from '@ui';
+import { Badge, Button, EmptyState, IconButton, PageHeader, Skeleton, StatusDot, statusTone, DataTable, sortBy, Toggle } from '@ui';
 import { cn } from '@lib/cn';
 import { useToast } from '../../../../../components/toast';
 import { magnus, segment } from '../../../api/client';

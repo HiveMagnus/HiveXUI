@@ -1,9 +1,8 @@
 // The profile's HiveMem credential as Magnus reports it: when it expires and how renewal goes.
-import { Badge } from '@ui';
+import { Badge, Fact } from '@ui';
 import { cn } from '@lib/cn';
 import { FxPanel } from '../../../../effects';
 import { ADMIN_ONLY, useMagnusSession } from '../../../../session';
-import { Fact } from '../../shared/fx';
 import { hiveMemCredentialView, type CredentialTime } from '../hivemem-credential';
 import type { ArdentHiveMemCredentialField } from '../schemas';
 

@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Pencil, Plus, RefreshCw, Search, Trash2, Zap } from 'lucide-react';
-import { Badge, Button, ConfirmDialog, EmptyState, IconButton, JsonBlock, PageHeader, DataTable, sortBy, sortTime, TextInput, Toggle, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, ConfirmDialog, EmptyState, IconButton, JsonBlock, PageHeader, DataTable, sortBy, sortTime, TextInput, Toggle, LoadingRows, ResourceError, Fact } from '@ui';
 import { cn } from '@lib/cn';
 import { formatTime } from '@lib/format';
 import { useToast } from '../../../../../../components/toast';
@@ -188,11 +188,11 @@ function RulesTab({ resource, canWrite, canDelete, onEdit, onDelete, onCreate }:
             rowClassName={() => 'fx-rail'}
             rowDetail={(rule) => expanded === rule.id ? (
               <div className="animate-page-in grid grid-cols-2 gap-4 text-sm lg:grid-cols-4">
-                <Detail label="Versioned runbook"><span className="font-mono">{rule.agentDefinitionId}</span></Detail>
-                <Detail label="Max concurrent"><span className="num">{rule.maxConcurrentRuns}</span></Detail>
-                <Detail label="Node filter"><span className="font-mono">{rule.nodeFilter ?? 'None'}</span></Detail>
-                <Detail label="Created"><span className="num">{formatTime(rule.createdAt)}</span></Detail>
-                {rule.input ? <div className="col-span-2 lg:col-span-4"><Detail label="Runbook configuration (JSON)"><JsonBlock value={rule.input} /></Detail></div> : null}
+                <Fact label="Versioned runbook"><span className="font-mono">{rule.agentDefinitionId}</span></Fact>
+                <Fact label="Max concurrent"><span className="num">{rule.maxConcurrentRuns}</span></Fact>
+                <Fact label="Node filter"><span className="font-mono">{rule.nodeFilter ?? 'None'}</span></Fact>
+                <Fact label="Created"><span className="num">{formatTime(rule.createdAt)}</span></Fact>
+                {rule.input ? <div className="col-span-2 lg:col-span-4"><Fact label="Runbook configuration (JSON)"><JsonBlock value={rule.input} /></Fact></div> : null}
               </div>
             ) : null}
             columns={[
@@ -239,14 +239,5 @@ function RulesTab({ resource, canWrite, canDelete, onEdit, onDelete, onCreate }:
         )}
       </div>
     </FxPanel>
-  );
-}
-
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <p className="m-0 text-xs font-medium text-text-muted">{label}</p>
-      <div className="mt-1 break-words">{children}</div>
-    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { Activity, ArrowRight, RefreshCw, Server, ShieldAlert, Wrench } from 'lucide-react';
 import { fleetReadinessResponseSchema, retentionSummaryResponseSchema, timelineResponseSchema } from '@contracts/magnus/browser';
-import { Badge, Button, buttonClass, EmptyState, PageHeader, statusTone, DataTable, sortBy, sortTime, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, buttonClass, EmptyState, PageHeader, statusTone, DataTable, sortBy, LoadingRows, ResourceError } from '@ui';
 import { cn } from '@lib/cn';
 import { formatTime, relativeTime } from '@lib/format';
 import { magnus } from '../../../api/client';

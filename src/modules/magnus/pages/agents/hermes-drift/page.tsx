@@ -1,5 +1,5 @@
 import { ArrowUpRight, Route } from 'lucide-react';
-import { Badge, EmptyState, PageHeader, DataTable, sortBy, sortTime, LoadingRows, ResourceError } from '@ui';
+import { Badge, EmptyState, PageHeader, DataTable, sortBy, LoadingRows, ResourceError } from '@ui';
 import { relativeTime } from '@lib/format';
 import { cn } from '@lib/cn';
 import { magnus, segment } from '../../../api/client';

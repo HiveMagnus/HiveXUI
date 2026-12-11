@@ -250,6 +250,17 @@ export function StatCard({
   );
 }
 
+/* ===== Fact ===== */
+/** A label above its value, for a grid of facts in a panel or drawer. `boxed` sets each in its own sunken box. */
+export function Fact({ label, boxed = false, className, children }: PropsWithChildren<{ label: ReactNode; boxed?: boolean; className?: string }>) {
+  return (
+    <div className={cn('min-w-0', boxed && 'rounded-control border border-border bg-surface-sunken p-3', className)}>
+      <span className="block text-xs text-text-muted">{label}</span>
+      <div className="mt-0.5 min-w-0 break-words text-sm text-text">{children}</div>
+    </div>
+  );
+}
+
 /* ===== Page header ===== */
 export function PageHeader({
   title,
@@ -814,6 +825,7 @@ export function DataTable<Row>({
   rowClassName,
   rowDetail,
   className,
+  tableClassName,
 }: {
   label: string;
   columns: ReadonlyArray<DataTableColumn<Row>>;
@@ -836,6 +848,8 @@ export function DataTable<Row>({
   /** More about a row, in a row of its own beneath it and as wide as the table. Return nothing to show none. */
   rowDetail?: (row: Row) => ReactNode;
   className?: string;
+  /** Classes for the table itself, such as a minimum width that makes the frame scroll. */
+  tableClassName?: string;
 }) {
   const [sorted, setSorted] = useState<{ key: string; descending: boolean } | null>(null);
   const sortColumn = sorted ? columns.find((column) => column.key === sorted.key && column.sort) : undefined;
@@ -883,7 +897,7 @@ export function DataTable<Row>({
   }
   return (
     <TableFrame label={label} {...(className ? { className } : {})}>
-      <table aria-busy={loading || undefined}>
+      <table className={tableClassName} aria-busy={loading || undefined}>
         <thead>
           <tr>
             {columns.map((column) => {

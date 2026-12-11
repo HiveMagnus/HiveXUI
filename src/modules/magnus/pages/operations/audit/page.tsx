@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, FileText, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { auditDaysResponseSchema, auditListResponseSchema } from '@contracts/magnus/browser';
 import type { z } from 'zod';
-import { Badge, Button, Drawer, EmptyState, PageHeader, Select, DataTable, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, Drawer, EmptyState, PageHeader, Select, DataTable, LoadingRows, ResourceError, Fact } from '@ui';
 import { formatTime } from '@lib/format';
 import { cn } from '@lib/cn';
 import { magnus } from '../../../api/client';
 import { useMagnusResource } from '../../../api/use-resource';
 import { FxPanel, GLOW_TEXT, HaloDot, PageItem, TONE_TEXT } from '../../../effects';
-import { Fact } from '../shared/parts';
 import { actionTone, dayOptions, detailText, integrityTone, parseDetails, todayKey } from './audit-model';
 
 type AuditRow = z.output<typeof auditListResponseSchema>['data'][number];
@@ -113,14 +112,14 @@ export default function AuditPage() {
         {selected ? (
           <div className="grid gap-3">
             <div className="grid grid-cols-2 gap-3">
-              <Fact label="Action"><Badge tone={actionTone(selected.action)}>{selected.action}</Badge></Fact>
-              <Fact label="Timestamp"><span className="num">{formatTime(selected.timestamp)}</span></Fact>
-              <Fact label="Actor"><span className="break-all font-mono">{selected.actorId}</span><span className="block text-xs text-text-muted">{selected.actorType}</span></Fact>
-              <Fact label="Target"><span className="break-all font-mono">{selected.targetId}</span><span className="block text-xs text-text-muted">{selected.targetType}</span></Fact>
-              <Fact label="Integrity"><Badge tone={integrityTone(selected.verificationState)}>{selected.verificationState}</Badge></Fact>
-              {selected.ipAddress ? <Fact label="IP address"><span className="font-mono">{selected.ipAddress}</span></Fact> : null}
+              <Fact boxed label="Action"><Badge tone={actionTone(selected.action)}>{selected.action}</Badge></Fact>
+              <Fact boxed label="Timestamp"><span className="num">{formatTime(selected.timestamp)}</span></Fact>
+              <Fact boxed label="Actor"><span className="break-all font-mono">{selected.actorId}</span><span className="block text-xs text-text-muted">{selected.actorType}</span></Fact>
+              <Fact boxed label="Target"><span className="break-all font-mono">{selected.targetId}</span><span className="block text-xs text-text-muted">{selected.targetType}</span></Fact>
+              <Fact boxed label="Integrity"><Badge tone={integrityTone(selected.verificationState)}>{selected.verificationState}</Badge></Fact>
+              {selected.ipAddress ? <Fact boxed label="IP address"><span className="font-mono">{selected.ipAddress}</span></Fact> : null}
             </div>
-            <Fact label="Event ID"><span className="break-all font-mono text-text-muted">{selected.id}</span></Fact>
+            <Fact boxed label="Event ID"><span className="break-all font-mono text-text-muted">{selected.id}</span></Fact>
             <div>
               <p className="m-0 mb-2 text-xs font-medium text-text-muted">Details</p>
               {Object.keys(details).length === 0 ? (

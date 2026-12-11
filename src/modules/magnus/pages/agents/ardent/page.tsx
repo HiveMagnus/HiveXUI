@@ -1,10 +1,11 @@
 import { Activity, ArrowUpRight, Bot, Database, Radio, Server } from 'lucide-react';
 import { Badge, EmptyState, PageHeader, StatusDot, LoadingRows, ResourceError, buttonClass } from '@ui';
+import { CountCard } from '../shared/count-card';
 import { errorMessage } from '../../../api/errors';
 import { useMagnusResource } from '../../../api/use-resource';
 import { FxPanel, PageItem } from '../../../effects';
 import Link from '../../../navigation';
-import { PostureHero, StatTile } from '../shared/fx';
+import { PostureHero } from '../shared/fx';
 import { listInstallations } from './api';
 import { DependencyReport } from './dependencies';
 import { channelSummary, profileHref, summarize } from './logic';
@@ -25,9 +26,9 @@ export default function ArdentOverviewPage() {
       </PageItem>
       <PageItem>
         <PostureHero label="Running profiles" sublabel={known ? `${running} of ${profiles.length} running` : 'Checking nodes'} value={known ? running : null} max={profiles.length}>
-          <StatTile icon={<Server className="size-4" />} label="Installed nodes" value={known ? detected.length : null} />
-          <StatTile icon={<Activity className="size-4" />} label="Running profiles" value={known ? running : null} tone="success" />
-          <StatTile icon={<Radio className="size-4" />} label="Needs attention" value={known ? needsAttention : null} tone={needsAttention ? 'warning' : 'accent'} />
+          <CountCard icon={<Server className="size-4" />} label="Installed nodes" value={known ? detected.length : null} />
+          <CountCard icon={<Activity className="size-4" />} label="Running profiles" value={known ? running : null} tone="success" />
+          <CountCard icon={<Radio className="size-4" />} label="Needs attention" value={known ? needsAttention : null} tone={needsAttention ? 'warning' : 'accent'} />
         </PostureHero>
       </PageItem>
       <PageItem>

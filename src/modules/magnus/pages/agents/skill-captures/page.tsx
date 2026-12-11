@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Check, FileText, ShieldAlert, X } from 'lucide-react';
-import { Badge, Button, DataTable, EmptyState, LoadingRows, PageHeader, Panel, ResourceError, TextArea, type DataTableColumn } from '@ui';
+import { Badge, Button, DataTable, EmptyState, LoadingRows, PageHeader, Panel, ResourceError, TextArea, type DataTableColumn, Fact } from '@ui';
 import { formatTime, relativeTime } from '@lib/format';
 import { useToast } from '../../../../../components/toast';
 import { errorMessage } from '../../../api/errors';
@@ -8,7 +8,6 @@ import { useMagnusResource } from '../../../api/use-resource';
 import { PageItem } from '../../../effects';
 import { ADMIN_ONLY, useMagnusSession } from '../../../session';
 import { ActionConfirm } from '../../../ui/action-confirm';
-import { Fact } from '../shared/fx';
 import { approveCapture, decisionErrorMessage, listHeldCaptures, readCaptureFiles, rejectCapture, type CaptureFile, type HeldCapture } from './api';
 import { approvalEvidence, approvalMessage, formatBytes, hiddenCharacters, hostLabel, inReadingOrder, isExecutable, modeLabel, NOTE_MAX, profileLabel, REASON_MAX, rejectionMessage, revealHidden, waitingHeadline } from './model';
 
