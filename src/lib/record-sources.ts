@@ -6,7 +6,6 @@
 // here, so the query never leaves the browser for them. Nothing here logs a query.
 import { z } from 'zod';
 import { loadMagnusSession } from '@edition/products';
-import { listProjectsResponseSchema } from '@contracts/ardentstudio.generated';
 import { securityBrowserResponseSchema, type FusionCase } from '@contracts/cindertrace/browser';
 import { adminMeSchema, modelConsoleSchemas } from '@contracts/emberpath-model-admin.generated';
 import { MemoryProfileSchema, MemorySearchRequestSchema, MemorySearchResponseSchema } from '@contracts/hivemem.generated';
@@ -133,6 +132,7 @@ export function createRecordSources(context: SourceContext): RecordSource[] {
     allowed: anyone,
     async search(query, limit, signal) {
       const search = new URLSearchParams({ status: 'all', q: query });
+      const { listProjectsResponseSchema } = await import('@contracts/ardentstudio.generated');
       const answer = await read(send, `/api/ardentstudio/v1/projects?${search}`, listProjectsResponseSchema, signal);
       return answer.projects.slice(0, limit).map((project): RecordHit => ({
         id: project.id,
