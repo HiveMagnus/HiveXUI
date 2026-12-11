@@ -65,7 +65,9 @@ import { Button, buttonClass } from '@ui';
 import { useToast } from './components/toast';
 import { SkipLink } from './components/skip-link';
 import { useDocumentTitle } from './lib/document-title';
-import { useNavigationDrawer } from './lib/nav-drawer';
+import { ServerChip } from './components/server-chip';
+import { NAV_DRAWER_QUERY, useNavigationDrawer } from './lib/nav-drawer';
+import { readNavHidden, writeNavHidden } from './lib/nav-state';
 
 type AuthState = 'checking' | 'unauthed' | 'authed';
 type StartupState = AuthState | 'unreachable';
@@ -816,6 +818,14 @@ function Shell({
     setView('hive');
   }, [registry]);
   const [navOpen, setNavOpen] = useState(false);
+  // On a wide screen the sidebar is part of the page and a person can put it away; on a narrow one it is a drawer.
+  const [navHidden, setNavHidden] = useState(readNavHidden);
+  const wide = typeof matchMedia === 'function' && !matchMedia(NAV_DRAWER_QUERY).matches;
+  const toggleNavigation = () => {
+    if (!wide) return setNavOpen((open) => !open);
+    writeNavHidden(!navHidden);
+    setNavHidden(!navHidden);
+  };
   const navigationRef = useRef<HTMLElement>(null);
   const navigationToggleRef = useRef<HTMLButtonElement>(null);
   const closeNav = useCallback(() => setNavOpen(false), []);
@@ -908,7 +918,7 @@ function Shell({
     <>
       <SkipLink />
       <Background />
-      <div className="app-shell">
+      <div className={navHidden ? 'app-shell app-shell--nav-hidden' : 'app-shell'}>
         <aside
           id="product-navigation"
           ref={navigationRef}
@@ -944,15 +954,16 @@ function Shell({
           <header className="topbar">
             <button
               ref={navigationToggleRef}
-              aria-expanded={navOpen}
+              aria-expanded={wide ? !navHidden : navOpen}
               aria-controls="product-navigation"
               className="menu-toggle"
-              onClick={() => setNavOpen((open) => !open)}
+              onClick={toggleNavigation}
               aria-label="Toggle navigation"
             >
               <Icon.Menu />
             </button>
             <Breadcrumb crumbs={crumbs} onNavigate={navigate} />
+            <ServerChip canOpen={(key) => products.some((product) => product.sections.some((group) => group.items.some((item) => item.key === key)))} onNavigate={(key) => navigate(key)} />
             <div className="topbar-meta">
               {showsShellStatus(view) ? (
                 <span className={statusPipClass(error, failures)}>

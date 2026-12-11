@@ -31,4 +31,10 @@ export interface Brand {
   eyebrow: string;
   /** The two lines beside the sigil at the top of the sidebar. */
   sidebar: { title: string; subtitle: string };
+  /**
+   * The chip in the top bar that says which server of the installation this UI is, and the way to
+   * the other kind: a screen of this UI (`view`), or the Ops server this Agent server is joined to
+   * (`ops`). Null where one UI is the whole installation.
+   */
+  server: { label: string; link: { label: string; view: string } | { label: string; ops: true } } | null;
 }

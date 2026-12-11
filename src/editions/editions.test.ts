@@ -107,7 +107,14 @@ describe('the brand module', () => {
       description: 'The Hive:Magnus console for identity, memory, models, skills, security and chat.',
       eyebrow: 'Hive:Magnus',
       sidebar: { title: 'HiveXUI', subtitle: 'Unified Control' },
+      server: null,
     });
+  });
+
+  it('says which server the Ops and the Agents UI are, and points each at the other kind', () => {
+    expect(opsBrand.server).toEqual({ label: 'Ops server', link: { label: 'Agent servers', view: 'agent-servers' } });
+    expect(OPS.map((route) => route.id)).toContain('agent-servers');
+    expect(agentsBrand.server).toEqual({ label: 'Agent server', link: { label: 'Open Ops', ops: true } });
   });
 
   it('names the other editions Hive:Magnus Ops and Hive:Magnus Agents', () => {

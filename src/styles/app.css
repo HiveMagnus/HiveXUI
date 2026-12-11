@@ -74,6 +74,15 @@
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
 }
+/* A wide screen with the sidebar put away: the page takes the whole width. A narrow screen has the drawer instead. */
+@media (min-width: 921px) {
+  .app-shell--nav-hidden {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell--nav-hidden > .sidebar {
+    display: none;
+  }
+}
 
 .sidebar {
   position: sticky;
@@ -127,6 +136,55 @@
   flex: 1;
   overflow-y: auto;
   padding: var(--space-2) var(--space-3) var(--space-4);
+}
+/* The filter box above the products, and what it finds. */
+.nav-filter {
+  position: sticky;
+  top: calc(var(--space-2) * -1);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+}
+.nav-filter:focus-within {
+  border-color: var(--focus);
+}
+.nav-filter svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+}
+.nav-filter input {
+  min-width: 0;
+  min-height: 2.25rem;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-sm);
+  outline: none;
+}
+.nav-filter input::placeholder {
+  color: var(--text-muted);
+}
+.nav-item__hint {
+  overflow: hidden;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-empty {
+  padding: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 /* The lit edge that springs to the active page. Placed by SidebarNav from the active row's box. */
 .nav-indicator {
@@ -458,6 +516,55 @@ html:not([data-fx='full']) .crumbs__cursor {
   box-shadow: 0 0 var(--glow-mark-radius) var(--glow-accent);
   animation: cursor-blink 1s step-end infinite;
 }
+/* Which server of the installation this is, its name, and the way to the other kind. */
+.server-chip {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--text-xs);
+}
+.server-chip svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+  color: var(--accent);
+}
+.server-chip__kind {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+.server-chip__name {
+  overflow: hidden;
+  max-width: 14rem;
+  color: var(--text-muted);
+  font-family: var(--data-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.server-chip__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--border);
+  color: var(--accent);
+  cursor: pointer;
+}
+.server-chip__link:hover {
+  color: var(--accent-hover);
+}
+@media (max-width: 1100px) {
+  .server-chip {
+    display: none;
+  }
+}
 .topbar-meta {
   display: flex;
   flex: none;
@@ -609,7 +716,7 @@ kbd.key {
 }
 
 .menu-toggle {
-  display: none;
+  display: inline-flex;
   min-width: 2.75rem;
   min-height: 2.75rem;
   flex: none;

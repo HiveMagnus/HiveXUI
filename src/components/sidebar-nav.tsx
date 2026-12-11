@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { cn } from '../lib/cn';
 import { navSectionId, type ActiveNav, type NavGroup, type NavItem, type NavProduct, type ViewKey } from '../lib/navigation';
-import { isNavOpen, readNavChoices, revealActive, toggleNavChoice, writeNavChoices, type NavChoices } from '../lib/nav-state';
+import { filterNav, isNavOpen, readNavChoices, revealActive, toggleNavChoice, writeNavChoices, type NavChoices } from '../lib/nav-state';
 import { Icon } from './icons';
 
-/** Product headings that open and close, the sections inside them, and the indicator that springs between pages. */
+/** A filter box, then product headings that open and close, the sections inside them, and the indicator that springs between pages. While the filter has text, the matching pages are one flat list. */
 export function SidebarNav({ products, active, counts, onNavigate }: {
   products: readonly NavProduct[];
   active: ActiveNav;
@@ -13,6 +13,10 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
 }) {
   const navRef = useRef<HTMLElement>(null);
   const [choices, setChoices] = useState<NavChoices>(readNavChoices);
+  const [query, setQuery] = useState('');
+  const entries = useMemo(() => products.flatMap((product) => product.sections.flatMap((group) => group.items.map((item) => ({ product: product.label, section: group.label, item })))), [products]);
+  const matches = useMemo(() => filterNav(entries, query), [entries, query]);
+  const filtering = query.trim() !== '';
   const activeIds = useMemo(() => {
     if (!active.product || !active.section) return [];
     return [active.product.id, navSectionId(active.product, active.section)];
@@ -58,7 +62,7 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
     buttons[next]?.focus();
   }
 
-  const row = (item: NavItem, extra?: string) => {
+  const row = (item: NavItem, extra?: string, hint?: string) => {
     const ItemIcon = Icon[item.icon];
     const count = counts[item.key];
     const isCurrent = (item.path ?? item.key) === current;
@@ -68,10 +72,14 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
         type="button"
         className={cn('nav-item', isCurrent && 'nav-item--active', extra)}
         aria-current={isCurrent ? 'page' : undefined}
-        onClick={() => onNavigate(item.key, item.path)}
+        onClick={() => {
+          setQuery('');
+          onNavigate(item.key, item.path);
+        }}
       >
         <ItemIcon aria-hidden="true" />
         <span>{item.label}</span>
+        {hint ? <span className="nav-item__hint">{hint}</span> : null}
         {typeof count === 'number' && count > 0 ? <span className="nav-count">{count}</span> : null}
       </button>
     );
@@ -96,8 +104,34 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
 
   return (
     <nav ref={navRef} className="nav" aria-label="Products" onKeyDown={moveFocus}>
+      <div className="nav-filter">
+        <Icon.Search aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          placeholder="Filter pages"
+          aria-label="Filter pages"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && query) {
+              event.stopPropagation();
+              setQuery('');
+            }
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              event.stopPropagation();
+              navRef.current?.querySelector<HTMLElement>('button.nav-item, button.nav-product__head')?.focus();
+            }
+          }}
+        />
+      </div>
       <span className="nav-indicator" aria-hidden="true" />
-      {products.map((product) => {
+      {filtering && (matches.length
+        ? matches.map(({ product, item }) => row(item, undefined, product === item.label ? undefined : product))
+        : <p className="nav-empty" role="status">No page matches.</p>)}
+      {!filtering && products.map((product) => {
         const isActive = active.product?.id === product.id;
         const only = product.sections.length === 1 && product.sections[0]!.items.length === 1 ? product.sections[0]!.items[0]! : null;
         // A one-page product has nothing to open: its heading is the page.

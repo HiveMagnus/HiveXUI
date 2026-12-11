@@ -7,4 +7,5 @@ export const BRAND: Brand = {
   description: 'The Hive:Magnus Ops console for the installation, the fleet, identity and security.',
   eyebrow: 'Hive:Magnus Ops',
   sidebar: { title: 'Hive:Magnus', subtitle: 'Ops' },
+  server: { label: 'Ops server', link: { label: 'Agent servers', view: 'agent-servers' } },
 };
