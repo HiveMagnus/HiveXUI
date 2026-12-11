@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
+import { act } from 'react';
 import { button, click, mount, settle, stubApi, stubBrowser, type, type Mounted } from '../magnus/test-dom';
 import { AgentServersPage } from '.';
 
@@ -8,6 +9,53 @@ afterEach(async () => {
   await view?.unmount();
   view = undefined;
   vi.unstubAllGlobals();
+});
+
+it('assigns and removes a role only on the chosen Agent server', async () => {
+  stubBrowser();
+  const site = { id: 'agents-one', status: 'active', keyFingerprint: '0123:4567:89ab:cdef',
+    origin: 'https://agents.example.com', products: ['hivemem'] };
+  const when = '2026-12-10T01:00:00Z';
+  const scoped = '/api/iam/installations/agents-one/roles';
+  const assignment = { userId: 'fixture-user', roleId: 'fixture-role' };
+  let assigned = false;
+  const api = stubApi(({ method, path }) => {
+    if (path === '/api/iam/installations') return { data: [site], nextCursor: null };
+    if (path === '/api/iam/roles') return { roles: [{ id: 'fixture-role', name: 'MEMORY_VIEW', label: 'Memory viewer',
+      description: null, permissions: ['hivemem:read'], isSystem: false, createdAt: when, updatedAt: when }] };
+    if (path.startsWith('/api/iam/users?')) return { users: [{ id: 'fixture-user', email: 'alice@example.com', username: 'alice',
+      displayName: 'Alice', active: true, lastLoginAt: null, createdAt: when, roles: [] }], total: 1, page: 1, limit: 30 };
+    if (path === scoped && method === 'GET') return { accessMode: 'explicit', assignments: assigned ? [assignment] : [], nextCursor: null };
+    if (path === scoped && method === 'PUT') { assigned = true; return new Response(null, { status: 204 }); }
+    if (path === scoped + '/fixture-user/fixture-role' && method === 'DELETE') { assigned = false; return new Response(null, { status: 204 }); }
+    return undefined;
+  });
+  vi.stubGlobal('fetch', api.request);
+  view = await mount(<AgentServersPage view="agent-servers" currentUser={{ username: 'operator', id: 'fixture',
+    permissions: ['iam:clients:read', 'iam:clients:write', 'iam:roles:read', 'iam:roles:write', 'iam:users:read'] }}
+    onNavigate={() => {}} onAuthExpired={() => {}} />);
+  await settle();
+  await click(button('Access', view.container));
+  const drawer = document.querySelector('[role="dialog"]')!;
+  await type(drawer.querySelector('form input'), 'alice');
+  await click(button('Search users', drawer));
+  await settle();
+  const selects = drawer.querySelectorAll('select');
+  await act(async () => {
+    const user = selects[0]!;
+    const role = selects[1]!;
+    user.value = assignment.userId;
+    user.dispatchEvent(new Event('change', { bubbles: true }));
+    role.value = assignment.roleId;
+    role.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await click(button('Assign role', drawer));
+  await settle();
+  expect(api.mutations()).toEqual([{ method: 'PUT', path: scoped, body: assignment }]);
+  await click(button('Remove role', drawer));
+  expect(api.mutations()).toHaveLength(1);
+  await click(button('Remove role', document.querySelector('[role="alertdialog"]')!));
+  expect(api.mutations()[1]).toMatchObject({ method: 'DELETE', path: scoped + '/fixture-user/fixture-role' });
 });
 
 it('confirms the fingerprint for an Agent join and links directly to its products after approval', async () => {
