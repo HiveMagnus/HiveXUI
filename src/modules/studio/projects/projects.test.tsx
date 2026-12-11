@@ -5,6 +5,12 @@ import { button, click, mount, settle, stubBrowser, type, type Mounted } from '.
 import StudioModule from '../index';
 import { acquireProjectStore, resetProjectStores } from '../state/project-store';
 import { file, OTHER_PROJECT_ID, PROJECT_ID, project, serveStudio, snapshot, summary, team, templateSummary, type StudioRequest } from '../test-fixtures';
+const edition = vi.hoisted(() => ({ ops: false }));
+
+vi.mock('@edition/brand', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@edition/brand')>();
+  return { ...original, BRAND: { ...original.BRAND, get edition() { return edition.ops ? 'ops' : 'suite'; } } };
+});
 
 // The project areas load on demand; load them once up front so each page renders as it opens.
 beforeAll(async () => {
@@ -31,6 +37,7 @@ afterEach(async () => {
   await view?.unmount();
   view = undefined;
   resetProjectStores();
+  edition.ops = false;
   vi.unstubAllGlobals();
   vi.useRealTimers();
   history.replaceState(null, '', '/');
@@ -97,6 +104,31 @@ describe('the projects home', () => {
 });
 
 describe('creating a project', () => {
+  it('requires choosing an accessible HiveMem Agent server when creating a project on Ops', async () => {
+    edition.ops = true;
+    route = (request) => {
+      if (request.path === '/projects/hivemem-servers') return { mode: 'linked', servers: [{ id: 'agents-one' }] };
+      if (request.method === 'POST' && request.path === '/projects') return Response.json(project(), { status: 201 });
+      if (request.path === `/projects/${PROJECT_ID}`) return project();
+      if (request.path === `/projects/${PROJECT_ID}/snapshot`) return snapshot();
+      return undefined;
+    };
+    const root = await open('/studio/new');
+    await type(field('Project name', root), 'Linked project');
+    expect(button('Create and continue', root)?.disabled).toBe(true);
+    expect(server.mutations()).toHaveLength(0);
+    const selector = field('HiveMem Agent server', root);
+    expect(selector).toBeTruthy();
+    await act(async () => {
+      selector!.value = 'agents-one';
+      selector!.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(button('Create and continue', root)?.disabled).toBe(false);
+    await click(button('Create and continue', root));
+    await settle();
+    expect(server.mutations()[0]).toMatchObject({ path: '/projects', body: { name: 'Linked project', agent_server_id: 'agents-one' } });
+  });
+
   it('creates the project on the brief, so a refresh resumes at references, then applies a template', async () => {
     let files = [file()];
     const applied = team({ current: null });

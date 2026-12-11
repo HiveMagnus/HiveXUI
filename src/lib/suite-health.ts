@@ -1,5 +1,4 @@
 import { registryHealthSchema } from '@contracts/hive-registry/browser';
-import { ARDENT_STUDIO_API_PREFIX, readyResponseSchema } from '@contracts/ardentstudio.generated';
 import { REGISTRY_PREFIX } from './registry';
 import { browserIdentity, productInstalled } from './runtime';
 import { apiFetch, productPrefix, type Product } from './transport';
@@ -25,7 +24,7 @@ export const readiness: ReadonlyArray<{
   },
   { product: 'embermend', name: 'Embermend', path: '/api/embermend/api/v1/readiness' },
   { product: 'magnus', name: 'Magnus', path: '/api/magnus/health/ready' },
-  { product: 'ardentstudio', name: 'Ardent Project Studio', path: `${ARDENT_STUDIO_API_PREFIX}/health/ready` },
+  { product: 'ardentstudio', name: 'Ardent Project Studio', path: '/api/ardentstudio/v1/health/ready' },
 ];
 export const REGISTRY_ROW = 'hive-registry';
 export interface ServiceReadiness {
@@ -93,6 +92,7 @@ export async function readSuiteHealth(
           let setupMessage: string | undefined;
           if (service.product === 'ardentstudio' && response.status === 503 &&
               (response.headers.get('content-type') ?? '').includes('application/json')) {
+            const { readyResponseSchema } = await import('@contracts/ardentstudio.generated');
             const body = readyResponseSchema.safeParse(await response.json().catch(() => null));
             if (body.success && body.data.status === 'not_ready') {
               const { checks } = body.data;
