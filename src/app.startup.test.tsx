@@ -40,7 +40,7 @@ describe('console startup', () => {
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('HTTP 503');
     expect(document.querySelector('input[type="password"]')).toBeNull();
     await click(button('Retry'));
-    await shown('Control Plane Console');
+    await shown('Sign in to manage this installation.');
     expect(me).toHaveBeenCalledTimes(2);
     expect(document.querySelector('input[type="password"]')).not.toBeNull();
   });
@@ -50,7 +50,7 @@ describe('console startup', () => {
     view = await mount(<App />);
     await shown('The identity service is unreachable');
     await click(button('Show the sign-in form'));
-    await shown('Control Plane Console');
+    await shown('Sign in to manage this installation.');
     const username = document.querySelector<HTMLInputElement>('input[autocomplete="username"]');
     // No prefilled account name, and an empty form cannot be sent.
     expect(username?.value).toBe('');

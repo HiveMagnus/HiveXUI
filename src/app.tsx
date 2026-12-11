@@ -506,6 +506,9 @@ function LoginScreen({ onSuccess, authorization = false, reauthentication = fals
     }
   }
 
+  // The plain sign-in form: not recovering a password and not answering a second factor.
+  const plainSignIn = mode === 'sign-in' && !challenge;
+  const recoveryChoice = !authorization && offered && !local;
   return (
     <>
       <Background />
@@ -513,7 +516,7 @@ function LoginScreen({ onSuccess, authorization = false, reauthentication = fals
         <form className="login-card" onSubmit={submit}>
           <HiveSigil className="login-sigil" />
           <p className="login-eyebrow">{BRAND.eyebrow}</p>
-          <h1>{authorization ? 'Oathweave sign-in' : local ? (offered ? 'Cindertrace recovery sign-in' : 'Cindertrace sign-in') : 'Control Plane Console'}</h1>
+          <h1>{authorization ? 'Oathweave sign-in' : local ? (offered ? 'Cindertrace recovery sign-in' : 'Cindertrace sign-in') : 'Sign in'}</h1>
           <p className="login-sub">
             {authorization
               ? reauthentication
@@ -523,7 +526,7 @@ function LoginScreen({ onSuccess, authorization = false, reauthentication = fals
                 ? offered
                   ? "Use Cindertrace's local administrator while Oathweave is unavailable. Only Cindertrace is reachable this way."
                   : "Sign in with this installation's Cindertrace account."
-                : 'Authenticate to manage this installation.'}
+                : 'Sign in to manage this installation.'}
           </p>
 
           {error ? (
@@ -672,40 +675,13 @@ function LoginScreen({ onSuccess, authorization = false, reauthentication = fals
               Use passkey
             </Button>
           )}
-          {browserIdentity() && (
+          {browserIdentity() && !plainSignIn && (
             <div className="login-recovery-actions">
-              {mode !== 'sign-in' || challenge ? (
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={() => changeMode('sign-in')}
-                >
-                  Back to sign in
-                </Button>
-              ) : (
-                <>
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    onClick={() => changeMode('recover')}
-                  >
-                    Forgot password?
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    onClick={() => changeMode('reset')}
-                  >
-                    Use recovery code
-                  </Button>
-                </>
-              )}
+              <Button variant="ghost" type="button" onClick={() => changeMode('sign-in')}>
+                Back to sign in
+              </Button>
               {mode === 'recover' && (
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={() => changeMode('reset')}
-                >
+                <Button variant="ghost" type="button" onClick={() => changeMode('reset')}>
                   I have a recovery code
                 </Button>
               )}
@@ -716,13 +692,36 @@ function LoginScreen({ onSuccess, authorization = false, reauthentication = fals
               Cancel and return to the application
             </Button>
           )}
-          {!authorization && offered && mode === 'sign-in' && !challenge && (
-            <Button variant="ghost" type="button" onClick={() => chooseLocalSignIn(!local)}>
-              {local ? 'Return to Oathweave sign-in' : 'Oathweave unavailable? Cindertrace recovery sign-in'}
+          {/* Everything for a person who cannot sign in the usual way, out of the way of everyone who can. */}
+          {plainSignIn && (browserIdentity() || recoveryChoice) && (
+            <details className="login-help">
+              <summary>Trouble signing in?</summary>
+              <div className="login-recovery-actions">
+                {browserIdentity() && (
+                  <>
+                    <Button variant="ghost" type="button" onClick={() => changeMode('recover')}>
+                      Forgot password?
+                    </Button>
+                    <Button variant="ghost" type="button" onClick={() => changeMode('reset')}>
+                      Use recovery code
+                    </Button>
+                  </>
+                )}
+                {recoveryChoice && (
+                  <Button variant="ghost" type="button" onClick={() => chooseLocalSignIn(true)}>
+                    Oathweave unavailable? Cindertrace recovery sign-in
+                  </Button>
+                )}
+              </div>
+            </details>
+          )}
+          {!authorization && offered && plainSignIn && local && (
+            <Button variant="ghost" type="button" onClick={() => chooseLocalSignIn(false)}>
+              Return to Oathweave sign-in
             </Button>
           )}
-          {!authorization && productEnabled('chattermost') && mode === 'sign-in' && !challenge && (
-            <a className={buttonClass({ variant: 'ghost' })} href="/signup">Have a chat invite?</a>
+          {!authorization && productEnabled('chattermost') && plainSignIn && (
+            <a className="login-invite" href="/signup">Have a chat invite?</a>
           )}
         </form>
       </div>
