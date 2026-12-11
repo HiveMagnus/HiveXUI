@@ -8,7 +8,7 @@ const callbackPath = '/auth/callback';
 const pendingKey = 'hive.agent.authorization';
 const maxAgeMs = 10 * 60_000;
 const opaque = z.string().regex(/^[a-zA-Z0-9_~-]{43}$/);
-const stepUpBinding = z.object({ product: z.literal('emberpath'), subject: z.string().min(1),
+const stepUpBinding = z.object({ product: z.enum(['emberpath', 'hiveskills']), subject: z.string().min(1),
   sessionId: z.string().min(1), authenticatedAfter: z.number().int() });
 const pendingAuthorization = z.object({
   state: opaque,
@@ -66,7 +66,7 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
   let idToken: string | undefined;
   let unresolved: { product?: Product; audience: string } | undefined;
   let turn: Promise<void> = Promise.resolve();
-  const access = new Map<string, { token: string; expiresAt: number }>();
+  const access = new Map<string, { token: string; expiresAt: number; authTime?: number }>();
 
   async function start(returnPath: string, verification?: z.infer<typeof stepUpBinding> & { nonce: string }): Promise<string> {
     const binding = { state: randomBinding(), verifier: randomBinding(), nonce: verification?.nonce ?? randomBinding(),
@@ -118,12 +118,15 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
   }
 
   async function stepUp(product: Product): Promise<void> {
-    if (product !== 'emberpath' || !subject || !sessionId) throw new Error('Identity verification is unavailable for this session');
+    if ((product !== 'emberpath' && product !== 'hiveskills') || !subject || !sessionId)
+      throw new Error('Identity verification is unavailable for this session');
     const person = subject;
     const session = sessionId;
     const started = generation;
-    const challenge = z.object({ nonce: opaque, startedAt: z.iso.datetime({ offset: true }) })
-      .parse(await (await submitStepUp('/auth/step-up/challenge')).json());
+    const challenge = product === 'emberpath'
+      ? z.object({ nonce: opaque, startedAt: z.iso.datetime({ offset: true }) })
+        .parse(await (await submitStepUp('/auth/step-up/challenge')).json())
+      : { nonce: randomBinding(), startedAt: new Date(Date.now() - 30_000).toISOString() };
     if (started !== generation) throw new Error('Agent server sign-in ended');
     const returnTo = await start(location.pathname + location.search + location.hash, {
       product, subject: person, sessionId: session, nonce: challenge.nonce,
@@ -171,7 +174,15 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
     access.set(shellAudience, { token: answer.access_token, expiresAt: Date.now() + answer.expires_in * 1000 });
     if (verification) {
       try {
-        z.object({ ok: z.literal(true) }).parse(await (await submitStepUp('/auth/step-up', { idToken: answer.id_token })).json());
+        if (verification.product === 'emberpath') {
+          z.object({ ok: z.literal(true) }).parse(await (await submitStepUp('/auth/step-up', { idToken: answer.id_token })).json());
+        } else {
+          const audience = 'hiveskills@' + config.installationId;
+          await ensureAudience(audience, 'hiveskills');
+          const authTime = access.get(audience)?.authTime;
+          if (authTime === undefined || authTime < verification.authenticatedAfter)
+            throw new Error('The HiveSkills credential did not record the recent verification');
+        }
       } catch (error) {
         invalidate();
         throw error;
@@ -212,7 +223,8 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
     refreshToken = answer.refresh_token;
     unresolved = undefined;
     const expiresAt = Date.now() + answer.expires_in * 1000;
-    access.set(target.audience, { token: answer.access_token, expiresAt });
+    access.set(target.audience, { token: answer.access_token, expiresAt,
+      ...(typeof renewed.auth_time === 'number' ? { authTime: renewed.auth_time } : {}) });
     if (target.product) rememberAccess(target.product, answer.access_token, expiresAt);
   }
 

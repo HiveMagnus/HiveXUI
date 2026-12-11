@@ -102,8 +102,8 @@ it('checks the Ops identity and retries a lost rotation for the same audience be
   await expect(session.me()).rejects.toMatchObject({ status: 401 });
 });
 
-it.each(['verified', 'different session', 'stale identity'] as const)(
-  'binds an Emberpath step-up to its nonce and existing Ops session (%s)',
+it.each(['verified', 'different session', 'stale identity', 'skills approval'] as const)(
+  'binds step-up to the existing Ops session and verifies the requested product (%s)',
   async outcome => {
     configureEndpoint('emberpath', '/api/emberpath');
     const keys = await generateKeyPair('RS256', { extractable: true });
@@ -132,13 +132,14 @@ it.each(['verified', 'different session', 'stale identity'] as const)(
       const fields = new URLSearchParams(String(init?.body));
       const verified = authorization.searchParams.get('prompt') === 'login';
       const sessionId = verified && outcome === 'different session' ? 'replacement-session' : 'original-session';
+      const authTime = verified && outcome !== 'stale identity' ? authenticatedAfter : authenticatedAfter - 301;
       const access = await sign(fields.get('audience') ?? 'hivexui@agents-a', {
-        hive_installation: config.installationId, sessionId,
+        hive_installation: config.installationId, sessionId, auth_time: authTime,
       });
       const atHash = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(access)))
         .subarray(0, 16).toString('base64url');
       const idToken = await sign(client, { nonce: authorization.searchParams.get('nonce')!, at_hash: atHash, sid: sessionId,
-        auth_time: verified && outcome !== 'stale identity' ? authenticatedAfter : authenticatedAfter - 301 });
+        auth_time: authTime });
       return Response.json({ access_token: access, refresh_token: 'fixture-refresh', expires_in: 600,
         token_type: 'Bearer', id_token: idToken });
     });
@@ -150,13 +151,14 @@ it.each(['verified', 'different session', 'stale identity'] as const)(
     const before = createLinkedBrowserSession(config, request, navigate);
     authorization = new URL(await before.start('/?page=keys'));
     await before.finish(callback());
-    await expect(before.stepUp('emberpath')).rejects.toThrow(/submit the operation again/);
+    await expect(before.stepUp(outcome === 'skills approval' ? 'hiveskills' : 'emberpath')).rejects.toThrow(/submit the operation again/);
     authorization = new URL(navigate.mock.calls[0]![0]);
-    expect(authorization.searchParams.get('nonce')).toBe(challenge);
+    if (outcome === 'skills approval') expect(authorization.searchParams.get('nonce')).not.toBe(challenge);
+    else expect(authorization.searchParams.get('nonce')).toBe(challenge);
     expect(authorization.searchParams.get('prompt')).toBe('login');
     expect(sessionStorage.getItem('hive.agent.authorization')).not.toContain('fixture-refresh');
     const after = createLinkedBrowserSession(config, request);
-    if (outcome === 'verified') await expect(after.finish(callback())).resolves.toBe('/');
+    if (outcome === 'verified' || outcome === 'skills approval') await expect(after.finish(callback())).resolves.toBe('/');
     else await expect(after.finish(callback())).rejects.toThrow(/did not renew the same/);
     expect(productProof).toBe(outcome === 'verified' ? 1 : 0);
     await expect(after.finish(callback())).rejects.toThrow(/did not match/);
