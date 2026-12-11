@@ -26,3 +26,31 @@ export function revealActive(choices: NavChoices, activeIds: readonly string[]):
   if (!activeIds.some((id) => choices[id] === false)) return choices;
   return Object.fromEntries(Object.entries(choices).filter(([id, open]) => open || !activeIds.includes(id)));
 }
+
+// Whether a person has put the sidebar away on a wide screen, per browser. On a narrow screen it
+// is a drawer and this does not apply.
+const HIDDEN_KEY = 'hivexui-nav-hidden';
+export function readNavHidden(): boolean {
+  try {
+    return localStorage.getItem(HIDDEN_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+export function writeNavHidden(hidden: boolean): void {
+  try {
+    localStorage.setItem(HIDDEN_KEY, String(hidden));
+  } catch {
+    // Storage blocked: the choice lasts until the page reloads.
+  }
+}
+
+/** The pages whose name, section or product contains every word of what a person typed. */
+export function filterNav<Item extends { label: string }>(entries: readonly { product: string; section: string; item: Item }[], query: string): { product: string; item: Item }[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return entries.filter(({ product, section, item }) => {
+    const text = `${product} ${section} ${item.label}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}

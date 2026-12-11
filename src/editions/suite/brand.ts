@@ -7,4 +7,5 @@ export const BRAND: Brand = {
   description: 'The Hive:Magnus console for identity, memory, models, skills, security and chat.',
   eyebrow: 'Hive:Magnus',
   sidebar: { title: 'HiveXUI', subtitle: 'Unified Control' },
+  server: null,
 };

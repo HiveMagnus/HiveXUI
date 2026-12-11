@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import type { Crumb, ViewKey } from '../lib/navigation';
 import { Icon } from './icons';
 
-/** `>_ MAGNUS > FLEET > FLEET OVERVIEW ▮`. The page's <h1> is its last crumb; the page itself shows the display title. */
+/** `Magnus > Fleet > Fleet overview`. The page's <h1> is its last crumb; the page itself shows the display title. The prompt and the cursor show only with full effects (app.css). */
 export function Breadcrumb({ crumbs, onNavigate }: { crumbs: readonly Crumb[]; onNavigate: (view: ViewKey, path?: string) => void }) {
   return (
     <div className="crumbs">

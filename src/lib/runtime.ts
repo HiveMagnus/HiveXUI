@@ -177,6 +177,9 @@ export function selectEnrollmentInstallation(value: string): void {
 export const productEnabled = (product: Product) => editionHas(product) && enabled.has(product) && registryAllows(product);
 export const browserIdentity = () => identity;
 let linkedSignInFailed = false;
+let ops: string | undefined;
+/** The origin of the Ops server this Agent server is joined to; undefined anywhere else. */
+export const opsOrigin = () => ops;
 export const linkedSignInRefused = () => linkedSignInFailed;
 /**
  * Whether the console should present a product. Legacy standalone recovery has no suite
@@ -254,6 +257,7 @@ export async function initializeRuntime(): Promise<void> {
     identityConfig = config.identity;
     identityClients = [...new Set(Object.values(config.identity.clients).filter((id): id is string => !!id))].sort();
     const { issuer, apiPrefix, linkedInstallationId } = config.identity;
+    ops = linkedInstallationId ? new URL(issuer).origin : undefined;
     const linked = linkedInstallationId ? (await import('./linked-browser-session')).createLinkedBrowserSession({
       issuer, apiPrefix, installationId: linkedInstallationId,
     }) : undefined;

@@ -8,11 +8,18 @@
   they were written in; navigation and buttons are in the sans. Scanlines, corner brackets on every
   panel and glowing headings are now part of "full neon effects", off by default and switched on
   from the command palette.
+- The breadcrumb is plain text (the terminal prompt and blinking cursor are part of full neon
+  effects), and the sign-in form shows one main action: password recovery and the Cindertrace
+  recovery sign-in are under "Trouble signing in?".
 - The Agents edition has its own accent, violet, in both themes, so the Agents UI and the Ops UI
   can be told apart at a glance. The suite and Ops editions keep cyan.
 
 ### Added
 
+- A filter box at the top of the sidebar finds a page by its name, section or product, and the
+  navigation button in the top bar puts the sidebar away on a wide screen (remembered per browser).
+- The Ops and Agents editions show which server this is in the top bar, with the installation's
+  name: Ops links to its Agent servers, and an Agent server links to its Ops server.
 - `npm run e2e:walkthrough` saves a picture of every sidebar screen of the Ops and Agents editions
   in both themes, against the mocked runtime, for looking at a change to the look before and after.
 

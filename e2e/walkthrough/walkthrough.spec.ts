@@ -13,8 +13,11 @@ async function openSidebar(page: Page) {
   // A section inside a closed product is hidden until the product opens, so go one visible head at a time.
   for (let step = 0; step < 60; step++) {
     const closed = nav.locator('button[aria-expanded="false"]:visible').first();
-    if ((await closed.count()) === 0) return;
-    await closed.click();
+    const head = await closed.elementHandle({ timeout: 500 }).catch(() => null);
+    if (!head) return;
+    await head.click();
+    // Wait for it to open: a second click on the same head would close it again.
+    await page.waitForFunction((element) => element.getAttribute('aria-expanded') === 'true', head);
   }
 }
 
