@@ -28,7 +28,7 @@ describe('the edition route tables', () => {
 
   it('gives Ops the installation, Magnus, Studio, Oathweave, Actors, Embermend, Cindertrace and Incidents', () => {
     expect(ids(OPS)).toEqual([
-      'hive', 'incidents', 'inbox', 'setup', 'software', 'magnus', 'studio', 'agents',
+      'hive', 'incidents', 'inbox', 'setup', 'software', 'agent-servers', 'magnus', 'studio', 'agents',
       'iam-overview', 'account', 'iam-users', 'iam-roles', 'iam-service-accounts', 'iam-clients', 'iam-sessions', 'iam-system-users', 'iam-security', 'iam-audit', 'actors',
       'embermend', 'security', 'docs', 'settings',
     ]);
@@ -42,18 +42,18 @@ describe('the edition route tables', () => {
     ]);
   });
 
-  it('builds Ops and Agents from the suite\'s own entries, in the suite\'s order', () => {
+  it('keeps shared routes in Suite order and reserves Agent servers for Ops', () => {
     for (const routes of [OPS, AGENTS] as const) {
-      const entries: readonly ScreenRoute[] = routes;
+      const entries: readonly ScreenRoute[] = routes.filter(route => route.id !== 'agent-servers');
       expect(entries.every((route) => (SUITE as readonly ScreenRoute[]).includes(route))).toBe(true);
-      expect(ids(routes)).toEqual(ids(SUITE).filter((id) => ids(routes).includes(id)));
+      expect(ids(entries)).toEqual(ids(SUITE).filter((id) => ids(entries).includes(id)));
     }
   });
 
   it('has the installation screens, Inbox and Agent 360 in both, and splits every product screen between them', () => {
     const both = ids(OPS).filter((id) => ids(AGENTS).includes(id));
     expect(both).toEqual(['hive', 'inbox', 'setup', 'software', 'agents', 'docs', 'settings']);
-    expect([...new Set([...ids(OPS), ...ids(AGENTS)])].sort()).toEqual([...ids(SUITE)].sort());
+    expect([...new Set([...ids(OPS), ...ids(AGENTS)])].sort()).toEqual([...ids(SUITE), 'agent-servers'].sort());
   });
 
   it('shows no screen of a product its edition lacks', () => {

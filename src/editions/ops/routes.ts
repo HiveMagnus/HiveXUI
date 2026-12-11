@@ -11,7 +11,8 @@ import { MAGNUS } from '../sections/magnus';
 import { OATHWEAVE } from '../sections/oathweave';
 import { STUDIO } from '../sections/studio';
 import { SYSTEM } from '../sections/system';
+import { AGENT_SERVERS } from './agent-servers';
 
 export const ROUTES = [
-  OVERVIEW, INCIDENTS, ...INSTALLATION_TOOLS, MAGNUS, STUDIO, AGENT_360, ...OATHWEAVE, EMBERMEND, CINDERTRACE, ...SYSTEM,
+  OVERVIEW, INCIDENTS, ...INSTALLATION_TOOLS, AGENT_SERVERS, MAGNUS, STUDIO, AGENT_360, ...OATHWEAVE, EMBERMEND, CINDERTRACE, ...SYSTEM,
 ] as const satisfies readonly ScreenRoute[];
