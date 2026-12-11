@@ -1,8 +1,8 @@
 import { adminApi } from '../../lib/api';
-import { Badge, Button, EmptyState, Field, Panel, StatCard, TextInput, Toggle } from '../../components/ui';
+import { Badge, Button, EmptyState, Field, Panel, StatCard, TextInput, Toggle, DataTable, sortBy, sortTime } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { relativeTime } from '../../lib/format';
-import { EntityTable } from './shared';
+import type { IamSession, IamUser } from '../../lib/types';
 import type { IamOps } from './use-iam-operations';
 
 export function SecuritySection({ ops }: { ops: IamOps }) {
@@ -63,88 +63,136 @@ export function SecuritySection({ ops }: { ops: IamOps }) {
 
       <div className="page-grid page-grid--2">
         <Panel title="MFA And Passkeys" eyebrow="Users">
-          <EntityTable
+          <DataTable<IamUser>
             label="User sign-in security"
+            rows={users}
+            rowKey={(user) => user.id}
             empty="No IAM users found."
-            headers={['User', 'MFA', 'Passkeys', 'Devices', 'Password']}
-          >
-            {users.map((user) => (
-              <tr key={user.id}>
-                <td>
-                  <strong>{user.displayName ?? user.username}</strong>
-                  <span className="row-sub">{user.email}</span>
-                </td>
-                <td>
+            columns={[
+              {
+                key: 'user',
+                header: 'User',
+                cell: (user) => (
+                  <>
+                    <strong>{user.displayName ?? user.username}</strong>
+                    <span className="row-sub">{user.email}</span>
+                  </>
+                ),
+              },
+              {
+                key: 'mfa',
+                header: 'MFA',
+                cell: (user) => (
                   <Badge tone={user.mfaEnabled ? 'success' : 'warning'} dot>
                     {user.mfaEnabled ? 'enabled' : 'off'}
                   </Badge>
-                </td>
-                <td className="cell-mono">{user.passkeyCount ?? 0}</td>
-                <td className="cell-mono">{user.trustedDeviceCount ?? 0}</td>
-                <td className="cell-mono">
-                  {user.passwordChangedAt
-                    ? relativeTime(user.passwordChangedAt)
-                    : 'unknown'}
-                </td>
-              </tr>
-            ))}
-          </EntityTable>
+                ),
+              },
+              { key: 'passkeys', header: 'Passkeys', className: 'cell-mono', cell: (user) => user.passkeyCount ?? 0 },
+              { key: 'devices', header: 'Devices', className: 'cell-mono', cell: (user) => user.trustedDeviceCount ?? 0 },
+              {
+                key: 'password',
+                header: 'Password',
+                className: 'cell-mono',
+                cell: (user) => (
+                  <>
+                    {user.passwordChangedAt
+                      ? relativeTime(user.passwordChangedAt)
+                      : 'unknown'}
+                  </>
+                ),
+              },
+            ]}
+          />
         </Panel>
 
         <Panel title="Step-Up And Risk" eyebrow="Sessions">
-          <EntityTable
+          <DataTable<IamSession>
             label="High-risk sessions"
+            rows={riskySessions}
+            rowKey={(session) => session.id}
             empty="No high-risk sessions."
-            headers={['User', 'Risk', 'Step-Up', 'Factors', 'Actions']}
-          >
-            {riskySessions.map((session) => (
-              <tr key={session.id}>
-                <td>
-                  <strong>{session.user?.email ?? session.userId}</strong>
-                  <span className="row-sub">
-                    {session.ipAddress ?? 'no ip'}
-                  </span>
-                </td>
-                <td>
-                  <Badge
-                    tone={
-                      (session.riskScore ?? 0) >= 0.75 ? 'danger' : 'warning'
-                    }
-                  >
-                    {Math.round((session.riskScore ?? 0) * 100)}%
-                  </Badge>
-                </td>
-                <td className="cell-mono">
-                  {session.stepUpVerifiedAt
-                    ? relativeTime(session.stepUpVerifiedAt)
-                    : 'required'}
-                </td>
-                <td className="cell-mono">
-                  {Array.isArray(session.riskFactors)
-                    ? session.riskFactors.join(', ')
-                    : (session.riskFactors ?? '-')}
-                </td>
-                <td>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    disabled={!canRevokeSessions}
-                    onClick={async () => {
-                      if (
-                        await confirmAction({ title: 'Revoke risky session', message: 'Revoke this risky session?', confirmLabel: 'Revoke' })
-                      )
-                        void run(
-                          () => adminApi.revokeIamSession(session.id),
-                          'Session revoked',
-                        );
-                    }}
-                  >
-                    Revoke
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </EntityTable>
+            columns={[
+              {
+                key: 'user',
+                header: 'User',
+                cell: (session) => (
+                  <>
+                    <strong>{session.user?.email ?? session.userId}</strong>
+                    <span className="row-sub">
+                      {session.ipAddress ?? 'no ip'}
+                    </span>
+                  </>
+                ),
+                sort: sortBy((session) => session.user?.email ?? session.userId),
+              },
+              {
+                key: 'risk',
+                header: 'Risk',
+                cell: (session) => (
+                  <>
+                    <Badge
+                      tone={
+                        (session.riskScore ?? 0) >= 0.75 ? 'danger' : 'warning'
+                      }
+                    >
+                      {Math.round((session.riskScore ?? 0) * 100)}%
+                    </Badge>
+                  </>
+                ),
+                sort: sortBy((session) => session.riskScore ?? 0),
+              },
+              {
+                key: 'step-up',
+                header: 'Step-Up',
+                className: 'cell-mono',
+                cell: (session) => (
+                  <>
+                    {session.stepUpVerifiedAt
+                      ? relativeTime(session.stepUpVerifiedAt)
+                      : 'required'}
+                  </>
+                ),
+                sort: sortBy((session) => sortTime(session.stepUpVerifiedAt)),
+              },
+              {
+                key: 'factors',
+                header: 'Factors',
+                className: 'cell-mono',
+                cell: (session) => (
+                  <>
+                    {Array.isArray(session.riskFactors)
+                      ? session.riskFactors.join(', ')
+                      : (session.riskFactors ?? '-')}
+                  </>
+                ),
+              },
+              {
+                key: 'actions',
+                header: 'Actions',
+                cell: (session) => (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={!canRevokeSessions}
+                      onClick={async () => {
+                        if (
+                          await confirmAction({ title: 'Revoke risky session', message: 'Revoke this risky session?', confirmLabel: 'Revoke' })
+                        )
+                          void run(
+                            () => adminApi.revokeIamSession(session.id),
+                            'Session revoked',
+                          );
+                      }}
+                    >
+                      Revoke
+                    </Button>
+                  </>
+                ),
+              },
+            ]}
+          />
         </Panel>
 
         <Panel

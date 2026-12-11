@@ -29,6 +29,12 @@
   name: Ops links to its Agent servers, and an Agent server links to its Ops server.
 - The shared table can sort by a column: a column that can compare two rows gets a heading that
   sorts ascending, descending, then back. The Agent servers table sorts by server and by status.
+- The tables of the Emberpath pages (routing, providers, keys, traces, audit, settings, API docs),
+  HiveSkills, Oathweave, the Magnus fleet and operations pages and Cindertrace now use the shared
+  table, and sort by their text, number and date columns. Lists read a page at a time (Oathweave
+  users and audit, the Magnus and Cindertrace audit trails) keep the order the server gives.
+- The shared table can open a row's detail beneath it (`rowDetail`), and the kit has a shared
+  `Fact` (a label above its value), which replaces the two Magnus had.
 - `npm run e2e:walkthrough` saves a picture of every sidebar screen of the Ops and Agents editions
   in both themes, against the mocked runtime, for looking at a change to the look before and after.
 

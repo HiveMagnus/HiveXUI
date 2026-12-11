@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { ArrowUpRight, RefreshCw, Server } from 'lucide-react';
-import { Badge, Button, EmptyState, PageHeader, StatusDot, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, EmptyState, PageHeader, StatusDot, LoadingRows, ResourceError, Fact } from '@ui';
 import { errorMessage } from '../../../../api/errors';
 import { useMagnusResource } from '../../../../api/use-resource';
 import { FxPanel, HaloDot, PageItem } from '../../../../effects';
 import Link from '../../../../navigation';
 import { ActionConfirm } from '../../../../ui/action-confirm';
-import { Fact } from '../../shared/fx';
 import { ardentAction, listInstallations, magnusProfileClient } from '../api';
 import { CommandOwners } from '../command-owners';
 import { profileHref } from '../logic';

@@ -1,9 +1,10 @@
 import { CircleAlert, Code2, KeyRound, RefreshCw, Server } from 'lucide-react';
 import { Badge, Button, EmptyState, PageHeader, StatusDot, LoadingRows, ResourceError, buttonClass } from '@ui';
+import { CountCard } from '../shared/count-card';
 import { errorMessage } from '../../../api/errors';
 import { FxPanel, PageItem } from '../../../effects';
 import Link from '../../../navigation';
-import { PostureHero, StatTile } from '../shared/fx';
+import { PostureHero } from '../shared/fx';
 import { summarize } from './logic';
 import { useCodexFleet } from './use-codex';
 
@@ -28,10 +29,10 @@ export default function CodexOverviewPage() {
       </PageItem>
       <PageItem>
         <PostureHero label="OAuth healthy" sublabel={known ? `${healthy} of ${installed.length} installations` : 'Checking nodes'} value={known ? healthy : null} max={installed.length}>
-          <StatTile icon={<Code2 className="size-4" />} label="Codex installed" value={known ? installed.length : null} />
-          <StatTile icon={<KeyRound className="size-4" />} label="OAuth healthy" value={known ? healthy : null} tone="success" />
-          <StatTile icon={<RefreshCw className="size-4" />} label="Updates available" value={known ? updates : null} tone="warning" />
-          <StatTile icon={<CircleAlert className="size-4" />} label="Needs login" value={known ? needsLogin : null} tone="danger" />
+          <CountCard icon={<Code2 className="size-4" />} label="Codex installed" value={known ? installed.length : null} />
+          <CountCard icon={<KeyRound className="size-4" />} label="OAuth healthy" value={known ? healthy : null} tone="success" />
+          <CountCard icon={<RefreshCw className="size-4" />} label="Updates available" value={known ? updates : null} tone="warning" />
+          <CountCard icon={<CircleAlert className="size-4" />} label="Needs login" value={known ? needsLogin : null} tone="danger" />
         </PostureHero>
       </PageItem>
       <PageItem>

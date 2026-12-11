@@ -1,6 +1,6 @@
 import { apiFetch } from '../lib/transport';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Drawer, EmptyState, Field, JsonBlock, Panel, Select, StatCard, TextArea, TextInput, type Tone, PageHeader, useConfirm, TableFrame } from '../components/ui';
+import { Badge, Button, Drawer, EmptyState, Field, JsonBlock, Panel, Select, StatCard, TextArea, TextInput, type Tone, PageHeader, useConfirm, DataTable, sortBy, sortTime } from '../components/ui';
 import { useToast } from '../components/toast';
 import { Icon } from '../components/icons';
 import { useStore } from '../lib/store';
@@ -268,34 +268,27 @@ export function ActorsPage({ currentUser }: { currentUser: AdminUser | null }) {
         {data.actors.length === 0 ? (
           <EmptyState icon={<Icon.Key width={34} height={34} />} message={suite ? 'No technical identities have been explicitly enrolled or migrated into this installation.' : 'No actors could be assembled from IAM, Router, or Memory.'} />
         ) : (
-          <TableFrame label="Actor graph">
-            <table>
-              <thead>
-                <tr>
-                  <th>Actor</th>
-                  <th>Kind</th>
-                  <th>Sources</th>
-                  <th>Capabilities</th>
-                  <th>Last Activity</th>
-                  <th>Links</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.actors.map((actor) => (
-                  <tr key={actor.id} className="row-clickable" onClick={() => setSelected(actor)}>
-                    <td className="cell-strong"><Button variant="ghost" onClick={() => setSelected(actor)}>{actor.label}</Button></td>
-                    <td><Badge tone={actorTone(actor)} dot>{KIND_LABELS[actor.kind]}</Badge></td>
-                    <td className="cell-mono">{actor.sources.join(', ')}</td>
-                    <td>{actor.capabilities.slice(0, 3).join(', ') || 'standard'}</td>
-                    <td className="cell-mono" title={actor.lastActivityAt ? formatTime(actor.lastActivityAt) : undefined}>
-                      {actor.lastActivityAt ? relativeTime(actor.lastActivityAt) : 'unknown'}
-                    </td>
-                    <td className="cell-mono">{actor.linkedResourceCount}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableFrame>
+          <DataTable<HiveActor>
+            label="Actor graph"
+            rows={data.actors}
+            rowKey={(actor) => actor.id}
+            onRowClick={setSelected}
+            rowFocus={false}
+            columns={[
+              { key: 'actor', header: 'Actor', className: 'cell-strong', cell: (actor) => <Button variant="ghost" onClick={() => setSelected(actor)}>{actor.label}</Button>, sort: sortBy((actor) => actor.label) },
+              { key: 'kind', header: 'Kind', cell: (actor) => <Badge tone={actorTone(actor)} dot>{KIND_LABELS[actor.kind]}</Badge>, sort: sortBy((actor) => KIND_LABELS[actor.kind]) },
+              { key: 'sources', header: 'Sources', className: 'cell-mono', cell: (actor) => actor.sources.join(', '), sort: sortBy((actor) => actor.sources.join(', ')) },
+              { key: 'capabilities', header: 'Capabilities', cell: (actor) => actor.capabilities.slice(0, 3).join(', ') || 'standard' },
+              {
+                key: 'activity',
+                header: 'Last Activity',
+                className: 'cell-mono',
+                cell: (actor) => <span title={actor.lastActivityAt ? formatTime(actor.lastActivityAt) : undefined}>{actor.lastActivityAt ? relativeTime(actor.lastActivityAt) : 'unknown'}</span>,
+                sort: sortBy((actor) => sortTime(actor.lastActivityAt)),
+              },
+              { key: 'links', header: 'Links', className: 'cell-mono', cell: (actor) => actor.linkedResourceCount, sort: sortBy((actor) => actor.linkedResourceCount) },
+            ]}
+          />
         )}
       </Panel>
 

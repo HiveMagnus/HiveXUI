@@ -2,7 +2,7 @@
 import { act, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { button, click, dialog, mount, stubBrowser, type, type Mounted } from '../modules/magnus/test-dom';
-import { ConfirmDialog, CopyField, DataTable, FilterBar, LoadingRows, Menu, Pagination, ResourceError, TabPanel, Tabs, useConfirm, useCursorPagination, type DataTableColumn } from './ui';
+import { ConfirmDialog, CopyField, DataTable, Fact, FilterBar, LoadingRows, Menu, Pagination, ResourceError, TabPanel, Tabs, useConfirm, useCursorPagination, sortBy, sortTime, type DataTableColumn } from './ui';
 
 let view: Mounted | undefined;
 beforeEach(() => stubBrowser());
@@ -97,6 +97,47 @@ describe('DataTable', () => {
     await key(row, 'Enter');
     await key(row, ' ');
     expect(onRowClick).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('DataTable options', () => {
+  it('sortBy compares numbers by size, text by name, and puts a row with no value last', () => {
+    const byCount = sortBy((row: { count: number | null }) => row.count);
+    expect([{ count: 10 }, { count: null }, { count: 9 }].sort(byCount).map((row) => row.count)).toEqual([9, 10, null]);
+    const byName = sortBy((row: { name: string }) => row.name);
+    expect([{ name: 'node-10' }, { name: 'Node-2' }, { name: 'alpha' }].sort(byName).map((row) => row.name)).toEqual(['alpha', 'Node-2', 'node-10']);
+    const byDate = sortBy((row: { at: string | null }) => sortTime(row.at));
+    expect([{ at: '2026-02-01T00:00:00Z' }, { at: null }, { at: '2026-01-01T00:00:00Z' }].sort(byDate).map((row) => row.at)).toEqual(['2026-01-01T00:00:00Z', '2026-02-01T00:00:00Z', null]);
+  });
+
+  it('leaves the row out of the tab order when a cell already opens it', async () => {
+    const onRowClick = vi.fn();
+    view = await mount(<DataTable label="Fruit" columns={columns} rows={[{ id: 'a', name: 'Apple' }]} rowKey={(row) => row.id} onRowClick={onRowClick} rowFocus={false} />);
+    const row = document.querySelector<HTMLElement>('tbody tr')!;
+    expect(row.hasAttribute('tabindex')).toBe(false);
+    expect(row.className).toContain('row-clickable');
+    await key(row, 'Enter');
+    expect(onRowClick).not.toHaveBeenCalled();
+    await click(row.querySelector('td'));
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a row\'s detail in a row of its own, as wide as the table', async () => {
+    view = await mount(<DataTable label="Fruit" columns={columns} rows={[{ id: 'a', name: 'Apple' }, { id: 'b', name: 'Pear' }]} rowKey={(row) => row.id} rowDetail={(row) => (row.id === 'b' ? <p>Pear keeps well</p> : null)} tableClassName="min-w-[40rem]" />);
+    const rows = [...document.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(3);
+    expect(rows[2]!.textContent).toBe('Pear keeps well');
+    expect(rows[2]!.querySelector('td')!.getAttribute('colspan')).toBe('2');
+    expect(document.querySelector('table')!.className).toBe('min-w-[40rem]');
+  });
+});
+
+describe('Fact', () => {
+  it('puts a label above its value, in a box when asked', async () => {
+    view = await mount(<><Fact label="Host">hive-01</Fact><Fact boxed label="Role">worker</Fact></>);
+    const facts = [...document.querySelectorAll('.min-w-0.break-words')].map((value) => value.parentElement!);
+    expect(facts.map((fact) => fact.textContent)).toEqual(['Hosthive-01', 'Roleworker']);
+    expect(facts.map((fact) => fact.className.includes('bg-surface-sunken'))).toEqual([false, true]);
   });
 });
 

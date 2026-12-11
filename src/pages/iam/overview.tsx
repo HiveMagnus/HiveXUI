@@ -1,7 +1,7 @@
 import { can } from '../../lib/permissions';
-import { Badge, Panel, StatCard } from '../../components/ui';
+import { Badge, Panel, StatCard, DataTable, sortBy, sortTime } from '../../components/ui';
 import { relativeTime } from '../../lib/format';
-import { EntityTable } from './shared';
+import type { IamSession } from '../../lib/types';
 import type { IamOps } from './use-iam-operations';
 
 export function OverviewSection({ ops }: { ops: IamOps }) {
@@ -94,20 +94,18 @@ export function OverviewSection({ ops }: { ops: IamOps }) {
           </Badge>
         </Panel>
         <Panel title="Recent sessions" eyebrow="Access">
-          <EntityTable
+          <DataTable<IamSession>
             label="Active sessions"
+            rows={sessions.slice(0, 5)}
+            rowKey={(session) => session.id}
             empty="No active sessions."
-            headers={['User', 'IP', 'Created', 'Expires']}
-          >
-            {sessions.slice(0, 5).map((session) => (
-              <tr key={session.id}>
-                <td>{session.user?.email ?? session.userId}</td>
-                <td className="cell-mono">{session.ipAddress ?? '-'}</td>
-                <td>{relativeTime(session.createdAt)}</td>
-                <td>{relativeTime(session.expiresAt)}</td>
-              </tr>
-            ))}
-          </EntityTable>
+            columns={[
+              { key: 'user', header: 'User', cell: (session) => session.user?.email ?? session.userId, sort: sortBy((session) => session.user?.email ?? session.userId) },
+              { key: 'ip', header: 'IP', className: 'cell-mono', cell: (session) => session.ipAddress ?? '-', sort: sortBy((session) => session.ipAddress) },
+              { key: 'created', header: 'Created', cell: (session) => relativeTime(session.createdAt), sort: sortBy((session) => sortTime(session.createdAt)) },
+              { key: 'expires', header: 'Expires', cell: (session) => relativeTime(session.expiresAt), sort: sortBy((session) => sortTime(session.expiresAt)) },
+            ]}
+          />
         </Panel>
       </div>
     </>

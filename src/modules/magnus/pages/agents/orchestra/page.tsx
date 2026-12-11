@@ -1,12 +1,13 @@
 import { Activity, Bot, Database, MonitorDot, Server, Users } from 'lucide-react';
-import { EmptyState, PageHeader, LoadingRows, ResourceError, buttonClass } from '@ui';
+import { EmptyState, PageHeader, LoadingRows, ResourceError, buttonClass, Fact } from '@ui';
+import { CountCard } from '../shared/count-card';
 import { HERMES_POLL_MS } from '../../../api/rate-gate';
 import { errorMessage } from '../../../api/errors';
 import { useMagnusResource } from '../../../api/use-resource';
 import { FxPanel, PageItem } from '../../../effects';
 import Link from '../../../navigation';
 import { useMagnusSession } from '../../../session';
-import { Fact, PostureHero, StatTile } from '../shared/fx';
+import { PostureHero } from '../shared/fx';
 import { SkillCapturesAlert } from '../skill-captures/alert';
 import { groupProfiles, HermesStatus, installLabel, readInstallations, readProfiles, summarize, synced } from './shared';
 
@@ -45,10 +46,10 @@ export default function HermesOverviewPage() {
       <SkillCapturesAlert />
       <PageItem>
         <PostureHero label="Healthy installs" sublabel={known ? `${healthy} of ${detected.length} detected` : 'Reading inventory'} value={known ? healthy : null} max={detected.length}>
-          <StatTile icon={<Server className="size-4" />} label="Installations" value={known ? detected.length : null} />
-          <StatTile icon={<Activity className="size-4" />} label="Healthy installs" value={known ? healthy : null} tone="success" />
-          <StatTile icon={<MonitorDot className="size-4" />} label="Dashboards running" value={known ? dashboards : null} tone="info" />
-          <StatTile icon={<Bot className="size-4" />} label="Running gateways" value={known ? gateways : null} tone="success" />
+          <CountCard icon={<Server className="size-4" />} label="Installations" value={known ? detected.length : null} />
+          <CountCard icon={<Activity className="size-4" />} label="Healthy installs" value={known ? healthy : null} tone="success" />
+          <CountCard icon={<MonitorDot className="size-4" />} label="Dashboards running" value={known ? dashboards : null} tone="info" />
+          <CountCard icon={<Bot className="size-4" />} label="Running gateways" value={known ? gateways : null} tone="success" />
         </PostureHero>
       </PageItem>
       <PageItem>

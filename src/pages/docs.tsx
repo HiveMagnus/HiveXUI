@@ -9,7 +9,8 @@ import {
   JsonBlock,
   Panel,
   PageHeader,
-  TableFrame,
+  DataTable,
+  sortBy,
 } from '../components/ui';
 import { Icon } from '../components/icons';
 import { viewAvailable } from '../lib/navigation';
@@ -196,46 +197,25 @@ export function DocsPage({
       ) : (
         grouped.map(([scope, docs]) => (
           <Panel key={scope} title={scope} eyebrow={`${docs.length} endpoints`}>
-            <TableFrame label={`${scope} endpoints`}>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Method</th>
-                    <th>Path</th>
-                    <th>Summary</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {docs.map((doc, i) => (
-                    <tr
-                      key={`${scope}-${doc.method}-${doc.route}-${i}`}
-                      className="row-clickable"
-                      onClick={() => setSelected(doc)}
-                    >
-                      <td>
-                        <Badge tone={methodTone(doc.method)}>
-                          {doc.method ?? '—'}
-                        </Badge>
-                      </td>
-                      <td className="cell-mono">
-                        {/* The row is the mouse target. This is the same action for the keyboard. */}
-                        <button
-                          type="button"
-                          className="row-open"
-                          onClick={(click) => {
-                            click.stopPropagation();
-                            setSelected(doc);
-                          }}
-                        >
-                          {doc.route}
-                        </button>
-                      </td>
-                      <td>{doc.summary}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableFrame>
+            <DataTable<ApiDoc>
+              label={`${scope} endpoints`}
+              rows={docs}
+              rowKey={(doc, i) => `${scope}-${doc.method}-${doc.route}-${i}`}
+              onRowClick={setSelected}
+              rowFocus={false}
+              columns={[
+                { key: 'method', header: 'Method', cell: (doc) => <Badge tone={methodTone(doc.method)}>{doc.method ?? '—'}</Badge>, sort: sortBy((doc) => doc.method) },
+                {
+                  key: 'path',
+                  header: 'Path',
+                  className: 'cell-mono',
+                  // The row is the mouse target. This is the same action for the keyboard.
+                  cell: (doc) => <button type="button" className="row-open" onClick={() => setSelected(doc)}>{doc.route}</button>,
+                  sort: sortBy((doc) => doc.route),
+                },
+                { key: 'summary', header: 'Summary', cell: (doc) => doc.summary, sort: sortBy((doc) => doc.summary) },
+              ]}
+            />
           </Panel>
         ))
       )}

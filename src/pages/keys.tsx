@@ -21,7 +21,9 @@ import {
   TextInput,
   Toggle,
   PageHeader,
-  TableFrame,
+  DataTable,
+  sortBy,
+  sortTime,
 } from '../components/ui';
 import { Icon } from '../components/icons';
 import { describeApiError } from '@lib/api-error';
@@ -208,56 +210,32 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
         {data.clientKeys.length === 0 ? (
           <EmptyState icon={<Icon.Key width={34} height={34} />} message="No client keys issued yet." />
         ) : (
-          <TableFrame label="Issued keys">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Prefix</th>
-                  <th>Metadata</th>
-                  <th>Created</th>
-                  <th>Last Used</th>
-                  <th>Status</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {data.clientKeys.map((key) => (
-                  <tr key={key.id}>
-                    <td className="cell-strong">{key.name}</td>
-                    <td className="cell-mono">{key.keyPrefix}…</td>
-                    <td>{metadataSummary(key.metadataJson)}</td>
-                    <td className="cell-mono">{key.createdAt ? formatTime(key.createdAt) : '—'}</td>
-                    <td className="cell-mono">{key.lastUsedAt ? relativeTime(key.lastUsedAt) : 'never'}</td>
-                    <td>
-                      <EnabledBadge enabled={key.enabled} />
-                    </td>
-                    <td>
-                      <div className="cell-actions">
-                        <IconButton
-                          label="Edit"
-                          variant="default"
-                          icon={<Icon.Edit />}
-                          disabled={!canWriteKeys}
-                          onClick={() => openEdit(key)}
-                        />
-                        <Button size="sm" variant={key.enabled ? 'ghost' : 'primary'} disabled={!canWriteKeys} onClick={() => toggleEnable(key, !key.enabled)}>
-                          {key.enabled ? 'Disable' : 'Enable'}
-                        </Button>
-                        <IconButton
-                          label="Delete"
-                          variant="danger"
-                          icon={<Icon.Trash />}
-                          disabled={!canWriteKeys}
-                          onClick={() => setTarget(key)}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableFrame>
+          <DataTable<ClientKey>
+            label="Issued keys"
+            rows={data.clientKeys}
+            rowKey={(key) => key.id}
+            columns={[
+              { key: 'name', header: 'Name', className: 'cell-strong', cell: (key) => key.name, sort: sortBy((key) => key.name) },
+              { key: 'prefix', header: 'Prefix', className: 'cell-mono', cell: (key) => `${key.keyPrefix}…`, sort: sortBy((key) => key.keyPrefix) },
+              { key: 'metadata', header: 'Metadata', cell: (key) => metadataSummary(key.metadataJson) },
+              { key: 'created', header: 'Created', className: 'cell-mono', cell: (key) => (key.createdAt ? formatTime(key.createdAt) : '—'), sort: sortBy((key) => sortTime(key.createdAt)) },
+              { key: 'lastUsed', header: 'Last Used', className: 'cell-mono', cell: (key) => (key.lastUsedAt ? relativeTime(key.lastUsedAt) : 'never'), sort: sortBy((key) => sortTime(key.lastUsedAt)) },
+              { key: 'status', header: 'Status', cell: (key) => <EnabledBadge enabled={key.enabled} /> },
+              {
+                key: 'actions',
+                header: '',
+                cell: (key) => (
+                  <div className="cell-actions">
+                    <IconButton label="Edit" variant="default" icon={<Icon.Edit />} disabled={!canWriteKeys} onClick={() => openEdit(key)} />
+                    <Button size="sm" variant={key.enabled ? 'ghost' : 'primary'} disabled={!canWriteKeys} onClick={() => toggleEnable(key, !key.enabled)}>
+                      {key.enabled ? 'Disable' : 'Enable'}
+                    </Button>
+                    <IconButton label="Delete" variant="danger" icon={<Icon.Trash />} disabled={!canWriteKeys} onClick={() => setTarget(key)} />
+                  </div>
+                ),
+              },
+            ]}
+          />
         )}
       </Panel>
 

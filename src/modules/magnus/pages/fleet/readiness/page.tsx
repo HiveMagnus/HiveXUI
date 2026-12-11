@@ -1,6 +1,6 @@
 import { Activity, ArrowRight, RefreshCw, Server, ShieldAlert, Wrench } from 'lucide-react';
 import { fleetReadinessResponseSchema, retentionSummaryResponseSchema, timelineResponseSchema } from '@contracts/magnus/browser';
-import { Badge, Button, buttonClass, EmptyState, PageHeader, statusTone, TableFrame, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, buttonClass, EmptyState, PageHeader, statusTone, DataTable, sortBy, LoadingRows, ResourceError } from '@ui';
 import { cn } from '@lib/cn';
 import { formatTime, relativeTime } from '@lib/format';
 import { magnus } from '../../../api/client';
@@ -90,53 +90,78 @@ function ReadinessTable({ nodes }: { nodes: readonly ReadinessNode[] }) {
   const { hermes } = useMagnusSession();
   const sweep = useSweep();
   return (
-    <TableFrame label="Node readiness">
-      <table>
-        <thead>
-          <tr>
-            {['Node', 'Posture', 'Agent', ...(hermes ? ['Hermes'] : []), 'Health', 'Action'].map((heading) => <th key={heading}>{heading}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {nodes.map((node) => (
-            <tr key={`${node.id}:${node.operationalStatus}`} className={cn(sweep, 'fx-rail')}>
-              <td>
-                {hasRoute(`/nodes/${encodeURIComponent(node.id)}`) ? <Link href={`/nodes/${encodeURIComponent(node.id)}`} className="font-semibold">{node.name}</Link> : <span className="font-semibold">{node.name}</span>}
-                <div className="text-xs text-text-muted">{node.hostname} · {node.os}/{node.arch}</div>
-              </td>
-              <td>
-                <Badge tone={node.stale ? 'warning' : statusTone(node.operationalStatus)} dot className={node.stale ? 'fx-badge-pulse' : ''}>{node.operationalStatus}</Badge>
-                <div className="mt-1 text-xs text-text-muted" title={formatTime(node.lastHeartbeatAt)}>{node.lastHeartbeatAt ? `Heartbeat ${relativeTime(node.lastHeartbeatAt)}` : 'Never reported'}</div>
-              </td>
-              <td>
-                <div className="num">{node.agentVersion ?? 'Unknown'}</div>
-                <div className="text-xs text-text-muted">{node.agentStatus ?? 'Not reported'}</div>
-              </td>
-              {hermes ? (
-                <td>
-                  <div>{node.hermes?.status ?? 'Unknown'}</div>
-                  <div className="text-xs text-text-muted">Gateway {node.hermes?.gatewayStatus ?? 'unknown'}</div>
-                </td>
-              ) : null}
-              <td className="min-w-40">
-                {node.health ? (
-                  <div className="grid gap-1">
-                    <FxMeter value={node.health.cpuUsagePercent} label={`${node.name} CPU`} valueLabel={`CPU ${Math.round(node.health.cpuUsagePercent)}%`} />
-                    <FxMeter value={node.health.memoryPercent} label={`${node.name} memory`} valueLabel={`Mem ${Math.round(node.health.memoryPercent)}%`} />
-                    <div className={cn('text-xs', node.health.diskWarnings.length ? 'text-warning' : 'text-text-muted')}>
-                      {node.health.diskWarnings.length ? `${node.health.diskWarnings.length} disk warning${node.health.diskWarnings.length === 1 ? '' : 's'}` : 'No disk warnings'}
-                    </div>
-                  </div>
-                ) : <span className="text-xs text-text-muted">No health data</span>}
-              </td>
-              <td>
-                {node.destructiveActionsBlocked ? <span className="text-sm text-warning">Blocked while stale</span> : hasRoute('/governor/operations') ? <Link href={`/governor/operations?node=${encodeURIComponent(node.id)}`} className="text-sm">Run preflight</Link> : <span className="text-sm text-text-muted">Not blocked</span>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableFrame>
+    <DataTable
+      label="Node readiness"
+      rows={nodes}
+      rowKey={(node) => `${node.id}:${node.operationalStatus}`}
+      rowClassName={() => cn(sweep, 'fx-rail')}
+      columns={[
+        {
+          key: 'node',
+          header: 'Node',
+          cell: (node) => (
+            <>
+              {hasRoute(`/nodes/${encodeURIComponent(node.id)}`) ? <Link href={`/nodes/${encodeURIComponent(node.id)}`} className="font-semibold">{node.name}</Link> : <span className="font-semibold">{node.name}</span>}
+              <div className="text-xs text-text-muted">{node.hostname} · {node.os}/{node.arch}</div>
+            </>
+          ),
+          sort: sortBy((node) => node.name),
+        },
+        {
+          key: 'posture',
+          header: 'Posture',
+          cell: (node) => (
+            <>
+              <Badge tone={node.stale ? 'warning' : statusTone(node.operationalStatus)} dot className={node.stale ? 'fx-badge-pulse' : ''}>{node.operationalStatus}</Badge>
+              <div className="mt-1 text-xs text-text-muted" title={formatTime(node.lastHeartbeatAt)}>{node.lastHeartbeatAt ? `Heartbeat ${relativeTime(node.lastHeartbeatAt)}` : 'Never reported'}</div>
+            </>
+          ),
+          sort: sortBy((node) => node.operationalStatus),
+        },
+        {
+          key: 'agent',
+          header: 'Agent',
+          cell: (node) => (
+            <>
+              <div className="num">{node.agentVersion ?? 'Unknown'}</div>
+              <div className="text-xs text-text-muted">{node.agentStatus ?? 'Not reported'}</div>
+            </>
+          ),
+          sort: sortBy((node) => node.agentVersion),
+        },
+        ...(hermes ? [{
+          key: 'hermes',
+          header: 'Hermes',
+          cell: (node: (typeof nodes)[number]) => (
+            <>
+              <div>{node.hermes?.status ?? 'Unknown'}</div>
+              <div className="text-xs text-text-muted">Gateway {node.hermes?.gatewayStatus ?? 'unknown'}</div>
+            </>
+          ),
+          sort: sortBy((node: (typeof nodes)[number]) => node.hermes?.status),
+        }] : []),
+        {
+          key: 'health',
+          header: 'Health',
+          className: 'min-w-40',
+          cell: (node) => node.health ? (
+            <div className="grid gap-1">
+              <FxMeter value={node.health.cpuUsagePercent} label={`${node.name} CPU`} valueLabel={`CPU ${Math.round(node.health.cpuUsagePercent)}%`} />
+              <FxMeter value={node.health.memoryPercent} label={`${node.name} memory`} valueLabel={`Mem ${Math.round(node.health.memoryPercent)}%`} />
+              <div className={cn('text-xs', node.health.diskWarnings.length ? 'text-warning' : 'text-text-muted')}>
+                {node.health.diskWarnings.length ? `${node.health.diskWarnings.length} disk warning${node.health.diskWarnings.length === 1 ? '' : 's'}` : 'No disk warnings'}
+              </div>
+            </div>
+          ) : <span className="text-xs text-text-muted">No health data</span>,
+          sort: sortBy((node) => node.health?.cpuUsagePercent),
+        },
+        {
+          key: 'action',
+          header: 'Action',
+          cell: (node) => node.destructiveActionsBlocked ? <span className="text-sm text-warning">Blocked while stale</span> : hasRoute('/governor/operations') ? <Link href={`/governor/operations?node=${encodeURIComponent(node.id)}`} className="text-sm">Run preflight</Link> : <span className="text-sm text-text-muted">Not blocked</span>,
+        },
+      ]}
+    />
   );
 }
 

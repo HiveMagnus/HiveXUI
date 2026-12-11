@@ -1,7 +1,8 @@
 import { adminApi } from '../../lib/api';
-import { Badge, Button, Field, Panel, TextArea, TextInput, Toggle } from '../../components/ui';
+import { Badge, Button, Field, Panel, TextArea, TextInput, Toggle, DataTable, sortBy } from '../../components/ui';
 import { Icon } from '../../components/icons';
-import { splitList, splitGrantTypes, EntityTable } from './shared';
+import { splitList, splitGrantTypes } from './shared';
+import type { IamClient } from '../../lib/types';
 import type { IamOps } from './use-iam-operations';
 
 export function ClientsSection({ ops }: { ops: IamOps }) {
@@ -94,27 +95,40 @@ export function ClientsSection({ ops }: { ops: IamOps }) {
         </Button>
       </Panel>
       <Panel title="Clients" eyebrow="OAuth" className="col-span-full">
-        <EntityTable
+        <DataTable<IamClient>
           label="OAuth clients"
+          rows={clients}
+          rowKey={(client) => client.id}
           empty="No clients found."
-          headers={['Client', 'Type', 'Grants', 'Status', 'Actions']}
-        >
-          {clients.map((client) => (
-            <tr key={client.id}>
-              <td>
-                <strong>{client.name}</strong>
-                <span className="row-sub">
-                  {client.description ?? 'No description'}
-                </span>
-              </td>
-              <td>{client.clientType}</td>
-              <td>{client.grantTypes.join(', ') || 'none'}</td>
-              <td>
+          columns={[
+            {
+              key: 'client',
+              header: 'Client',
+              cell: (client) => (
+                <>
+                  <strong>{client.name}</strong>
+                  <span className="row-sub">
+                    {client.description ?? 'No description'}
+                  </span>
+                </>
+              ),
+              sort: sortBy((client) => client.name),
+            },
+            { key: 'type', header: 'Type', cell: (client) => client.clientType, sort: sortBy((client) => client.clientType) },
+            { key: 'grants', header: 'Grants', cell: (client) => client.grantTypes.join(', ') || 'none', sort: sortBy((client) => client.grantTypes.join(", ")) },
+            {
+              key: 'status',
+              header: 'Status',
+              cell: (client) => (
                 <Badge tone={client.active ? 'success' : 'neutral'} dot>
                   {client.active ? 'active' : 'disabled'}
                 </Badge>
-              </td>
-              <td>
+              ),
+            },
+            {
+              key: 'actions',
+              header: 'Actions',
+              cell: (client) => (
                 <div className="row-actions">
                   <Button
                     size="sm"
@@ -167,10 +181,10 @@ export function ClientsSection({ ops }: { ops: IamOps }) {
                     Delete
                   </Button>
                 </div>
-              </td>
-            </tr>
-          ))}
-        </EntityTable>
+              ),
+            },
+          ]}
+        />
       </Panel>
     </div>
   );

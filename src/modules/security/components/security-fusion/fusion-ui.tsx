@@ -1,6 +1,6 @@
 import { ScanSearch } from "lucide-react";
 import { cn } from "@lib/cn";
-import { Badge, EmptyState as SharedEmptyState, Meter, PageHeader, Panel, StatusDot, TableFrame, type Tone } from "@ui";
+import { Badge, DataTable, EmptyState, Meter, PageHeader, Panel, sortBy, sortTime, StatusDot, type Tone } from "@ui";
 import { RouteLink } from "../../../../components/route-link";
 import { linkTo } from "../../../../lib/routes";
 import { productInstalled } from "@lib/runtime";
@@ -11,9 +11,8 @@ export function FusionHeader({ eyebrow, title, copy }: { eyebrow: string; title:
   return <PageHeader eyebrow={eyebrow} title={title} description={copy} />;
 }
 
-export function EmptyState({ children }: { children: React.ReactNode }): React.ReactElement {
-  return <SharedEmptyState framed icon={<ScanSearch />} title="Nothing to show" message={children} />;
-}
+/** What the shared EmptyState shows where a Cindertrace list has nothing in it; spread it and add the `message`. */
+export const NOTHING_TO_SHOW = { framed: true, icon: <ScanSearch />, title: "Nothing to show" } as const;
 
 /** Severity shown as a badge; critical is the one solid fill, so it stands out in a list. */
 export function SeverityBadge({ severity, className }: { severity: FusionCase["severity"]; className?: string }): React.ReactElement {
@@ -38,7 +37,7 @@ function confidenceTone(confidence: number): Tone {
 
 export function CaseTable({ cases }: { cases: FusionCase[] }): React.ReactElement {
   if (!cases.length)
-    return <EmptyState>No correlated cases yet. Source observations remain quiet until a deterministic rule has enough evidence.</EmptyState>;
+    return <EmptyState {...NOTHING_TO_SHOW} message="No correlated cases yet. Source observations remain quiet until a deterministic rule has enough evidence." />;
   return (
     <Panel as="div" padding="none" className="gap-0 overflow-hidden">
       {cases.map((item) => (
@@ -69,7 +68,7 @@ export function CaseTable({ cases }: { cases: FusionCase[] }): React.ReactElemen
 }
 
 export function EvidenceBraid({ events }: { events: FusionEvent[] }): React.ReactElement {
-  if (!events.length) return <EmptyState>No event lanes are attached to this case.</EmptyState>;
+  if (!events.length) return <EmptyState {...NOTHING_TO_SHOW} message="No event lanes are attached to this case." />;
   return (
     <Panel as="div" className="relative overflow-hidden">
       <div className="absolute inset-y-0 left-8 w-px bg-border-strong sm:left-1/2" />
@@ -122,7 +121,7 @@ export function SourceGrid({ sources, collectors }: { sources: FusionSource[]; c
       })}
     </div>
     ) : (
-      <EmptyState>No source has reported its posture yet.</EmptyState>
+      <EmptyState {...NOTHING_TO_SHOW} message="No source has reported its posture yet." />
     )}
     {hidden.length ? (
       <p className="text-sm text-text-muted">Not configured here, so not shown: {hidden.join(", ")}. A feed appears once a collector is allowed to send it or it reports data.</p>
@@ -132,45 +131,46 @@ export function SourceGrid({ sources, collectors }: { sources: FusionSource[]; c
 }
 
 export function CollectorRegistry({ collectors }: { collectors: FusionCollector[] }): React.ReactElement {
-  if (!collectors.length) return <EmptyState>No collector identity has completed an authenticated receipt.</EmptyState>;
+  if (!collectors.length) return <EmptyState {...NOTHING_TO_SHOW} message="No collector identity has completed an authenticated receipt." />;
   return (
-    <TableFrame label="Collector identity records" className="max-h-[70vh]">
-      <table className="min-w-[47.5rem]">
-        <thead>
-          <tr>
-            <th>Identity</th>
-            <th>Allowed sources</th>
-            <th>Schema</th>
-            <th>Classification</th>
-            <th>Cursor health</th>
-            <th>Last receipt</th>
-          </tr>
-        </thead>
-        <tbody>
-          {collectors.map((collector) => (
-            <tr key={collector.id}>
-              <td>
-                <strong className="flex items-center gap-2 text-text-strong">
-                  <StatusDot status={collector.revokedAt ? "FAILED" : collector.status === "active" ? "ACTIVE" : collector.status} />
-                  {collector.displayName}
-                </strong>
-                <span className="row-sub mono">
-                  {collector.id} · {collector.status}
-                </span>
-              </td>
-              <td className="text-text-muted">{[...new Set(collector.allowedSources.map(sourceLabel))].join(", ")}</td>
-              <td className="num text-text-muted">{collector.schemaVersion}</td>
-              <td className="text-text-muted">{collector.dataClassification}</td>
-              <td>
-                <Badge tone={collector.cursorHealth === "healthy" || collector.cursorHealth === "ok" ? "success" : collector.cursorHealth === "unknown" ? "neutral" : "warning"} dot>
-                  {collector.cursorHealth}
-                </Badge>
-              </td>
-              <td className="num text-xs text-text-muted">{collector.lastReceiptAt ? new Date(collector.lastReceiptAt).toLocaleString() : "Never"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableFrame>
+    <DataTable
+      label="Collector identity records"
+      className="max-h-[70vh]"
+      tableClassName="min-w-[47.5rem]"
+      rows={collectors}
+      rowKey={(collector) => collector.id}
+      columns={[
+        {
+          key: "identity",
+          header: "Identity",
+          cell: (collector) => (
+            <>
+              <strong className="flex items-center gap-2 text-text-strong">
+                <StatusDot status={collector.revokedAt ? "FAILED" : collector.status === "active" ? "ACTIVE" : collector.status} />
+                {collector.displayName}
+              </strong>
+              <span className="row-sub mono">
+                {collector.id} · {collector.status}
+              </span>
+            </>
+          ),
+          sort: sortBy((collector) => collector.displayName),
+        },
+        { key: "sources", header: "Allowed sources", className: "text-text-muted", cell: (collector) => [...new Set(collector.allowedSources.map(sourceLabel))].join(", ") },
+        { key: "schema", header: "Schema", className: "num text-text-muted", cell: (collector) => collector.schemaVersion, sort: sortBy((collector) => collector.schemaVersion) },
+        { key: "classification", header: "Classification", className: "text-text-muted", cell: (collector) => collector.dataClassification, sort: sortBy((collector) => collector.dataClassification) },
+        {
+          key: "cursor",
+          header: "Cursor health",
+          cell: (collector) => (
+            <Badge tone={collector.cursorHealth === "healthy" || collector.cursorHealth === "ok" ? "success" : collector.cursorHealth === "unknown" ? "neutral" : "warning"} dot>
+              {collector.cursorHealth}
+            </Badge>
+          ),
+          sort: sortBy((collector) => collector.cursorHealth),
+        },
+        { key: "receipt", header: "Last receipt", className: "num text-xs text-text-muted", cell: (collector) => (collector.lastReceiptAt ? new Date(collector.lastReceiptAt).toLocaleString() : "Never"), sort: sortBy((collector) => sortTime(collector.lastReceiptAt)) },
+      ]}
+    />
   );
 }

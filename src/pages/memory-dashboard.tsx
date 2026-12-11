@@ -5,7 +5,7 @@ import { MemoryAccess } from '../components/memory-access';
 import { browserIdentity } from '../lib/runtime';
 import { describeApiError } from '@lib/api-error';
 const MemoryOperationsModule = lazy(() => import('../modules/memory-operations'));
-import { Badge, Button, EmptyState, Field, JsonBlock, Panel, StatCard, TextArea, TextInput, PageHeader, useConfirm } from '../components/ui';
+import { Badge, Button, EmptyState, Field, JsonBlock, Panel, StatCard, TextArea, TextInput, PageHeader, useConfirm, LoadingRows } from '../components/ui';
 import { Icon } from '../components/icons';
 import { useStore } from '../lib/store';
 import { adminApi, ApiError } from '../lib/api';
@@ -321,7 +321,7 @@ export function MemoryDashboardPage({ currentUser, profile = null }: { currentUs
 
         <Panel title="Recent And Search Results" eyebrow={`${visibleMemories.length} records`}>
           {loading ? (
-            <div className="center-load"><span className="spinner" /></div>
+            <LoadingRows />
           ) : visibleMemories.length ? (
             <div className="stack-list">
               {visibleMemories.map((memory, index) => (

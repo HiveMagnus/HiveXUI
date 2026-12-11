@@ -64,7 +64,8 @@ beats a component class or an element default, regardless of import order or spe
    `Field`, `TextInput`, `Select`, `Toggle`, `StatCard`, `StatusDot`, `Meter`, `Skeleton`,
    `Drawer`, `ConfirmDialog`. Use `cn` from `@lib/cn` to merge classes. Lists and navigation
    within a page have their own: `DataTable` (typed columns, loading, empty and error states, row
-   action), `Tabs` and `TabPanel`, `Pagination` with `useCursorPagination`, `FilterBar` and `Menu`.
+   action, a `sort` per column with `sortBy`, and `rowDetail` for a row that opens), `Fact` for a
+   label above its value, `Tabs` and `TabPanel`, `Pagination` with `useCursorPagination`, `FilterBar` and `Menu`.
    `LoadingRows` and `ResourceError` are the loading and failed-read states for a panel. A link
    that looks like a button takes its classes from `buttonClass()`. Ask before a destructive
    step with `useConfirm()`, never the browser's `confirm()`.

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Bot, MousePointerClick, Puzzle, Search } from 'lucide-react';
-import { Badge, Drawer, statusTone, TableFrame, type Tone } from '@ui';
+import { Badge, Drawer, statusTone, DataTable, sortBy, type Tone } from '@ui';
 import { formatTime } from '@lib/format';
 import { FxPanel } from '../../../effects';
 import { detectedPlugins, findPluginLabel, hermesDashboardAddress, skillSummary, type HermesInstallation, type HermesSkill } from './node-data';
@@ -111,21 +111,19 @@ export function SkillsDrawer({ open, nodeName, skills, onClose }: { open: boolea
           <Tile label="Total"><span className="num text-lg font-semibold">{skills.length}</span></Tile>
           <div className="col-span-2"><Tile label="Sources"><span className="font-mono text-sm break-all">{sources}</span></Tile></div>
         </div>
-        <TableFrame label="Hermes skills on this node" className="max-h-[55vh]">
-          <table>
-            <thead><tr><th>Skill</th><th>Category</th><th>Source</th><th>Status</th></tr></thead>
-            <tbody>
-              {sorted.map((skill) => (
-                <tr key={`${skill.slug}-${skill.source}`} className="fx-rail">
-                  <td className="font-mono">{skill.slug}</td>
-                  <td className="text-text-muted">{skill.category ?? 'uncategorized'}</td>
-                  <td className="text-text-muted">{skill.source}</td>
-                  <td><Badge tone={skill.enabled ? 'success' : 'neutral'}>{skill.enabled ? 'enabled' : 'disabled'}</Badge></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableFrame>
+        <DataTable
+          label="Hermes skills on this node"
+          rows={sorted}
+          rowKey={(skill) => `${skill.slug}-${skill.source}`}
+          className="max-h-[55vh]"
+          rowClassName={() => "fx-rail"}
+          columns={[
+            { key: 'skill', header: 'Skill', className: 'font-mono', cell: (skill) => skill.slug, sort: sortBy((skill) => skill.slug) },
+            { key: 'category', header: 'Category', className: 'text-text-muted', cell: (skill) => skill.category ?? 'uncategorized', sort: sortBy((skill) => skill.category ?? "uncategorized") },
+            { key: 'source', header: 'Source', className: 'text-text-muted', cell: (skill) => skill.source, sort: sortBy((skill) => skill.source) },
+            { key: 'status', header: 'Status', cell: (skill) => <Badge tone={skill.enabled ? 'success' : 'neutral'}>{skill.enabled ? 'enabled' : 'disabled'}</Badge>, sort: sortBy((skill) => (skill.enabled ? "enabled" : "disabled")) },
+          ]}
+        />
       </div>
     </Drawer>
   );

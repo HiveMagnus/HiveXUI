@@ -1,7 +1,7 @@
-import { Panel } from "@ui";
+import { EmptyState, Panel } from "@ui";
 import {
-  EmptyState,
   FusionHeader,
+  NOTHING_TO_SHOW,
 } from "@security/components/security-fusion/fusion-ui";
 import { fusionFetch } from "@security/lib/security-fusion";
 import { SecurityPage, useSecurityData } from "@security/lib/page-data";
@@ -23,7 +23,7 @@ export default function EvidencePage(): React.ReactElement {
         copy="Preserved sanitized artifacts are content-addressed, SHA-256 verified, and retained for one year."
       />
       {!evidence?.length ? (
-        <EmptyState>No evidence has been preserved.</EmptyState>
+        <EmptyState {...NOTHING_TO_SHOW} message="No evidence has been preserved." />
       ) : (
         <div className="grid gap-2">
           {evidence.map((item) => (

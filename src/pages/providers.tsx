@@ -27,7 +27,9 @@ import {
   Toggle,
   buttonClass,
   PageHeader,
-  TableFrame,
+  DataTable,
+  sortBy,
+  sortTime,
 } from '../components/ui';
 import { Icon } from '../components/icons';
 import { describeApiError } from '@lib/api-error';
@@ -243,50 +245,42 @@ export function ProvidersPage({ currentUser }: { currentUser: AdminUser | null }
         {data.providers.length === 0 ? (
           <EmptyState icon={<Icon.Server width={34} height={34} />} message="No providers yet — register your first upstream." />
         ) : (
-          <TableFrame label="Registered providers">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Kind</th>
-                  <th>Base URL</th>
-                  <th>Priority</th>
-                  <th>Health</th>
-                  <th>Status</th>
-                  <th>Checked</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {data.providers.map((provider) => (
-                  <tr key={provider.id} className="row-clickable" onClick={() => openEdit(provider)}>
-                    <td>
-                      <span className="cell-strong">{provider.name}</span>
-                      <div className="cell-mono">{provider.slug}</div>
-                    </td>
-                    <td>
-                      <Badge tone="info">{provider.kind}</Badge>
-                    </td>
-                    <td className="cell-mono">{provider.baseUrl}</td>
-                    <td className="cell-mono">{provider.priority}</td>
-                    <td>
-                      <HealthBadge status={provider.lastHealthStatus} />
-                    </td>
-                    <td>
-                      <EnabledBadge enabled={provider.enabled} />
-                    </td>
-                    <td className="cell-mono">{provider.lastHealthAt ? relativeTime(provider.lastHealthAt) : '—'}</td>
-                    <td>
-                      <div className="cell-actions" onClick={(e) => e.stopPropagation()}>
-                        <IconButton label="Edit" icon={<Icon.Edit />} onClick={() => openEdit(provider)} />
-                        <IconButton label="Delete" variant="danger" icon={<Icon.Trash />} disabled={!canWriteProviders} onClick={() => setDeleteTarget(provider)} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableFrame>
+          <DataTable<Provider>
+            label="Registered providers"
+            rows={data.providers}
+            rowKey={(provider) => provider.id}
+            onRowClick={openEdit}
+            rowLabel={(provider) => `Edit ${provider.name}`}
+            columns={[
+              {
+                key: 'name',
+                header: 'Name',
+                cell: (provider) => (
+                  <>
+                    <span className="cell-strong">{provider.name}</span>
+                    <div className="cell-mono">{provider.slug}</div>
+                  </>
+                ),
+                sort: sortBy((provider) => provider.name),
+              },
+              { key: 'kind', header: 'Kind', cell: (provider) => <Badge tone="info">{provider.kind}</Badge>, sort: sortBy((provider) => provider.kind) },
+              { key: 'baseUrl', header: 'Base URL', className: 'cell-mono', cell: (provider) => provider.baseUrl, sort: sortBy((provider) => provider.baseUrl) },
+              { key: 'priority', header: 'Priority', className: 'cell-mono', cell: (provider) => provider.priority, sort: sortBy((provider) => provider.priority) },
+              { key: 'health', header: 'Health', cell: (provider) => <HealthBadge status={provider.lastHealthStatus} /> },
+              { key: 'status', header: 'Status', cell: (provider) => <EnabledBadge enabled={provider.enabled} /> },
+              { key: 'checked', header: 'Checked', className: 'cell-mono', cell: (provider) => (provider.lastHealthAt ? relativeTime(provider.lastHealthAt) : '—'), sort: sortBy((provider) => sortTime(provider.lastHealthAt)) },
+              {
+                key: 'actions',
+                header: '',
+                cell: (provider) => (
+                  <div className="cell-actions" onClick={(e) => e.stopPropagation()}>
+                    <IconButton label="Edit" icon={<Icon.Edit />} onClick={() => openEdit(provider)} />
+                    <IconButton label="Delete" variant="danger" icon={<Icon.Trash />} disabled={!canWriteProviders} onClick={() => setDeleteTarget(provider)} />
+                  </div>
+                ),
+              },
+            ]}
+          />
         )}
       </Panel>
 

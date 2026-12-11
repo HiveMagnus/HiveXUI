@@ -4,7 +4,7 @@ import { FusionHeader } from "@security/components/security-fusion/fusion-ui";
 import { SecurityPage, useSecurityData } from "@security/lib/page-data";
 import { RouteLink } from "../../../../components/route-link";
 import { linkTo, navigateTo, type SubRouteProps } from "../../../../lib/routes";
-import { buttonClass, Badge, Button, statusTone, TableFrame } from "@ui";
+import { buttonClass, Badge, Button, statusTone, DataTable } from "@ui";
 
 interface AuditDay {
   verification: {
@@ -87,39 +87,19 @@ export default function AuditPage({ search }: SubRouteProps) {
             address.
           </p>
         )}
-        <TableFrame label="Audit records">
-          <table className="min-w-[42.5rem]">
-            <caption className="sr-only">
-              Security audit records for {date}
-            </caption>
-            <thead>
-              <tr>
-                {["Time", "Action", "Actor", "Target", "Integrity"].map(
-                  (label) => (
-                    <th scope="col" key={label}>
-                      {label}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {data.events.map((e) => (
-                <tr key={e.id}>
-                  <td className="whitespace-nowrap">
-                    {new Date(e.timestamp).toLocaleString()}
-                  </td>
-                  <td>{e.action}</td>
-                  <td className="cell-mono cell-long">{e.actorId}</td>
-                  <td className="cell-mono cell-long">{e.targetId}</td>
-                  <td>
-                    <Badge tone={statusTone(e.verificationState)}>{e.verificationState}</Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableFrame>
+        <DataTable
+          label={`Security audit records for ${date}`}
+          tableClassName="min-w-[42.5rem]"
+          rows={data.events}
+          rowKey={(e) => e.id}
+          columns={[
+            { key: 'time', header: 'Time', className: 'whitespace-nowrap', cell: (e) => new Date(e.timestamp).toLocaleString() },
+            { key: 'action', header: 'Action', cell: (e) => e.action },
+            { key: 'actor', header: 'Actor', className: 'cell-mono cell-long', cell: (e) => e.actorId },
+            { key: 'target', header: 'Target', className: 'cell-mono cell-long', cell: (e) => e.targetId },
+            { key: 'integrity', header: 'Integrity', cell: (e) => <Badge tone={statusTone(e.verificationState)}>{e.verificationState}</Badge> },
+          ]}
+        />
         {page > 1 && (
           <RouteLink className={buttonClass()} href={dayLink(date, page - 1)}>Newer records</RouteLink>
         )}{" "}

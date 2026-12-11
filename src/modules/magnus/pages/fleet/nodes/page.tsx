@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, AlertTriangle, ArrowUpCircle, Loader2, Pencil, Plus, Power, RefreshCcwDot, RefreshCw, Server, ShieldCheck } from 'lucide-react';
 import { systemUpdatesSummaryResponseSchema, tailscaleSummaryResponseSchema } from '@contracts/magnus/browser';
-import { Badge, Button, EmptyState, IconButton, PageHeader, StatusDot, statusTone, TableFrame, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, EmptyState, IconButton, PageHeader, StatusDot, statusTone, DataTable, sortBy, sortTime, LoadingRows, ResourceError, type DataTableColumn } from '@ui';
 import { relativeTime } from '@lib/format';
 import { cn } from '@lib/cn';
 import { magnus, segment } from '../../../api/client';
@@ -119,32 +119,14 @@ export default function NodesPage() {
           ) : (
             <>
               {nodes.error ? <p role="alert" className="m-3 text-sm text-warning">Showing the last good list: {errorMessage(nodes.error)}</p> : null}
-              <TableFrame label="Fleet nodes" className="max-h-[70vh]">
-                <table>
-                  <thead>
-                    <tr>
-                      {['Name', 'Host', 'Address', 'Status', 'Agent', ...(showCredentials ? ['Node key'] : []), 'Role', 'CPU', 'Memory', 'Persistent disk', 'Updates', 'Tailscale key', 'Last heartbeat'].map((heading) => <th key={heading}>{heading}</th>)}
-                      {canWrite ? <th><span className="sr-only">Actions</span></th> : null}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((node) => (
-                      <NodeTableRow
-                        key={node.id}
-                        node={node}
-                        health={node.health}
-                        updates={updatesById.get(node.id) ?? null}
-                        tailscale={tailscaleById.get(node.id) ?? null}
-                        showCredential={showCredentials}
-                        pendingBinding={pendingByNode.get(node.id) ?? null}
-                        canWrite={canWrite}
-                        onEdit={setEditing}
-                        onAssign={setAssigning}
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </TableFrame>
+              <DataTable
+                label="Fleet nodes"
+                className="max-h-[70vh]"
+                rows={rows}
+                rowKey={(node) => node.id}
+                rowClassName={() => 'fx-rail'}
+                columns={nodeColumns({ updatesById, tailscaleById, pendingByNode, showCredentials, canWrite, onEdit: setEditing, onAssign: setAssigning })}
+              />
             </>
           )}
         </FxPanel>
@@ -197,63 +179,103 @@ function TailscaleBadge({ tailscale }: { tailscale: Tailscale }) {
   return <Badge tone={tailscale.requiresRenewal ? 'warning' : 'success'}>{tailscale.daysRemaining}d</Badge>;
 }
 
-function NodeTableRow({ node, health, updates, tailscale, showCredential, pendingBinding, canWrite, onEdit, onAssign }: {
-  node: NodeRow;
-  health: NodeRow['health'];
-  updates: Updates;
-  tailscale: Tailscale;
-  showCredential: boolean;
-  pendingBinding: PendingBinding | null;
+const failureOf = (node: NodeRow) => (node.status === 'DEGRADED' || node.agent?.status === 'ERROR' ? nodeError(node.metadata) : null);
+
+/** The columns of the fleet table. The web terminal is on node detail, so a row offers no terminal control. */
+function nodeColumns({ updatesById, tailscaleById, pendingByNode, showCredentials, canWrite, onEdit, onAssign }: {
+  updatesById: Map<string, Updates>;
+  tailscaleById: Map<string, Tailscale>;
+  pendingByNode: Map<string, PendingBinding>;
+  showCredentials: boolean;
   canWrite: boolean;
   onEdit: (node: NodeRow) => void;
   onAssign: (node: NodeRow) => void;
-}) {
-  const failure = node.status === 'DEGRADED' || node.agent?.status === 'ERROR' ? nodeError(node.metadata) : null;
-  const disk = worstPersistentDisk(health?.disks);
-  const severity = disk ? diskSeverity(disk.usagePercent) : null;
-  const blocked = node.upgradeReadiness?.status === 'not-ready' ? node.upgradeReadiness.problems : null;
-  // The web terminal is on node detail, so this row offers no terminal control.
-  return (
-    <tr className="fx-rail">
-      <td>
+}): Array<DataTableColumn<NodeRow>> {
+  return [
+    {
+      key: 'name',
+      header: 'Name',
+      cell: (node) => (
         <div className="flex items-center gap-2 whitespace-nowrap">
           <StatusDot status={node.status} />
           {hasRoute(`/nodes/${node.id}`) ? <Link href={`/nodes/${segment(node.id)}`} className="font-medium">{node.name}</Link> : <span className="font-medium">{node.name}</span>}
         </div>
-      </td>
-      <td className="whitespace-nowrap text-text-muted">{node.hostname}</td>
-      <td className="num whitespace-nowrap text-text-muted">{node.ipAddress}:{node.port}</td>
-      <td>
-        <div className="flex items-center gap-1.5">
-          <Badge tone={statusTone(node.status)}>{node.status}</Badge>
-          {failure ? <span title={`${failure.label}: ${failure.message}`} className="inline-flex"><AlertCircle aria-label={failure.label} className="size-4 cursor-help text-danger" /></span> : null}
-          {node.status === 'PROVISIONING' ? <Loader2 aria-hidden="true" className="size-4 animate-spin text-info" /> : null}
-          {blocked ? <span title={blocked.map((problem) => `${problem.code}: ${problem.detail}. ${problem.remedy}`).join('\n')}><Badge tone="warning"><AlertTriangle aria-hidden="true" className="mr-1 inline size-3" />Upgrade blocked ({blocked.length})</Badge></span> : null}
-        </div>
-      </td>
-      <td className="whitespace-nowrap text-text-muted">
-        {node.agent ? `v${node.agent.version}` : '—'}
-        {node.agent?.status === 'UPDATING' ? <Loader2 aria-hidden="true" className="ml-1.5 inline size-3 animate-spin text-info" /> : null}
-      </td>
-      {showCredential ? <td className="whitespace-nowrap">{node.nodeCredential ? <NodeCredentialBadge credential={node.nodeCredential} pending={pendingBinding} /> : <span className="text-text-muted">—</span>}</td> : null}
-      <td>
-        {canWrite ? (
-          <button type="button" className="role-chip role-chip--button whitespace-nowrap" title={node.role ? 'Change role' : 'Assign a role'} onClick={() => onAssign(node)}>
-            {node.role ? <><ShieldCheck aria-hidden="true" className="mr-1 inline size-3" />{node.role.name}</> : 'Assign'}
-          </button>
-        ) : node.role ? <span className="role-chip whitespace-nowrap">{node.role.name}</span> : <span className="text-text-muted">—</span>}
-      </td>
-      <td className="text-text-muted">{health ? <FxMeter value={health.cpuUsagePercent} label={`${node.name} CPU`} valueLabel={`${health.cpuUsagePercent.toFixed(1)}%`} className="w-28" /> : '—'}</td>
-      <td className="text-text-muted">
-        {health ? (
-          <div className="w-36">
-            <FxMeter value={health.memoryPercent} label={`${node.name} memory`} />
-            <span className="num mt-0.5 block text-xs text-text-muted">{(health.memoryUsedBytes / 1024 ** 3).toFixed(1)} / {(health.memoryTotalBytes / 1024 ** 3).toFixed(1)} GB</span>
+      ),
+      sort: sortBy((node) => node.name),
+    },
+    { key: 'host', header: 'Host', className: 'whitespace-nowrap text-text-muted', cell: (node) => node.hostname, sort: sortBy((node) => node.hostname) },
+    { key: 'address', header: 'Address', className: 'num whitespace-nowrap text-text-muted', cell: (node) => `${node.ipAddress}:${node.port}`, sort: sortBy((node) => node.ipAddress) },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (node) => {
+        const failure = failureOf(node);
+        const blocked = node.upgradeReadiness?.status === 'not-ready' ? node.upgradeReadiness.problems : null;
+        return (
+          <div className="flex items-center gap-1.5">
+            <Badge tone={statusTone(node.status)}>{node.status}</Badge>
+            {failure ? <span title={`${failure.label}: ${failure.message}`} className="inline-flex"><AlertCircle aria-label={failure.label} className="size-4 cursor-help text-danger" /></span> : null}
+            {node.status === 'PROVISIONING' ? <Loader2 aria-hidden="true" className="size-4 animate-spin text-info" /> : null}
+            {blocked ? <span title={blocked.map((problem) => `${problem.code}: ${problem.detail}. ${problem.remedy}`).join('\n')}><Badge tone="warning"><AlertTriangle aria-hidden="true" className="mr-1 inline size-3" />Upgrade blocked ({blocked.length})</Badge></span> : null}
           </div>
-        ) : '—'}
-      </td>
-      <td>
-        {disk ? (
+        );
+      },
+      sort: sortBy((node) => node.status),
+    },
+    {
+      key: 'agent',
+      header: 'Agent',
+      className: 'whitespace-nowrap text-text-muted',
+      cell: (node) => (
+        <>
+          {node.agent ? `v${node.agent.version}` : '—'}
+          {node.agent?.status === 'UPDATING' ? <Loader2 aria-hidden="true" className="ml-1.5 inline size-3 animate-spin text-info" /> : null}
+        </>
+      ),
+      sort: sortBy((node) => node.agent?.version),
+    },
+    ...(showCredentials ? [{
+      key: 'credential',
+      header: 'Node key',
+      className: 'whitespace-nowrap',
+      cell: (node: NodeRow) => (node.nodeCredential ? <NodeCredentialBadge credential={node.nodeCredential} pending={pendingByNode.get(node.id) ?? null} /> : <span className="text-text-muted">—</span>),
+    }] : []),
+    {
+      key: 'role',
+      header: 'Role',
+      cell: (node) => canWrite ? (
+        <button type="button" className="role-chip role-chip--button whitespace-nowrap" title={node.role ? 'Change role' : 'Assign a role'} onClick={() => onAssign(node)}>
+          {node.role ? <><ShieldCheck aria-hidden="true" className="mr-1 inline size-3" />{node.role.name}</> : 'Assign'}
+        </button>
+      ) : node.role ? <span className="role-chip whitespace-nowrap">{node.role.name}</span> : <span className="text-text-muted">—</span>,
+      sort: sortBy((node) => node.role?.name),
+    },
+    {
+      key: 'cpu',
+      header: 'CPU',
+      className: 'text-text-muted',
+      cell: (node) => (node.health ? <FxMeter value={node.health.cpuUsagePercent} label={`${node.name} CPU`} valueLabel={`${node.health.cpuUsagePercent.toFixed(1)}%`} className="w-28" /> : '—'),
+      sort: sortBy((node) => node.health?.cpuUsagePercent),
+    },
+    {
+      key: 'memory',
+      header: 'Memory',
+      className: 'text-text-muted',
+      cell: (node) => node.health ? (
+        <div className="w-36">
+          <FxMeter value={node.health.memoryPercent} label={`${node.name} memory`} />
+          <span className="num mt-0.5 block text-xs text-text-muted">{(node.health.memoryUsedBytes / 1024 ** 3).toFixed(1)} / {(node.health.memoryTotalBytes / 1024 ** 3).toFixed(1)} GB</span>
+        </div>
+      ) : '—',
+      sort: sortBy((node) => node.health?.memoryPercent),
+    },
+    {
+      key: 'disk',
+      header: 'Persistent disk',
+      cell: (node) => {
+        const disk = worstPersistentDisk(node.health?.disks);
+        const severity = disk ? diskSeverity(disk.usagePercent) : null;
+        return disk ? (
           <span className="flex w-36 flex-col gap-0.5" title={`${disk.mountPoint} filesystem is ${disk.usagePercent}% used${severity === 'normal' ? '' : ', a disk usage anomaly'}`}>
             <FxMeter value={disk.usagePercent} tone={severity === 'critical' ? 'danger' : severity === 'warning' ? 'warning' : 'success'} label={`${node.name} ${disk.mountPoint} disk`} valueLabel={`${disk.usagePercent.toFixed(0)}%`} glow={severity !== 'normal'} />
             <span className="flex items-center gap-1 text-xs text-text-muted">
@@ -261,16 +283,25 @@ function NodeTableRow({ node, health, updates, tailscale, showCredential, pendin
               {disk.mountPoint}
             </span>
           </span>
-        ) : <span className="text-text-muted">—</span>}
-      </td>
-      <td><UpdatesBadge updates={updates} /></td>
-      <td title={tailscale?.keyExpiry ? `Expires ${tailscale.keyExpiry}` : undefined}><TailscaleBadge tailscale={tailscale} /></td>
-      <td className="num whitespace-nowrap text-text-muted">{relativeTime(node.lastHeartbeatAt)}</td>
-      {canWrite ? (
-        <td>
-          <IconButton label={`Edit ${node.name}`} icon={<Pencil className="size-4" />} onClick={() => onEdit(node)} />
-        </td>
-      ) : null}
-    </tr>
-  );
+        ) : <span className="text-text-muted">—</span>;
+      },
+      sort: sortBy((node) => worstPersistentDisk(node.health?.disks)?.usagePercent),
+    },
+    { key: 'updates', header: 'Updates', cell: (node) => <UpdatesBadge updates={updatesById.get(node.id) ?? null} /> },
+    {
+      key: 'tailscale',
+      header: 'Tailscale key',
+      cell: (node) => {
+        const tailscale = tailscaleById.get(node.id) ?? null;
+        return <span title={tailscale?.keyExpiry ? `Expires ${tailscale.keyExpiry}` : undefined}><TailscaleBadge tailscale={tailscale} /></span>;
+      },
+      sort: sortBy((node) => tailscaleById.get(node.id)?.daysRemaining),
+    },
+    { key: 'heartbeat', header: 'Last heartbeat', className: 'num whitespace-nowrap text-text-muted', cell: (node) => relativeTime(node.lastHeartbeatAt), sort: sortBy((node) => sortTime(node.lastHeartbeatAt)) },
+    ...(canWrite ? [{
+      key: 'actions',
+      header: <span className="sr-only">Actions</span>,
+      cell: (node: NodeRow) => <IconButton label={`Edit ${node.name}`} icon={<Pencil className="size-4" />} onClick={() => onEdit(node)} />,
+    }] : []),
+  ];
 }

@@ -24,7 +24,8 @@ import {
   TextInput,
   Toggle,
   PageHeader,
-  TableFrame,
+  DataTable,
+  sortBy,
 } from '../components/ui';
 import { Icon } from '../components/icons';
 
@@ -147,36 +148,28 @@ function AdaptiveSection({ canWrite }: { canWrite: boolean }) {
         {state.providers.length === 0 ? (
           <EmptyState compact title="No measurements" message={state.config.enabled ? 'No provider has traces in the window yet.' : 'Emberpath measures providers while adaptive routing is on.'} />
         ) : (
-          <TableFrame label="Adaptive routing measurements">
-            <table>
-              <thead>
-                <tr>
-                  <th>Provider</th>
-                  <th>Samples</th>
-                  <th>Success</th>
-                  <th>Avg latency</th>
-                  <th>Avg tokens</th>
-                  <th>Score adjustment</th>
-                </tr>
-              </thead>
-              <tbody>
-                {state.providers.map((provider) => (
-                  <tr key={provider.providerId}>
-                    <td className="cell-strong">{provider.name ?? provider.slug ?? provider.providerId}</td>
-                    <td className="cell-mono">{provider.samples}</td>
-                    <td className="cell-mono">{(provider.successRate * 100).toFixed(1)}%</td>
-                    <td className="cell-mono">{provider.avgLatencyMs} ms</td>
-                    <td className="cell-mono">{provider.avgTotalTokens}</td>
-                    <td>
-                      <Badge tone={provider.scoreAdjustment > 0 ? 'success' : provider.scoreAdjustment < 0 ? 'warning' : 'neutral'}>
-                        {provider.samples < state.config.minSamples ? 'too few samples' : `${provider.scoreAdjustment > 0 ? '+' : ''}${provider.scoreAdjustment.toFixed(2)}`}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableFrame>
+          <DataTable<AdaptiveRoutingState['providers'][number]>
+            label="Adaptive routing measurements"
+            rows={state.providers}
+            rowKey={(provider) => provider.providerId}
+            columns={[
+              { key: 'provider', header: 'Provider', className: 'cell-strong', cell: (provider) => provider.name ?? provider.slug ?? provider.providerId, sort: sortBy((provider) => provider.name ?? provider.slug ?? provider.providerId) },
+              { key: 'samples', header: 'Samples', className: 'cell-mono', cell: (provider) => provider.samples, sort: sortBy((provider) => provider.samples) },
+              { key: 'success', header: 'Success', className: 'cell-mono', cell: (provider) => `${(provider.successRate * 100).toFixed(1)}%`, sort: sortBy((provider) => provider.successRate) },
+              { key: 'latency', header: 'Avg latency', className: 'cell-mono', cell: (provider) => `${provider.avgLatencyMs} ms`, sort: sortBy((provider) => provider.avgLatencyMs) },
+              { key: 'tokens', header: 'Avg tokens', className: 'cell-mono', cell: (provider) => provider.avgTotalTokens, sort: sortBy((provider) => provider.avgTotalTokens) },
+              {
+                key: 'adjustment',
+                header: 'Score adjustment',
+                cell: (provider) => (
+                  <Badge tone={provider.scoreAdjustment > 0 ? 'success' : provider.scoreAdjustment < 0 ? 'warning' : 'neutral'}>
+                    {provider.samples < state.config.minSamples ? 'too few samples' : `${provider.scoreAdjustment > 0 ? '+' : ''}${provider.scoreAdjustment.toFixed(2)}`}
+                  </Badge>
+                ),
+                sort: sortBy((provider) => provider.scoreAdjustment),
+              },
+            ]}
+          />
         )}
       </Panel>
     </>
@@ -299,37 +292,34 @@ function AliasSection({ canWrite }: { canWrite: boolean }) {
       {data.aliases.length === 0 ? (
         <EmptyState icon={<Icon.Alias width={34} height={34} />} message="No aliases defined." />
       ) : (
-        <TableFrame label="Model aliases">
-          <table>
-            <thead>
-              <tr>
-                <th>Alias</th>
-                <th>Upstream Model</th>
-                <th>Provider</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.aliases.map((alias) => (
-                <tr key={alias.id} className="row-clickable" onClick={() => openEdit(alias)}>
-                  <td className="cell-strong">{alias.alias}</td>
-                  <td className="cell-mono">{modelSummary(alias)}</td>
-                  <td>{alias.provider ? <Badge tone={alias.provider.kind === 'LLAMACPP' ? 'accent' : 'info'}>{alias.provider.name}</Badge> : <Badge tone="neutral">dynamic</Badge>}</td>
-                  <td>
-                    <EnabledBadge enabled={alias.enabled} />
-                  </td>
-                  <td>
-                    <div className="cell-actions" onClick={(e) => e.stopPropagation()}>
-                      <IconButton label="Edit" icon={<Icon.Edit />} disabled={!canWrite} onClick={() => openEdit(alias)} />
-                      <IconButton label="Delete" variant="danger" icon={<Icon.Trash />} disabled={!canWrite} onClick={() => setTarget(alias)} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableFrame>
+        <DataTable<ModelAlias>
+          label="Model aliases"
+          rows={data.aliases}
+          rowKey={(alias) => alias.id}
+          onRowClick={openEdit}
+          rowLabel={(alias) => `Edit ${alias.alias}`}
+          columns={[
+            { key: 'alias', header: 'Alias', className: 'cell-strong', cell: (alias) => alias.alias, sort: sortBy((alias) => alias.alias) },
+            { key: 'model', header: 'Upstream Model', className: 'cell-mono', cell: (alias) => modelSummary(alias), sort: sortBy((alias) => modelSummary(alias)) },
+            {
+              key: 'provider',
+              header: 'Provider',
+              cell: (alias) => (alias.provider ? <Badge tone={alias.provider.kind === 'LLAMACPP' ? 'accent' : 'info'}>{alias.provider.name}</Badge> : <Badge tone="neutral">dynamic</Badge>),
+              sort: sortBy((alias) => alias.provider?.name ?? 'dynamic'),
+            },
+            { key: 'status', header: 'Status', cell: (alias) => <EnabledBadge enabled={alias.enabled} /> },
+            {
+              key: 'actions',
+              header: '',
+              cell: (alias) => (
+                <div className="cell-actions" onClick={(e) => e.stopPropagation()}>
+                  <IconButton label="Edit" icon={<Icon.Edit />} disabled={!canWrite} onClick={() => openEdit(alias)} />
+                  <IconButton label="Delete" variant="danger" icon={<Icon.Trash />} disabled={!canWrite} onClick={() => setTarget(alias)} />
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
 
       <Drawer
@@ -494,39 +484,29 @@ function RuleSection({ canWrite }: { canWrite: boolean }) {
       {data.routeRules.length === 0 ? (
         <EmptyState icon={<Icon.Route width={34} height={34} />} message="No route rules defined." />
       ) : (
-        <TableFrame label="Route rules">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Kind</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.routeRules.map((rule) => (
-                <tr key={rule.id} className="row-clickable" onClick={() => openEdit(rule)}>
-                  <td className="cell-strong">{rule.name}</td>
-                  <td>
-                    <Badge tone="neutral">{rule.kind}</Badge>
-                  </td>
-                  <td className="cell-mono">{rule.priority}</td>
-                  <td>
-                    <EnabledBadge enabled={rule.enabled} />
-                  </td>
-                  <td>
-                    <div className="cell-actions" onClick={(e) => e.stopPropagation()}>
-                      <IconButton label="Edit" icon={<Icon.Edit />} disabled={!canWrite} onClick={() => openEdit(rule)} />
-                      <IconButton label="Delete" variant="danger" icon={<Icon.Trash />} disabled={!canWrite} onClick={() => setTarget(rule)} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableFrame>
+        <DataTable<RouteRule>
+          label="Route rules"
+          rows={data.routeRules}
+          rowKey={(rule) => rule.id}
+          onRowClick={openEdit}
+          rowLabel={(rule) => `Edit ${rule.name}`}
+          columns={[
+            { key: 'name', header: 'Name', className: 'cell-strong', cell: (rule) => rule.name, sort: sortBy((rule) => rule.name) },
+            { key: 'kind', header: 'Kind', cell: (rule) => <Badge tone="neutral">{rule.kind}</Badge>, sort: sortBy((rule) => rule.kind) },
+            { key: 'priority', header: 'Priority', className: 'cell-mono', cell: (rule) => rule.priority, sort: sortBy((rule) => rule.priority) },
+            { key: 'status', header: 'Status', cell: (rule) => <EnabledBadge enabled={rule.enabled} /> },
+            {
+              key: 'actions',
+              header: '',
+              cell: (rule) => (
+                <div className="cell-actions" onClick={(e) => e.stopPropagation()}>
+                  <IconButton label="Edit" icon={<Icon.Edit />} disabled={!canWrite} onClick={() => openEdit(rule)} />
+                  <IconButton label="Delete" variant="danger" icon={<Icon.Trash />} disabled={!canWrite} onClick={() => setTarget(rule)} />
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
 
       <Drawer
@@ -682,41 +662,30 @@ function HeuristicSection({ canWrite }: { canWrite: boolean }) {
       {data.heuristics.length === 0 ? (
         <EmptyState icon={<Icon.Signal width={34} height={34} />} message="No heuristics defined." />
       ) : (
-        <TableFrame label="Heuristics">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Category</th>
-                <th>Pattern</th>
-                <th>Score</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.heuristics.map((rule) => (
-                <tr key={rule.id} className="row-clickable" onClick={() => openEdit(rule)}>
-                  <td className="cell-strong">{rule.name}</td>
-                  <td>
-                    <Badge tone="accent">{rule.category}</Badge>
-                  </td>
-                  <td className="cell-mono">{rule.pattern}</td>
-                  <td className="cell-mono">{rule.score}</td>
-                  <td>
-                    <EnabledBadge enabled={rule.enabled} />
-                  </td>
-                  <td>
-                    <div className="cell-actions" onClick={(e) => e.stopPropagation()}>
-                      <IconButton label="Edit" icon={<Icon.Edit />} disabled={!canWrite} onClick={() => openEdit(rule)} />
-                      <IconButton label="Delete" variant="danger" icon={<Icon.Trash />} disabled={!canWrite} onClick={() => setTarget(rule)} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableFrame>
+        <DataTable<HeuristicRule>
+          label="Heuristics"
+          rows={data.heuristics}
+          rowKey={(rule) => rule.id}
+          onRowClick={openEdit}
+          rowLabel={(rule) => `Edit ${rule.name}`}
+          columns={[
+            { key: 'name', header: 'Name', className: 'cell-strong', cell: (rule) => rule.name, sort: sortBy((rule) => rule.name) },
+            { key: 'category', header: 'Category', cell: (rule) => <Badge tone="accent">{rule.category}</Badge>, sort: sortBy((rule) => rule.category) },
+            { key: 'pattern', header: 'Pattern', className: 'cell-mono', cell: (rule) => rule.pattern, sort: sortBy((rule) => rule.pattern) },
+            { key: 'score', header: 'Score', className: 'cell-mono', cell: (rule) => rule.score, sort: sortBy((rule) => rule.score) },
+            { key: 'status', header: 'Status', cell: (rule) => <EnabledBadge enabled={rule.enabled} /> },
+            {
+              key: 'actions',
+              header: '',
+              cell: (rule) => (
+                <div className="cell-actions" onClick={(e) => e.stopPropagation()}>
+                  <IconButton label="Edit" icon={<Icon.Edit />} disabled={!canWrite} onClick={() => openEdit(rule)} />
+                  <IconButton label="Delete" variant="danger" icon={<Icon.Trash />} disabled={!canWrite} onClick={() => setTarget(rule)} />
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
 
       <Drawer

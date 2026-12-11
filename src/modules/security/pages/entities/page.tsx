@@ -1,7 +1,7 @@
-import { Badge, Panel } from "@ui";
+import { EmptyState, Badge, Panel } from "@ui";
 import {
-  EmptyState,
   FusionHeader,
+  NOTHING_TO_SHOW,
 } from "@security/components/security-fusion/fusion-ui";
 import { fusionFetch, type FusionEntity } from "@security/lib/security-fusion";
 import { SecurityPage, useSecurityData } from "@security/lib/page-data";
@@ -16,7 +16,7 @@ export default function EntitiesPage(): React.ReactElement {
         copy="Canonical users, hosts, services, addresses, and domains connect observations across source-specific aliases."
       />
       {!entities?.length ? (
-        <EmptyState>No entities have been resolved.</EmptyState>
+        <EmptyState {...NOTHING_TO_SHOW} message="No entities have been resolved." />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {entities.map((entity) => (

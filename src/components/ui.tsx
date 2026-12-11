@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -245,6 +246,17 @@ export function StatCard({
       {sub ? <span className="stat-sub">{sub}</span> : null}
       {children ? <div className="stat-body">{children}</div> : null}
       {footer === false ? null : <div className="stat-footer" aria-hidden="true">{footer}</div>}
+    </div>
+  );
+}
+
+/* ===== Fact ===== */
+/** A label above its value, for a grid of facts in a panel or drawer. `boxed` sets each in its own sunken box. */
+export function Fact({ label, boxed = false, className, children }: PropsWithChildren<{ label: ReactNode; boxed?: boolean; className?: string }>) {
+  return (
+    <div className={cn('min-w-0', boxed && 'rounded-control border border-border bg-surface-sunken p-3', className)}>
+      <span className="block text-xs text-text-muted">{label}</span>
+      <div className="mt-0.5 min-w-0 break-words text-sm text-text">{children}</div>
     </div>
   );
 }
@@ -769,6 +781,26 @@ export interface DataTableColumn<Row> {
   sort?: (a: Row, b: Row) => number;
 }
 
+/**
+ * A `sort` comparator from the value a column shows: numbers by size, text by name (digits in it
+ * by size too), and a row with no value after the rest. For a date, give its time in milliseconds.
+ */
+export function sortBy<Row>(value: (row: Row) => string | number | null | undefined): (a: Row, b: Row) => number {
+  return (a, b) => {
+    const left = value(a);
+    const right = value(b);
+    if (left == null || right == null) return left == null ? (right == null ? 0 : 1) : -1;
+    if (typeof left === 'number' && typeof right === 'number') return left - right;
+    return String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: 'base' });
+  };
+}
+
+/** The time of an ISO date for `sortBy`, or nothing when there is no date. */
+export const sortTime = (value: string | null | undefined): number | null => {
+  const time = value ? Date.parse(value) : Number.NaN;
+  return Number.isNaN(time) ? null : time;
+};
+
 const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [role="menuitem"]';
 
 /**
@@ -789,8 +821,11 @@ export function DataTable<Row>({
   empty,
   onRowClick,
   rowLabel,
+  rowFocus = true,
   rowClassName,
+  rowDetail,
   className,
+  tableClassName,
 }: {
   label: string;
   columns: ReadonlyArray<DataTableColumn<Row>>;
@@ -807,8 +842,14 @@ export function DataTable<Row>({
   onRowClick?: (row: Row) => void;
   /** The accessible name of a clickable row. */
   rowLabel?: (row: Row) => string;
+  /** Set false when a cell already holds a button that opens the row, so the row is not a second tab stop. */
+  rowFocus?: boolean;
   rowClassName?: (row: Row) => string | undefined;
+  /** More about a row, in a row of its own beneath it and as wide as the table. Return nothing to show none. */
+  rowDetail?: (row: Row) => ReactNode;
   className?: string;
+  /** Classes for the table itself, such as a minimum width that makes the frame scroll. */
+  tableClassName?: string;
 }) {
   const [sorted, setSorted] = useState<{ key: string; descending: boolean } | null>(null);
   const sortColumn = sorted ? columns.find((column) => column.key === sorted.key && column.sort) : undefined;
@@ -825,18 +866,19 @@ export function DataTable<Row>({
   } else {
     body = list.map((row, index) => {
       const activate = onRowClick ? () => onRowClick(row) : undefined;
-      return (
+      const detail = rowDetail?.(row);
+      const main = (
         <tr
           key={rowKey(row, index)}
           className={cn(activate && 'row-clickable', rowClassName?.(row))}
-          tabIndex={activate ? 0 : undefined}
-          aria-label={activate ? rowLabel?.(row) : undefined}
+          tabIndex={activate && rowFocus ? 0 : undefined}
+          aria-label={activate && rowFocus ? rowLabel?.(row) : undefined}
           onClick={activate ? (event: ReactMouseEvent<HTMLTableRowElement>) => {
             const target = event.target instanceof Element ? event.target.closest(INTERACTIVE) : null;
             if (target && target !== event.currentTarget && event.currentTarget.contains(target)) return;
             activate();
           } : undefined}
-          onKeyDown={activate ? (event: ReactKeyboardEvent<HTMLTableRowElement>) => {
+          onKeyDown={activate && rowFocus ? (event: ReactKeyboardEvent<HTMLTableRowElement>) => {
             if (event.target !== event.currentTarget) return;
             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
           } : undefined}
@@ -844,11 +886,18 @@ export function DataTable<Row>({
           {columns.map((column) => <td key={column.key} className={column.className}>{column.cell(row, index)}</td>)}
         </tr>
       );
+      if (detail == null || detail === false) return main;
+      return (
+        <Fragment key={rowKey(row, index)}>
+          {main}
+          <tr><td colSpan={span} className="bg-surface-sunken">{detail}</td></tr>
+        </Fragment>
+      );
     });
   }
   return (
     <TableFrame label={label} {...(className ? { className } : {})}>
-      <table aria-busy={loading || undefined}>
+      <table className={tableClassName} aria-busy={loading || undefined}>
         <thead>
           <tr>
             {columns.map((column) => {
