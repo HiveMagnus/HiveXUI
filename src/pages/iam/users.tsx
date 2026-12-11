@@ -1,9 +1,10 @@
 import { adminApi } from '../../lib/api';
 import { useEffect, useState } from 'react';
-import { Badge, Button, Field, FilterBar, Pagination, Panel, Select, TextInput, Toggle } from '../../components/ui';
+import { Badge, Button, Field, FilterBar, Pagination, Panel, Select, TextInput, Toggle, DataTable } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { relativeTime } from '../../lib/format';
-import { roleIds, EntityTable, shownRange } from './shared';
+import { roleIds, shownRange } from './shared';
+import type { IamUser } from '../../lib/types';
 import { USERS_PAGE_SIZE, type IamOps } from './use-iam-operations';
 
 export function UsersSection({ ops }: { ops: IamOps }) {
@@ -187,20 +188,28 @@ export function UsersSection({ ops }: { ops: IamOps }) {
           label="Find users"
           search={{ value: search, onChange: setSearch, label: 'Filter users by username, email or name', placeholder: 'Username, email or name' }}
         />
-        <EntityTable
+        <DataTable<IamUser>
           label="IAM users"
+          rows={users}
+          rowKey={(user) => user.id}
           empty="No IAM users found."
-          headers={['User', 'Roles', 'Status', 'Last login', 'Actions']}
-        >
-          {users.map((user) => (
-            <tr key={user.id}>
-              <td>
-                <strong>{user.displayName ?? user.username}</strong>
-                <span className="row-sub">
-                  {user.email} / {user.username}
-                </span>
-              </td>
-              <td>
+          columns={[
+            {
+              key: 'user',
+              header: 'User',
+              cell: (user) => (
+                <>
+                  <strong>{user.displayName ?? user.username}</strong>
+                  <span className="row-sub">
+                    {user.email} / {user.username}
+                  </span>
+                </>
+              ),
+            },
+            {
+              key: 'roles',
+              header: 'Roles',
+              cell: (user) => (
                 <span className="role-chip-list">
                   {user.roles.map((entry) => {
                     const assignmentRoleId = entry.roleId;
@@ -227,83 +236,91 @@ export function UsersSection({ ops }: { ops: IamOps }) {
                     );
                   })}
                 </span>
-              </td>
-              <td>
+              ),
+            },
+            {
+              key: 'status',
+              header: 'Status',
+              cell: (user) => (
                 <Badge tone={user.active ? 'success' : 'neutral'} dot>
                   {user.active ? 'active' : 'disabled'}
                 </Badge>
-              </td>
-              <td className="cell-mono">
-                {user.lastLoginAt ? relativeTime(user.lastLoginAt) : 'never'}
-              </td>
-              <td>
-                <div className="row-actions">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={!canWriteUsers}
-                    onClick={() =>
-                      void run(
-                        () =>
-                          adminApi.updateIamUser(user.id, {
-                            active: !user.active,
-                          }),
-                        user.active ? 'User disabled' : 'User enabled',
-                      )
-                    }
-                  >
-                    {user.active ? 'Disable' : 'Enable'}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={!canWriteUsers}
-                    onClick={() =>
-                      void run(
-                        () => adminApi.lockIamUser(user.id),
-                        'User locked',
-                      )
-                    }
-                  >
-                    Lock
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={!canWriteUsers}
-                    onClick={() =>
-                      void run(
-                        () => adminApi.unlockIamUser(user.id),
-                        'User unlocked',
-                      )
-                    }
-                  >
-                    Unlock
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    disabled={!canDeleteUsers}
-                    onClick={async () => {
-                      if (
-                        await confirmAction({ title: 'Delete user', message: `Delete ${user.username}?`, confirmLabel: 'Delete' })
-                      )
+              ),
+            },
+            { key: 'last-login', header: 'Last login', className: 'cell-mono', cell: (user) => user.lastLoginAt ? relativeTime(user.lastLoginAt) : 'never' },
+            {
+              key: 'actions',
+              header: 'Actions',
+              cell: (user) => (
+                <>
+                  <div className="row-actions">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={!canWriteUsers}
+                      onClick={() =>
                         void run(
-                          () => adminApi.deleteIamUser(user.id),
-                          'User deleted',
-                        );
-                    }}
-                  >
-                    Delete
-                  </Button>
-                </div>
-                <span className="row-sub">
-                  {roleIds(user.roles, roles).length} role ids assigned
-                </span>
-              </td>
-            </tr>
-          ))}
-        </EntityTable>
+                          () =>
+                            adminApi.updateIamUser(user.id, {
+                              active: !user.active,
+                            }),
+                          user.active ? 'User disabled' : 'User enabled',
+                        )
+                      }
+                    >
+                      {user.active ? 'Disable' : 'Enable'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={!canWriteUsers}
+                      onClick={() =>
+                        void run(
+                          () => adminApi.lockIamUser(user.id),
+                          'User locked',
+                        )
+                      }
+                    >
+                      Lock
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={!canWriteUsers}
+                      onClick={() =>
+                        void run(
+                          () => adminApi.unlockIamUser(user.id),
+                          'User unlocked',
+                        )
+                      }
+                    >
+                      Unlock
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={!canDeleteUsers}
+                      onClick={async () => {
+                        if (
+                          await confirmAction({ title: 'Delete user', message: `Delete ${user.username}?`, confirmLabel: 'Delete' })
+                        )
+                          void run(
+                            () => adminApi.deleteIamUser(user.id),
+                            'User deleted',
+                          );
+                      }}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                  <span className="row-sub">
+                    {roleIds(user.roles, roles).length} role ids assigned
+                  </span>
+                </>
+              ),
+            },
+          ]}
+        />
         {usersTotal > USERS_PAGE_SIZE || userQuery.page > 1 ? (
           <Pagination
             label="Users pages"

@@ -1,7 +1,8 @@
 import { adminApi } from '../../lib/api';
-import { Badge, Button, Field, Panel, Select, TextArea, TextInput } from '../../components/ui';
+import { Badge, Button, Field, Panel, Select, TextArea, TextInput, DataTable, sortBy } from '../../components/ui';
 import { Icon } from '../../components/icons';
-import { splitList, roleNames, roleIds, EntityTable } from './shared';
+import { splitList, roleNames, roleIds } from './shared';
+import type { IamServiceAccount } from '../../lib/types';
 import type { IamOps } from './use-iam-operations';
 
 export function ServiceAccountsSection({ ops }: { ops: IamOps }) {
@@ -92,28 +93,41 @@ export function ServiceAccountsSection({ ops }: { ops: IamOps }) {
         eyebrow="Keys"
         className="col-span-full"
       >
-        <EntityTable
+        <DataTable<IamServiceAccount>
           label="Service accounts"
+          rows={serviceAccounts}
+          rowKey={(account) => account.id}
           empty="No service accounts found."
-          headers={['Account', 'Client', 'Roles', 'Status', 'Actions']}
-        >
-          {serviceAccounts.map((account) => (
-            <tr key={account.id}>
-              <td>
-                <strong>{account.name}</strong>
-                <span className="row-sub">
-                  {account.description ?? 'No description'} /{' '}
-                  {account.apiKeyPrefix ?? account.keyPrefix ?? 'no prefix'}
-                </span>
-              </td>
-              <td>{account.client?.name ?? 'unlinked'}</td>
-              <td>{roleNames(account.roles)}</td>
-              <td>
+          columns={[
+            {
+              key: 'account',
+              header: 'Account',
+              cell: (account) => (
+                <>
+                  <strong>{account.name}</strong>
+                  <span className="row-sub">
+                    {account.description ?? 'No description'} /{' '}
+                    {account.apiKeyPrefix ?? account.keyPrefix ?? 'no prefix'}
+                  </span>
+                </>
+              ),
+              sort: sortBy((account) => account.name),
+            },
+            { key: 'client', header: 'Client', cell: (account) => account.client?.name ?? 'unlinked', sort: sortBy((account) => account.client?.name) },
+            { key: 'roles', header: 'Roles', cell: (account) => roleNames(account.roles), sort: sortBy((account) => roleNames(account.roles)) },
+            {
+              key: 'status',
+              header: 'Status',
+              cell: (account) => (
                 <Badge tone={account.active ? 'success' : 'neutral'} dot>
                   {account.active ? 'active' : 'disabled'}
                 </Badge>
-              </td>
-              <td>
+              ),
+            },
+            {
+              key: 'actions',
+              header: 'Actions',
+              cell: (account) => (
                 <div className="row-actions">
                   <Button
                     size="sm"
@@ -163,10 +177,10 @@ export function ServiceAccountsSection({ ops }: { ops: IamOps }) {
                     Delete
                   </Button>
                 </div>
-              </td>
-            </tr>
-          ))}
-        </EntityTable>
+              ),
+            },
+          ]}
+        />
       </Panel>
     </div>
   );

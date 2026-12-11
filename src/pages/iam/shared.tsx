@@ -1,8 +1,5 @@
-// Labels, helpers and the table every IAM section shares.
-import type { ReactNode } from 'react';
+// Labels and helpers every IAM section shares.
 import type { CreateIamClientRequest, IamAuditEvent, IamRole, IamServiceAccount, IamUser } from '../../lib/types';
-import { EmptyState, TableFrame } from '../../components/ui';
-import { Icon } from '../../components/icons';
 
 export type IamSection =
   | 'overview'
@@ -107,39 +104,6 @@ export const iamSection = (view: string): IamSection => {
   const section = view.replace(/^iam-/, '');
   return isSection(section) ? section : 'overview';
 };
-
-export function EntityTable({
-  label,
-  headers,
-  empty,
-  children,
-}: {
-  label: string;
-  headers: string[];
-  empty: string;
-  children: ReactNode;
-}) {
-  const rows = Array.isArray(children) ? children.filter(Boolean) : children;
-  if (Array.isArray(rows) && rows.length === 0) {
-    return (
-      <EmptyState icon={<Icon.Info width={34} height={34} />} message={empty} />
-    );
-  }
-  return (
-    <TableFrame label={label}>
-      <table>
-        <thead>
-          <tr>
-            {headers.map((header) => (
-              <th key={header}>{header}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </TableFrame>
-  );
-}
 
 /** "1–100 of 340 users" for one page of a list the product pages, or "3 users" when it is all of it. */
 export function shownRange(page: number, size: number, shown: number, total: number, noun = 'users'): string {

@@ -1,7 +1,8 @@
 import { adminApi } from '../../lib/api';
-import { Badge, Button, Field, Panel, Select, TextArea, TextInput, Toggle } from '../../components/ui';
+import { Badge, Button, Field, Panel, Select, TextArea, TextInput, Toggle, DataTable, sortBy } from '../../components/ui';
 import { Icon } from '../../components/icons';
-import { splitList, EntityTable } from './shared';
+import { splitList } from './shared';
+import type { IamSystemUser } from '../../lib/types';
 import type { IamOps } from './use-iam-operations';
 
 export function SystemUsersSection({ ops }: { ops: IamOps }) {
@@ -86,26 +87,28 @@ export function SystemUsersSection({ ops }: { ops: IamOps }) {
         eyebrow="Host access"
         className="col-span-full"
       >
-        <EntityTable
+        <DataTable<IamSystemUser>
           label="System users"
+          rows={systemUsers}
+          rowKey={(entry) => entry.id}
           empty="No system users mapped."
-          headers={['Linux user', 'IAM user', 'Hosts', 'Sudo', 'Actions']}
-        >
-          {systemUsers.map((entry) => (
-            <tr key={entry.id}>
-              <td>
-                <strong>{entry.linuxUsername}</strong>
-              </td>
-              <td>{entry.user?.email ?? entry.userId}</td>
-              <td>
-                {entry.authorizedHosts.join(', ') || 'all governed hosts'}
-              </td>
-              <td>
+          columns={[
+            { key: 'linux-user', header: 'Linux user', cell: (entry) => <strong>{entry.linuxUsername}</strong>, sort: sortBy((entry) => entry.linuxUsername) },
+            { key: 'iam-user', header: 'IAM user', cell: (entry) => entry.user?.email ?? entry.userId, sort: sortBy((entry) => entry.user?.email ?? entry.userId) },
+            { key: 'hosts', header: 'Hosts', cell: (entry) => entry.authorizedHosts.join(', ') || 'all governed hosts', sort: sortBy((entry) => entry.authorizedHosts.join(", ")) },
+            {
+              key: 'sudo',
+              header: 'Sudo',
+              cell: (entry) => (
                 <Badge tone={entry.sudoEnabled ? 'warning' : 'neutral'}>
                   {entry.sudoEnabled ? 'sudo' : 'standard'}
                 </Badge>
-              </td>
-              <td>
+              ),
+            },
+            {
+              key: 'actions',
+              header: 'Actions',
+              cell: (entry) => (
                 <div className="row-actions">
                   <Button
                     size="sm"
@@ -140,10 +143,10 @@ export function SystemUsersSection({ ops }: { ops: IamOps }) {
                     Delete
                   </Button>
                 </div>
-              </td>
-            </tr>
-          ))}
-        </EntityTable>
+              ),
+            },
+          ]}
+        />
       </Panel>
     </div>
   );

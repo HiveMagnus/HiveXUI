@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../lib/store';
 import type { AuditEvent } from '../lib/types';
 import { formatTime, relativeTime } from '../lib/format';
-import { Badge, Button, Drawer, EmptyState, JsonBlock, Panel, PageHeader, TableFrame } from '../components/ui';
+import { Badge, Button, Drawer, EmptyState, JsonBlock, Panel, PageHeader, DataTable, sortBy, sortTime } from '../components/ui';
 import { Icon } from '../components/icons';
 
 export function AuditPage() {
@@ -23,48 +23,43 @@ export function AuditPage() {
         {data.audit.length === 0 ? (
           <EmptyState icon={<Icon.Scroll width={34} height={34} />} message="No audit events recorded." />
         ) : (
-          <TableFrame label="Model audit events">
-            <table>
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th>Action</th>
-                  <th>Entity</th>
-                  <th>Actor</th>
-                  <th>Type</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.audit.map((event) => (
-                  <tr key={event.id} className="row-clickable" onClick={() => setSelected(event)}>
-                    <td className="cell-mono" title={formatTime(event.createdAt)}>
-                      {/* The row is the mouse target. This is the same action for the keyboard. */}
-                      <button
-                        type="button"
-                        className="row-open"
-                        onClick={(click) => {
-                          click.stopPropagation();
-                          setSelected(event);
-                        }}
-                      >
-                        {relativeTime(event.createdAt)}
-                        <span className="sr-only">: open audit event {event.action}</span>
-                      </button>
-                    </td>
-                    <td className="cell-strong">{event.action}</td>
-                    <td className="cell-mono">
-                      {event.entityType ?? '—'}
-                      {event.entityId ? <span className="cell-mono"> · {event.entityId.slice(0, 8)}</span> : null}
-                    </td>
-                    <td className="cell-mono">{event.adminUser?.username ?? '—'}</td>
-                    <td>
-                      <Badge tone={event.actorType === 'admin' ? 'accent' : 'neutral'}>{event.actorType}</Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableFrame>
+          <DataTable<AuditEvent>
+            label="Model audit events"
+            rows={data.audit}
+            rowKey={(event) => event.id}
+            onRowClick={setSelected}
+            rowFocus={false}
+            columns={[
+              {
+                key: 'when',
+                header: 'When',
+                className: 'cell-mono',
+                // The row is the mouse target. This is the same action for the keyboard.
+                cell: (event) => (
+                  <button type="button" className="row-open" title={formatTime(event.createdAt)} onClick={() => setSelected(event)}>
+                    {relativeTime(event.createdAt)}
+                    <span className="sr-only">: open audit event {event.action}</span>
+                  </button>
+                ),
+                sort: sortBy((event) => sortTime(event.createdAt)),
+              },
+              { key: 'action', header: 'Action', className: 'cell-strong', cell: (event) => event.action, sort: sortBy((event) => event.action) },
+              {
+                key: 'entity',
+                header: 'Entity',
+                className: 'cell-mono',
+                cell: (event) => (
+                  <>
+                    {event.entityType ?? '—'}
+                    {event.entityId ? <span className="cell-mono"> · {event.entityId.slice(0, 8)}</span> : null}
+                  </>
+                ),
+                sort: sortBy((event) => event.entityType),
+              },
+              { key: 'actor', header: 'Actor', className: 'cell-mono', cell: (event) => event.adminUser?.username ?? '—', sort: sortBy((event) => event.adminUser?.username) },
+              { key: 'type', header: 'Type', cell: (event) => <Badge tone={event.actorType === 'admin' ? 'accent' : 'neutral'}>{event.actorType}</Badge>, sort: sortBy((event) => event.actorType) },
+            ]}
+          />
         )}
       </Panel>
 

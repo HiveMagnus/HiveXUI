@@ -769,6 +769,26 @@ export interface DataTableColumn<Row> {
   sort?: (a: Row, b: Row) => number;
 }
 
+/**
+ * A `sort` comparator from the value a column shows: numbers by size, text by name (digits in it
+ * by size too), and a row with no value after the rest. For a date, give its time in milliseconds.
+ */
+export function sortBy<Row>(value: (row: Row) => string | number | null | undefined): (a: Row, b: Row) => number {
+  return (a, b) => {
+    const left = value(a);
+    const right = value(b);
+    if (left == null || right == null) return left == null ? (right == null ? 0 : 1) : -1;
+    if (typeof left === 'number' && typeof right === 'number') return left - right;
+    return String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: 'base' });
+  };
+}
+
+/** The time of an ISO date for `sortBy`, or nothing when there is no date. */
+export const sortTime = (value: string | null | undefined): number | null => {
+  const time = value ? Date.parse(value) : Number.NaN;
+  return Number.isNaN(time) ? null : time;
+};
+
 const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [role="menuitem"]';
 
 /**
@@ -789,6 +809,7 @@ export function DataTable<Row>({
   empty,
   onRowClick,
   rowLabel,
+  rowFocus = true,
   rowClassName,
   className,
 }: {
@@ -807,6 +828,8 @@ export function DataTable<Row>({
   onRowClick?: (row: Row) => void;
   /** The accessible name of a clickable row. */
   rowLabel?: (row: Row) => string;
+  /** Set false when a cell already holds a button that opens the row, so the row is not a second tab stop. */
+  rowFocus?: boolean;
   rowClassName?: (row: Row) => string | undefined;
   className?: string;
 }) {
@@ -829,14 +852,14 @@ export function DataTable<Row>({
         <tr
           key={rowKey(row, index)}
           className={cn(activate && 'row-clickable', rowClassName?.(row))}
-          tabIndex={activate ? 0 : undefined}
-          aria-label={activate ? rowLabel?.(row) : undefined}
+          tabIndex={activate && rowFocus ? 0 : undefined}
+          aria-label={activate && rowFocus ? rowLabel?.(row) : undefined}
           onClick={activate ? (event: ReactMouseEvent<HTMLTableRowElement>) => {
             const target = event.target instanceof Element ? event.target.closest(INTERACTIVE) : null;
             if (target && target !== event.currentTarget && event.currentTarget.contains(target)) return;
             activate();
           } : undefined}
-          onKeyDown={activate ? (event: ReactKeyboardEvent<HTMLTableRowElement>) => {
+          onKeyDown={activate && rowFocus ? (event: ReactKeyboardEvent<HTMLTableRowElement>) => {
             if (event.target !== event.currentTarget) return;
             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
           } : undefined}

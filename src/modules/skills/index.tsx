@@ -16,7 +16,8 @@ import {
   PageHeader,
   EmptyState,
   LoadingRows,
-  TableFrame,
+  DataTable,
+  sortBy,
 } from '../../components/ui';
 import { archiveQuery, isGzip, MAX_ARCHIVE_BYTES, MAX_ARCHIVE_QUERY, skillsApi as api, type UpdateStatus } from './api';
 import { exportAuditRecords } from '../../lib/audit-export';
@@ -473,26 +474,16 @@ function Registry({ currentUser }: { currentUser: AdminUser | null }) {
           )}
           <Panel title="Channel assignments">
             {channels.length ? (
-              <TableFrame label="Channel assignments">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Channel</th>
-                      <th>Skill</th>
-                      <th>Version</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {channels.map((entry) => (
-                      <tr key={entry.channel + entry.skill_slug}>
-                        <td>{entry.channel}</td>
-                        <td>{entry.skill_slug}</td>
-                        <td>{entry.version}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableFrame>
+              <DataTable<Channel>
+                label="Channel assignments"
+                rows={channels}
+                rowKey={(entry) => entry.channel + entry.skill_slug}
+                columns={[
+                  { key: 'channel', header: 'Channel', cell: (entry) => entry.channel, sort: sortBy((entry) => entry.channel) },
+                  { key: 'skill', header: 'Skill', cell: (entry) => entry.skill_slug, sort: sortBy((entry) => entry.skill_slug) },
+                  { key: 'version', header: 'Version', cell: (entry) => entry.version, sort: sortBy((entry) => entry.version) },
+                ]}
+              />
             ) : (
               <EmptyState compact title="No channel assignments" message="No releases have been assigned to a channel." />
             )}
@@ -600,50 +591,41 @@ function Registry({ currentUser }: { currentUser: AdminUser | null }) {
           </Panel>
           <Panel title="Distribution receipts">
             {receipts.length ? (
-              <TableFrame label="Distribution receipts">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Target</th>
-                      <th>Channel</th>
-                      <th>Latest agent report</th>
-                      <th>Reported skills</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {receipts.map((entry) => {
-                      const receipt = parseDetails(entry.receipt_json),
-                        skills = parseDetails(
-                          JSON.stringify(receipt.skills ?? {}),
-                        );
+              <DataTable<Receipt>
+                label="Distribution receipts"
+                rows={receipts}
+                rowKey={(entry) => entry.target}
+                columns={[
+                  { key: 'target', header: 'Target', cell: (entry) => entry.target, sort: sortBy((entry) => entry.target) },
+                  { key: 'channel', header: 'Channel', cell: (entry) => entry.channel, sort: sortBy((entry) => entry.channel) },
+                  {
+                    key: 'report',
+                    header: 'Latest agent report',
+                    cell: (entry) => {
+                      const receipt = parseDetails(entry.receipt_json);
                       return (
-                        <tr key={entry.target}>
-                          <td>{entry.target}</td>
-                          <td>{entry.channel}</td>
-                          <td>
-                            {typeof receipt.status === 'string'
-                              ? receipt.status
-                              : 'Awaiting agent report'}
-                            <br />
-                            <small>Agent-reported; {entry.updated_at}</small>
-                          </td>
-                          <td>
-                            {Object.entries(skills).map(([slug, value]) => (
-                              <div key={slug}>
-                                {slug}:{' '}
-                                {String(
-                                  parseDetails(JSON.stringify(value)).version ??
-                                    'Unknown version',
-                                )}
-                              </div>
-                            ))}
-                          </td>
-                        </tr>
+                        <>
+                          {typeof receipt.status === 'string' ? receipt.status : 'Awaiting agent report'}
+                          <br />
+                          <small>Agent-reported; {entry.updated_at}</small>
+                        </>
                       );
-                    })}
-                  </tbody>
-                </table>
-              </TableFrame>
+                    },
+                    sort: sortBy((entry) => entry.updated_at),
+                  },
+                  {
+                    key: 'skills',
+                    header: 'Reported skills',
+                    cell: (entry) =>
+                      Object.entries(parseDetails(JSON.stringify(parseDetails(entry.receipt_json).skills ?? {}))).map(([slug, value]) => (
+                        <div key={slug}>
+                          {slug}:{' '}
+                          {String(parseDetails(JSON.stringify(value)).version ?? 'Unknown version')}
+                        </div>
+                      )),
+                  },
+                ]}
+              />
             ) : (
               <EmptyState compact title="No receipts yet" message="No agent distribution receipts have been received." />
             )}
@@ -664,30 +646,23 @@ function Registry({ currentUser }: { currentUser: AdminUser | null }) {
               <Button onClick={()=>setDeploymentPreview(null)}>Close review</Button>
             </Panel>}
             {jobs.length ? (
-              <TableFrame label="Deployment jobs">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Target</th>
-                      <th>Status</th>
-                      <th>Outcome</th>
-                      <th>Requested by</th>
-                      <th>Updated</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {jobs.map((job) => (
-                      <tr key={job.id}>
-                        <td>{job.target}{['awaiting_approval','unknown','running'].includes(job.status)&&<Button disabled={busy} onClick={()=>void run(async()=>{setDeploymentPreview(await api.deployment(job.id))},false)}>Inspect original job</Button>}</td>
-                        <td>{job.status}</td>
-                        <td>{job.result ?? 'Awaiting outcome'}</td>
-                        <td>{job.actor}</td>
-                        <td>{job.updated_at}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableFrame>
+              <DataTable<DeploymentJob>
+                label="Deployment jobs"
+                rows={jobs}
+                rowKey={(job) => String(job.id)}
+                columns={[
+                  {
+                    key: 'target',
+                    header: 'Target',
+                    cell: (job) => <>{job.target}{['awaiting_approval','unknown','running'].includes(job.status)&&<Button disabled={busy} onClick={()=>void run(async()=>{setDeploymentPreview(await api.deployment(job.id))},false)}>Inspect original job</Button>}</>,
+                    sort: sortBy((job) => job.target),
+                  },
+                  { key: 'status', header: 'Status', cell: (job) => job.status, sort: sortBy((job) => job.status) },
+                  { key: 'outcome', header: 'Outcome', cell: (job) => job.result ?? 'Awaiting outcome', sort: sortBy((job) => job.result) },
+                  { key: 'actor', header: 'Requested by', cell: (job) => job.actor, sort: sortBy((job) => job.actor) },
+                  { key: 'updated', header: 'Updated', cell: (job) => job.updated_at, sort: sortBy((job) => job.updated_at) },
+                ]}
+              />
             ) : (
               <EmptyState compact title="No deployment jobs" message="No deployment jobs have been recorded." />
             )}
@@ -695,35 +670,27 @@ function Registry({ currentUser }: { currentUser: AdminUser | null }) {
           {updates ? <RegistryRelease status={updates} /> : null}
           <Panel title="Registry audit">
             {audit.length ? (
-              <TableFrame label="Registry audit">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>When</th>
-                      <th>Actor</th>
-                      <th>Action</th>
-                      <th>Subject</th>
-                      <th>Details</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {audit.map((event) => (
-                      <tr key={event.id}>
-                        <td>{event.created_at}</td>
-                        <td>{event.actor}</td>
-                        <td>{event.action}</td>
-                        <td>{event.subject}</td>
-                        <td>
-                          <details>
-                            <summary>Event details</summary>
-                            <JsonBlock value={parseDetails(event.details)} />
-                          </details>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableFrame>
+              <DataTable<Audit>
+                label="Registry audit"
+                rows={audit}
+                rowKey={(event) => String(event.id)}
+                columns={[
+                  { key: 'when', header: 'When', cell: (event) => event.created_at, sort: sortBy((event) => event.created_at) },
+                  { key: 'actor', header: 'Actor', cell: (event) => event.actor, sort: sortBy((event) => event.actor) },
+                  { key: 'action', header: 'Action', cell: (event) => event.action, sort: sortBy((event) => event.action) },
+                  { key: 'subject', header: 'Subject', cell: (event) => event.subject, sort: sortBy((event) => event.subject) },
+                  {
+                    key: 'details',
+                    header: 'Details',
+                    cell: (event) => (
+                      <details>
+                        <summary>Event details</summary>
+                        <JsonBlock value={parseDetails(event.details)} />
+                      </details>
+                    ),
+                  },
+                ]}
+              />
             ) : (
               <EmptyState compact title="No audit events" message="No registry audit events have been recorded." />
             )}

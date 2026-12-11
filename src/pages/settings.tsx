@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { adminApi, ApiError } from '../lib/api';
 import { useStore } from '../lib/store';
 import { useToast } from '../components/toast';
-import { Button, EmptyState, Field, JsonBlock, Panel, TextArea, PageHeader, TableFrame } from '../components/ui';
+import { Button, EmptyState, Field, JsonBlock, Panel, TextArea, PageHeader, DataTable, sortBy } from '../components/ui';
 import { can } from '../lib/permissions';
 import type { AdminUser, ConfigImportRequest, RoutingGoal, RoutingObjectiveConfig } from '../lib/types';
 import { Icon } from '../components/icons';
@@ -185,26 +185,15 @@ export function SettingsPage({ currentUser }: { currentUser: AdminUser | null })
         {data.runtimeSettings.length === 0 ? (
           <EmptyState icon={<Icon.Settings width={34} height={34} />} message="No runtime settings configured." />
         ) : (
-          <TableFrame label="Runtime settings">
-            <table>
-              <thead>
-                <tr>
-                  <th>Key</th>
-                  <th>Value</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.runtimeSettings.map((setting) => (
-                  <tr key={setting.key}>
-                    <td className="cell-strong">{setting.key}</td>
-                    <td>
-                      <JsonBlock value={setting.parsed ?? setting.valueJson} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableFrame>
+          <DataTable<(typeof data.runtimeSettings)[number]>
+            label="Runtime settings"
+            rows={data.runtimeSettings}
+            rowKey={(setting) => setting.key}
+            columns={[
+              { key: 'key', header: 'Key', className: 'cell-strong', cell: (setting) => setting.key, sort: sortBy((setting) => setting.key) },
+              { key: 'value', header: 'Value', cell: (setting) => <JsonBlock value={setting.parsed ?? setting.valueJson} /> },
+            ]}
+          />
         )}
       </Panel>
     </>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
 import type { Trace } from '../lib/types';
 import { formatTime, relativeTime } from '../lib/format';
-import { Badge, Button, Drawer, EmptyState, JsonBlock, OutcomeBadge, Panel, PageHeader, TableFrame } from '../components/ui';
+import { Badge, Button, Drawer, EmptyState, JsonBlock, OutcomeBadge, Panel, PageHeader, DataTable, sortBy, sortTime } from '../components/ui';
 import { Icon } from '../components/icons';
 
 export function TracesPage() {
@@ -25,52 +25,45 @@ export function TracesPage() {
         {data.traces.length === 0 ? (
           <EmptyState icon={<Icon.Activity width={34} height={34} />} message="No traces recorded yet." />
         ) : (
-          <TableFrame label="Recent requests">
-            <table>
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th>Route</th>
-                  <th>Provider</th>
-                  <th>Model</th>
-                  <th>Outcome</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.traces.map((trace) => (
-                  <tr key={trace.id} className="row-clickable" onClick={() => selectTrace(trace)}>
-                    <td className="cell-mono" title={formatTime(trace.createdAt)}>
-                      {/* The row is the mouse target. This is the same action for the keyboard. */}
-                      <button
-                        type="button"
-                        className="row-open"
-                        onClick={(click) => {
-                          click.stopPropagation();
-                          selectTrace(trace);
-                        }}
-                      >
-                        {relativeTime(trace.createdAt)}
-                        <span className="sr-only">: open trace {trace.method} {trace.path}</span>
-                      </button>
-                    </td>
-                    <td>
-                      <span className="cell-strong">{trace.routeKey ?? trace.path}</span>
-                      <div className="cell-mono">
-                        {trace.method} {trace.path}
-                      </div>
-                    </td>
-                    <td>{trace.provider?.name ? <Badge tone="info">{trace.provider.name}</Badge> : <Badge tone="neutral">—</Badge>}</td>
-                    <td className="cell-mono">{trace.providerModel ?? '—'}</td>
-                    <td>
-                      <OutcomeBadge outcome={trace.outcome} />
-                    </td>
-                    <td className="cell-mono">{trace.statusCode ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableFrame>
+          <DataTable<Trace>
+            label="Recent requests"
+            rows={data.traces}
+            rowKey={(trace) => trace.id}
+            onRowClick={selectTrace}
+            rowFocus={false}
+            columns={[
+              {
+                key: 'when',
+                header: 'When',
+                className: 'cell-mono',
+                // The row is the mouse target. This is the same action for the keyboard.
+                cell: (trace) => (
+                  <button type="button" className="row-open" title={formatTime(trace.createdAt)} onClick={() => selectTrace(trace)}>
+                    {relativeTime(trace.createdAt)}
+                    <span className="sr-only">: open trace {trace.method} {trace.path}</span>
+                  </button>
+                ),
+                sort: sortBy((trace) => sortTime(trace.createdAt)),
+              },
+              {
+                key: 'route',
+                header: 'Route',
+                cell: (trace) => (
+                  <>
+                    <span className="cell-strong">{trace.routeKey ?? trace.path}</span>
+                    <div className="cell-mono">
+                      {trace.method} {trace.path}
+                    </div>
+                  </>
+                ),
+                sort: sortBy((trace) => trace.routeKey ?? trace.path),
+              },
+              { key: 'provider', header: 'Provider', cell: (trace) => (trace.provider?.name ? <Badge tone="info">{trace.provider.name}</Badge> : <Badge tone="neutral">—</Badge>), sort: sortBy((trace) => trace.provider?.name) },
+              { key: 'model', header: 'Model', className: 'cell-mono', cell: (trace) => trace.providerModel ?? '—', sort: sortBy((trace) => trace.providerModel) },
+              { key: 'outcome', header: 'Outcome', cell: (trace) => <OutcomeBadge outcome={trace.outcome} />, sort: sortBy((trace) => trace.outcome) },
+              { key: 'status', header: 'Status', className: 'cell-mono', cell: (trace) => trace.statusCode ?? '—', sort: sortBy((trace) => trace.statusCode) },
+            ]}
+          />
         )}
       </Panel>
 

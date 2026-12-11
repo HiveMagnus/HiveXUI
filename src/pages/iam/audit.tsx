@@ -1,6 +1,7 @@
-import { Badge, Pagination, Panel, StatCard } from '../../components/ui';
+import { Badge, Pagination, Panel, StatCard, DataTable } from '../../components/ui';
 import { formatTime } from '../../lib/format';
-import { safeDetail, EntityTable, shownRange } from './shared';
+import { safeDetail, shownRange } from './shared';
+import type { IamAuditEvent } from '../../lib/types';
 import { AUDIT_PAGE_SIZE, type IamOps } from './use-iam-operations';
 
 export function AuditSection({ ops }: { ops: IamOps }) {
@@ -41,38 +42,48 @@ export function AuditSection({ ops }: { ops: IamOps }) {
         />
       </div>
       <Panel title="Audit events" eyebrow={shownRange(auditPage, AUDIT_PAGE_SIZE, auditEvents.length, auditTotal, 'events')}>
-        <EntityTable
+        <DataTable<IamAuditEvent>
           label="Identity audit events"
+          rows={auditEvents}
+          rowKey={(event) => event.id}
           empty="No audit events found."
-          headers={['Time', 'Event', 'Actor', 'Outcome', 'Detail']}
-        >
-          {auditEvents.map((event) => (
-            <tr key={event.id}>
-              <td className="cell-mono">{formatTime(event.timestamp)}</td>
-              <td>
-                <strong>{event.eventType}</strong>
-                <span className="row-sub">
-                  {event.category} / {event.action}
-                </span>
-              </td>
-              <td>{event.actorEmail ?? event.actorId ?? event.actorType}</td>
-              <td>
-                <Badge
-                  tone={
-                    event.outcome === 'SUCCESS'
-                      ? 'success'
-                      : event.outcome === 'DENIED'
-                        ? 'warning'
-                        : 'danger'
-                  }
-                >
-                  {event.outcome}
-                </Badge>
-              </td>
-              <td className="cell-mono cell-long">{safeDetail(event.detail)}</td>
-            </tr>
-          ))}
-        </EntityTable>
+          columns={[
+            { key: 'time', header: 'Time', className: 'cell-mono', cell: (event) => formatTime(event.timestamp) },
+            {
+              key: 'event',
+              header: 'Event',
+              cell: (event) => (
+                <>
+                  <strong>{event.eventType}</strong>
+                  <span className="row-sub">
+                    {event.category} / {event.action}
+                  </span>
+                </>
+              ),
+            },
+            { key: 'actor', header: 'Actor', cell: (event) => event.actorEmail ?? event.actorId ?? event.actorType },
+            {
+              key: 'outcome',
+              header: 'Outcome',
+              cell: (event) => (
+                <>
+                  <Badge
+                    tone={
+                      event.outcome === 'SUCCESS'
+                        ? 'success'
+                        : event.outcome === 'DENIED'
+                          ? 'warning'
+                          : 'danger'
+                    }
+                  >
+                    {event.outcome}
+                  </Badge>
+                </>
+              ),
+            },
+            { key: 'detail', header: 'Detail', className: 'cell-mono cell-long', cell: (event) => safeDetail(event.detail) },
+          ]}
+        />
         {auditTotal > AUDIT_PAGE_SIZE || auditPage > 1 ? (
           <Pagination
             label="Audit pages"
