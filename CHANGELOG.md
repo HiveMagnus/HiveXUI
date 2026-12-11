@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.23.0] - 2026-12-11
+
 ### Changed
 
 - Vendor Hive Registry browser contract version 6 and inventory contract version 2. They describe
@@ -20,6 +22,10 @@
   build and are tested.
 - Linked Agent servers redirect sign-in to Ops, verify the callback and rotate one browser token
   family for the configured products. The Ops Registry is not treated as a local Agent service.
+- Ops administrators can approve Agent servers and assign roles scoped to each server. Studio
+  lets a person select the HiveMem server they can use when creating a project.
+- Linked Emberpath and HiveSkills operators can renew their Ops sign-in for actions that require
+  recent authentication.
 - `runtime.json` accepts an optional `edition`. A UI built as another edition refuses to start and
   says which edition it is and which one the installation asked for. Write it only for an `ops` or
   `agents` installation: an earlier HiveXUI image rejects a `runtime.json` that has it, so a suite
