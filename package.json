@@ -12,6 +12,7 @@
     "e2e": "playwright test",
     "e2e:stack": "node e2e/stack/stack.mjs",
     "e2e:a11y": "playwright test --config playwright.a11y.config.ts",
+    "e2e:walkthrough": "playwright test --config playwright.walkthrough.config.ts",
     "scan:secrets": "bash scripts/scan-secrets.sh",
     "check:private": "bash scripts/check-private-data.sh",
     "check:bundle": "node scripts/check-bundle-size.mjs",
