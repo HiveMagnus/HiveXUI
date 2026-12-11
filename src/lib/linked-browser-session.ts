@@ -2,12 +2,14 @@ import { createRemoteJWKSet, customFetch, jwtVerify } from 'jose';
 import { z } from 'zod';
 import { HiveApiError } from './api-error';
 import { sessionEnded } from './session-events';
-import { clearAccess, rememberAccess, type Product } from './transport';
+import { clearAccess, productPrefix, rememberAccess, type Product } from './transport';
 
 const callbackPath = '/auth/callback';
 const pendingKey = 'hive.agent.authorization';
 const maxAgeMs = 10 * 60_000;
 const opaque = z.string().regex(/^[a-zA-Z0-9_~-]{43}$/);
+const stepUpBinding = z.object({ product: z.literal('emberpath'), subject: z.string().min(1),
+  sessionId: z.string().min(1), authenticatedAfter: z.number().int() });
 const pendingAuthorization = z.object({
   state: opaque,
   verifier: opaque,
@@ -16,6 +18,7 @@ const pendingAuthorization = z.object({
   startedAt: z.number().int(),
   issuer: z.string(),
   clientId: z.string(),
+  stepUp: stepUpBinding.optional(),
 });
 const rotatingCredential = z.object({
   access_token: z.string().min(1).max(16_384),
@@ -44,7 +47,8 @@ function localRoute(value: string): string {
   return url.origin === location.origin && url.pathname !== callbackPath ? url.pathname + url.search + url.hash : '/';
 }
 
-export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: string; installationId: string }, request = fetch) {
+export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: string; installationId: string },
+  request = fetch, navigate = (url: string) => location.assign(url)) {
   const clientId = 'hivexui-agents--' + config.installationId;
   const shellAudience = 'hivexui@' + config.installationId;
   const issuer = new URL(config.issuer);
@@ -57,20 +61,23 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
   });
   let generation = 0;
   let subject: string | undefined;
+  let sessionId: string | undefined;
   let refreshToken: string | undefined;
   let idToken: string | undefined;
   let unresolved: { product?: Product; audience: string } | undefined;
   let turn: Promise<void> = Promise.resolve();
   const access = new Map<string, { token: string; expiresAt: number }>();
 
-  async function start(returnPath: string): Promise<string> {
-    const binding = { state: randomBinding(), verifier: randomBinding(), nonce: randomBinding(),
-      returnPath: localRoute(returnPath), startedAt: Date.now(), issuer: config.issuer, clientId };
+  async function start(returnPath: string, verification?: z.infer<typeof stepUpBinding> & { nonce: string }): Promise<string> {
+    const binding = { state: randomBinding(), verifier: randomBinding(), nonce: verification?.nonce ?? randomBinding(),
+      returnPath: localRoute(returnPath), startedAt: Date.now(), issuer: config.issuer, clientId,
+      ...(verification ? { stepUp: stepUpBinding.parse(verification) } : {}) };
     const challenge = encode(await hash(binding.verifier));
     sessionStorage.setItem(pendingKey, JSON.stringify(binding));
     const to = new URL(authorizationUrl);
     to.search = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: redirectUri,
       code_challenge: challenge, code_challenge_method: 'S256', scope: 'openid profile', state: binding.state, nonce: binding.nonce }).toString();
+    if (verification) to.searchParams.set('prompt', 'login');
     return to.href;
   }
 
@@ -87,12 +94,45 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
     body: new URLSearchParams({ client_id: clientId, ...fields }),
   });
 
-  async function verifyAccess(token: string, audience: string, person: string): Promise<void> {
+  async function verifyAccess(token: string, audience: string, person: string) {
     const { payload } = await jwtVerify(token, keys, {
       algorithms: ['RS256'], issuer: config.issuer, audience, subject: person, requiredClaims: ['iat', 'exp'],
     });
     if (payload.aud !== audience || payload.hive_installation !== config.installationId)
       throw new Error('This credential belongs to another installation or product');
+    return payload;
+  }
+
+  async function submitStepUp(path: string, body?: object): Promise<Response> {
+    const product = 'emberpath';
+    await ensureAudience(product + '@' + config.installationId, product);
+    const prefix = productPrefix(product);
+    const token = access.get(product + '@' + config.installationId)?.token;
+    if (!prefix || !token) throw new Error('Emberpath identity verification is unavailable');
+    const response = await request(prefix + path, { method: 'POST', cache: 'no-store',
+      credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(30_000),
+      headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}) });
+    if (!response.ok) throw new HiveApiError(response.status, 'Emberpath refused identity verification');
+    return response;
+  }
+
+  async function stepUp(product: Product): Promise<void> {
+    if (product !== 'emberpath' || !subject || !sessionId) throw new Error('Identity verification is unavailable for this session');
+    const person = subject;
+    const session = sessionId;
+    const started = generation;
+    const challenge = z.object({ nonce: opaque, startedAt: z.iso.datetime({ offset: true }) })
+      .parse(await (await submitStepUp('/auth/step-up/challenge')).json());
+    if (started !== generation) throw new Error('Agent server sign-in ended');
+    const returnTo = await start(location.pathname + location.search + location.hash, {
+      product, subject: person, sessionId: session, nonce: challenge.nonce,
+      authenticatedAfter: Math.floor(Date.parse(challenge.startedAt) / 1000),
+    });
+    if (started !== generation) throw new Error('Agent server sign-in ended');
+    navigate(returnTo);
+    // End the refused request immediately, including if the browser has not navigated yet.
+    throw new Error('Complete verification on the Ops server, then submit the operation again.');
   }
 
   async function finish(url: URL): Promise<string> {
@@ -117,18 +157,33 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
     });
     if (!payload.sub || payload.nonce !== saved.data.nonce || payload.at_hash !== encode((await hash(answer.access_token)).slice(0, 16)))
       throw new Error('The Ops identity token did not bind this sign-in');
-    await verifyAccess(answer.access_token, shellAudience, payload.sub);
+    const shell = await verifyAccess(answer.access_token, shellAudience, payload.sub);
+    const verification = saved.data.stepUp;
+    if (verification && (verification.subject !== payload.sub || payload.sid !== verification.sessionId ||
+        shell.sessionId !== verification.sessionId || typeof payload.auth_time !== 'number' ||
+        payload.auth_time < verification.authenticatedAfter))
+      throw new Error('The verification did not renew the same Agent server session');
     if (started !== generation) throw new Error('Agent server sign-in ended');
     subject = payload.sub;
+    sessionId = typeof shell.sessionId === 'string' && shell.sessionId === payload.sid ? shell.sessionId : undefined;
     idToken = answer.id_token;
     refreshToken = answer.refresh_token;
     access.set(shellAudience, { token: answer.access_token, expiresAt: Date.now() + answer.expires_in * 1000 });
+    if (verification) {
+      try {
+        z.object({ ok: z.literal(true) }).parse(await (await submitStepUp('/auth/step-up', { idToken: answer.id_token })).json());
+      } catch (error) {
+        invalidate();
+        throw error;
+      }
+    }
     return localRoute(saved.data.returnPath);
   }
 
   function invalidate(): void {
     generation++;
     subject = undefined;
+    sessionId = undefined;
     refreshToken = undefined;
     idToken = undefined;
     unresolved = undefined;
@@ -151,7 +206,8 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
       throw error;
     }
     const answer = rotatingCredential.parse(await response.json());
-    await verifyAccess(answer.access_token, target.audience, person);
+    const renewed = await verifyAccess(answer.access_token, target.audience, person);
+    if (sessionId && renewed.sessionId !== sessionId) throw new Error('The Ops session changed');
     if (started !== generation) throw new Error('Agent server sign-in ended');
     refreshToken = answer.refresh_token;
     unresolved = undefined;
@@ -206,7 +262,7 @@ export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: 
   }
 
   return {
-    start, finish, me, logout, invalidate,
+    start, finish, me, logout, invalidate, stepUp,
     ensure: (product: Product) => ensureAudience(product + '@' + config.installationId, product),
   };
 }

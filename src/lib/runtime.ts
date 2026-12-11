@@ -269,7 +269,7 @@ export async function initializeRuntime(): Promise<void> {
         history.replaceState(null, '', '/');
       }
     }
-    setStepUpProvider(identity.linked ? undefined : identity.stepUp);
+    setStepUpProvider(identity.linked?.stepUp ?? identity.stepUp);
     if (identity.linked) {
       requireConfiguredProducts();
       setRegistryRemote();

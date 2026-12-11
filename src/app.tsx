@@ -284,9 +284,23 @@ function AuthorizationPortal() {
     const request: PortalAuthorizationRequest = ticket ? { ...selection.request, loginTicket: ticket } : selection.request;
     void identity.approveAuthorization(request).then(approval => {
       if (active) approval.redirect(url => location.replace(url));
-    }).catch(caught => {
+    }).catch(async caught => {
       if (!active) return;
       if (caught instanceof LoginRequired && !ticket) {
+        if (request.clientId.startsWith('hivexui-agents--') && request.prompt === 'login' && caught.reason !== 'no_session') {
+          try {
+            await identity.verifyCurrentSession();
+            if (active) setTicket(caught.ticket);
+          } catch (error) {
+            if (!active) return;
+            if (error instanceof Error && error.name === 'ReauthenticationCancelled') {
+              const target = await identity.cancelAuthorization(request).catch(() => null);
+              if (active && target) location.replace(target);
+              else if (active) setError('Verification was cancelled. Return to the Agent server to start again.');
+            } else setError(describeApiError(error, 'Verification could not be completed'));
+          }
+          return;
+        }
         setTicket(caught.ticket);
         setPhase('sign-in');
       } else setError(describeApiError(caught, 'Authorization could not be completed'));
