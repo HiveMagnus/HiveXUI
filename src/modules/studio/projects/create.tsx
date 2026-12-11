@@ -3,10 +3,11 @@ import { ArrowLeft, ArrowRight, Check, Copy, LayoutTemplate, Plus, Square, Trash
 import { DELIVERABLE_FORMATS, STAGES } from '@contracts/ardentstudio.generated';
 import { Badge, Button, ConfirmDialog, EmptyState, Field, IconButton, PageHeader, Panel, Select, TextArea, TextInput, Toggle, LoadingRows, ResourceError, buttonClass } from '@ui';
 import { cn } from '@lib/cn';
+import { BRAND } from '@edition/brand';
 import { errorMessage } from '../../magnus/api/errors';
 import { useMagnusResource } from '../../magnus/api/use-resource';
 import { idempotencyKey, StudioApiError } from '../api/client';
-import { applyTemplate, createProject, getProject, getTeam, listAgents, listProjects, listTemplates, putTeamDraft, updateProject, type Project, type TemplateSummary } from '../api/endpoints';
+import { applyTemplate, createProject, getProject, getTeam, listAgents, listProjectHiveMemServers, listProjects, listTemplates, putTeamDraft, updateProject, type Project, type TemplateSummary } from '../api/endpoints';
 import { goStudio } from '../paths';
 import { setStudioQuery, StudioLink, useStudioSearch } from '../link';
 import { projectHref } from '../routes';
@@ -101,6 +102,12 @@ function BriefStep({ project, onSaved }: { project: Project | null; onSaved: (pr
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [agentServer, setAgentServer] = useState('');
+  const placementEnabled = project === null && BRAND.edition === 'ops';
+  const placement = useMagnusResource(listProjectHiveMemServers, [], { enabled: placementEnabled });
+  const linked = placementEnabled && placement.data?.mode === 'linked';
+  const validServer = placement.data?.servers.some(server => server.id === agentServer) ?? false;
+  const placementBlocked = placementEnabled && (!placement.data || Boolean(placement.error) || (linked && !validServer));
   // One key per form: a resubmit after a lost answer cannot create a second project.
   const [key, setKey] = useState(idempotencyKey);
   const errors = briefErrors(draft);
@@ -113,12 +120,12 @@ function BriefStep({ project, onSaved }: { project: Project | null; onSaved: (pr
   async function submit(event: FormEvent) {
     event.preventDefault();
     setTouched(true);
-    if (Object.keys(errors).length || archived) return;
+    if (Object.keys(errors).length || archived || placementBlocked) return;
     setSaving(true);
     setFailure(null);
     try {
       const body = briefRequest(draft);
-      onSaved(project ? await updateProject(project.id, body, key) : await createProject(body, key));
+      onSaved(project ? await updateProject(project.id, body, key) : await createProject({ ...body, ...(linked ? { agent_server_id: agentServer } : {}) }, key));
     } catch (error) {
       setFailure(errorMessage(error, 'The project could not be saved'));
     } finally {
@@ -134,6 +141,18 @@ function BriefStep({ project, onSaved }: { project: Project | null; onSaved: (pr
             <TextInput value={draft.name} onChange={(value) => set('name', value)} maxLength={200} required aria-invalid={touched && Boolean(errors.name)} placeholder="The Sunken Archive" />
           </Field>
           {touched && errors.name ? <p role="alert" className="m-0 text-sm text-danger">{errors.name}</p> : null}
+          {placementEnabled && placement.loading ? <p role="status" className="m-0 text-sm">Loading HiveMem Agent servers…</p> : null}
+          {placementEnabled && placement.error ? (
+            <ResourceError error={placement.error} title="HiveMem Agent servers could not be loaded" onRetry={() => void placement.refresh()} />
+          ) : null}
+          {linked ? (
+            <Field label="HiveMem Agent server" hint={placement.data?.servers.length ? 'The project’s knowledge will stay on this server.' : 'Your Ops account has no active HiveMem server with workspace access.'}>
+              <Select value={agentServer} onChange={(value) => { setAgentServer(value); setKey(idempotencyKey()); }}
+                options={[{ value: '', label: 'Choose an Agent server' }, ...(placement.data?.servers ?? []).map(({ id }) => ({ value: id, label: id }))]}
+                disabled={!placement.data?.servers.length} />
+            </Field>
+          ) : null}
+          {project?.hivemem.agent_server_id ? <p className="m-0 text-sm">HiveMem Agent server · {project.hivemem.agent_server_id}</p> : null}
           <Field label="Brief" hint="Markdown. Goals, tone, what done looks like.">
             <TextArea value={draft.brief} onChange={(value) => set('brief', value)} rows={8} maxLength={100_000} />
           </Field>
@@ -182,7 +201,7 @@ function BriefStep({ project, onSaved }: { project: Project | null; onSaved: (pr
         <StudioLink href={STUDIO_PREFIX} className={buttonClass({ variant: 'ghost', className: 'no-underline' })}>
           Cancel
         </StudioLink>
-        <Button type="submit" variant="primary" loading={saving} disabled={archived} icon={<ArrowRight className="size-4" />}>
+        <Button type="submit" variant="primary" loading={saving} disabled={archived || placementBlocked} icon={<ArrowRight className="size-4" />}>
           {project ? 'Save and continue' : 'Create and continue'}
         </Button>
       </div>

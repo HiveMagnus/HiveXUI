@@ -29,6 +29,7 @@ import {
   listTemplatesResponseSchema,
   teamProposalResponseSchema,
   projectResponseSchema,
+  projectHiveMemServersResponseSchema,
   reindexProjectResponseSchema,
   teamStateSchema,
   templateDetailSchema,
@@ -110,6 +111,7 @@ export const listProjects = (query: { status?: 'active' | 'archived' | 'all'; q?
   studio.get('/projects', listProjectsResponseSchema, { query, signal }).then((result) => result.projects);
 export const getProject = (id: string, signal?: Signal) => studio.get(project(id), projectResponseSchema, { signal });
 export const createProject = (body: CreateProject, idempotencyKey?: Key) => studio.post('/projects', projectResponseSchema, { body, idempotencyKey });
+export const listProjectHiveMemServers = (signal?: Signal) => studio.get('/projects/hivemem-servers', projectHiveMemServersResponseSchema, { signal });
 export const updateProject = (id: string, body: UpdateProject, idempotencyKey?: Key) => studio.patch(project(id), projectResponseSchema, { body, idempotencyKey });
 export const archiveProject = (id: string, idempotencyKey?: Key) => studio.post(project(id, '/archive'), projectResponseSchema, { idempotencyKey });
 // Membership and purge (the ArdentStudio release after 0.6.1).

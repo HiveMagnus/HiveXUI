@@ -49,7 +49,8 @@ export const linkIdSchema = prefixedId('lnk');
 export const teamProposalIdSchema = prefixedId('prp');
 export const workflowRunIdSchema = prefixedId('wfr');
 /** A Magnus-managed Ardent profile: `<nodeId>~<profile>`, the same reference Magnus uses. */
-export const agentRefSchema = z.string().regex(/^[A-Za-z0-9._-]{1,128}~[A-Za-z0-9._-]{1,128}$/);
+/** `<nodeId>~<profile>`. Neither part is only dots: each becomes one path segment of a Magnus URL. */
+export const agentRefSchema = z.string().regex(/^(?!\.+~)[A-Za-z0-9._-]{1,128}~(?!\.+$)[A-Za-z0-9._-]{1,128}$/);
 export const roleKeySchema = z.string().regex(/^[a-z][a-z0-9_-]{0,47}$/);
 export const slugSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const text = (max: number) => z.string().max(max);
@@ -85,6 +86,7 @@ export const requestedDeliverableSchema = z.object({
 });
 
 export const hivememStateSchema = z.enum(['pending', 'ready', 'failed']);
+export const agentServerIdSchema = z.string().regex(/^(?!.*--)[a-z](?:[a-z0-9-]{0,46}[a-z0-9])?$/);
 export const projectSchema = z.object({
   id: projectIdSchema,
   name: z.string(),
@@ -94,7 +96,7 @@ export const projectSchema = z.object({
   tags: z.array(z.string()),
   status: projectStatusSchema,
   created_by: z.string(),
-  hivemem: z.object({ workspace_id: z.string(), state: hivememStateSchema, error: z.string().nullable() }),
+  hivemem: z.object({ workspace_id: z.string(), state: hivememStateSchema, error: z.string().nullable(), agent_server_id: agentServerIdSchema.optional() }),
   chattermost_channel_id: z.string().nullable(),
   last_area: projectAreaSchema.nullable(),
   deliverables: z.array(requestedDeliverableSchema),
@@ -223,6 +225,7 @@ export const createProjectRequestSchema = z.object({
   constraints: projectFields.constraints.default([]),
   tags: projectFields.tags.default([]),
   deliverables: projectFields.deliverables.default([]),
+  agent_server_id: agentServerIdSchema.optional(),
 }).strict();
 export const updateProjectRequestSchema = z.object({
   name: projectFields.name.optional(),
@@ -244,6 +247,9 @@ export const listProjectsQuerySchema = z.object({
   agentRef: agentRefSchema.optional(),
 });
 export const listProjectsResponseSchema = z.object({ projects: z.array(projectSummarySchema) });
+export const projectHiveMemServersResponseSchema = z.object({
+  mode: z.enum(['standalone', 'linked']), servers: z.array(z.object({ id: agentServerIdSchema })),
+});
 export const projectResponseSchema = projectSchema;
 
 /**
@@ -999,11 +1005,17 @@ export const taskSchema = z.object({
   /** The last Ardent recovery Studio observed, or null when the run was never interrupted. A running task with one is recovering. */
   recovery: taskRecoverySchema.nullable(),
 });
+const taskPageCursor = z.string().max(120).refine(value => {
+  const [at, id, extra] = value.split('~');
+  return extra === undefined && isoDate.safeParse(at).success && taskIdSchema.safeParse(id).success;
+}, 'Invalid task page cursor');
 export const listTasksQuerySchema = z.object({
   state: z.enum(['active', 'finished', 'all']).default('all'),
   conversation_id: conversationIdSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  after: taskPageCursor.optional(),
 });
-export const listTasksResponseSchema = z.object({ tasks: z.array(taskSchema) });
+export const listTasksResponseSchema = z.object({ tasks: z.array(taskSchema), nextCursor: taskPageCursor.nullable().optional() });
 export const createTaskRequestSchema = z.object({
   title: z.string().trim().min(1).max(200),
   instructions_md: z.string().max(20_000).default(''),
@@ -1467,13 +1479,25 @@ export const previewTextEventSchema = z.object({ step: z.number().int(), text: z
 export const previewJournalEventSchema = z.object({ sequence: z.number().int(), kind: z.string() });
 export const previewDoneEventSchema = z.object({ task_id: z.string(), state: z.string(), result: z.string().nullable(), error: z.string().nullable() });
 export const previewErrorEventSchema = z.object({ code: z.string(), message: z.string() });
+/**
+ * Why Studio could not act for the signed-in person in Magnus. Studio exchanges the person's own token at Oathweave
+ * for one addressed to Magnus; these are that exchange's failures, answered before Magnus is called, by every route
+ * that changes an agent, runs a preview, records a development note or starts a study for the person.
+ * TOKEN_EXCHANGE_NOT_CONFIGURED (409): Oathweave has no token-exchange policy for Studio's Magnus client (or runs a
+ * release that cannot exchange for it); an administrator must configure it. MAGNUS_ACCESS_REQUIRED (403): the person holds no Magnus permission.
+ * TOKEN_EXCHANGE_REFUSED (409): Oathweave refused the person's sign-in; sign in again. TOKEN_EXCHANGE_UNAVAILABLE
+ * (503): Oathweave could not be reached; retry. The message says what to do and is safe to show.
+ */
+export const DELEGATION_ERROR_CODES = ['TOKEN_EXCHANGE_NOT_CONFIGURED', 'MAGNUS_ACCESS_REQUIRED', 'TOKEN_EXCHANGE_REFUSED', 'TOKEN_EXCHANGE_UNAVAILABLE'] as const;
 export const APPLY_PARTS = ['soul', 'identity', 'skills', 'model'] as const;
 export const applyRequestSchema = z.object({
   parts: z.array(z.enum(APPLY_PARTS)).min(1).max(APPLY_PARTS.length).refine(value => new Set(value).size === value.length, 'Duplicate part'),
 }).strict();
 /**
- * Codes of a failed part besides Magnus's own: ACTING_ADMIN_REQUIRED and ACTING_SUBJECT_UNLINKED (the
- * person is not a linked Magnus ADMIN), CONFIG_PATH_FORBIDDEN, CONFLICT (the agent changed since the
+ * Codes of a failed part besides Magnus's own: ACTING_ADMIN_REQUIRED (the person is not a Magnus ADMIN), FORBIDDEN
+ * (Magnus has no account link or permission for the person; ACTING_SUBJECT_UNLINKED from a Magnus that predates
+ * token exchange), TOKEN_EXCHANGE_NOT_CONFIGURED, MAGNUS_ACCESS_REQUIRED, TOKEN_EXCHANGE_REFUSED and
+ * TOKEN_EXCHANGE_UNAVAILABLE (Studio could not get the person's Magnus token from Oathweave; see DELEGATION_ERROR_CODES), CONFIG_PATH_FORBIDDEN, CONFLICT (the agent changed since the
  * draft's base revision), INVALID_INPUT (Magnus or Ardent rejected the value), BASE_REVISION_MISSING,
  * CONFIG_REVISION_REQUIRED, UNKNOWN_SKILL and CONFIG_UNREADABLE.
  */
@@ -2051,6 +2075,8 @@ export interface ArdentStudioBrowserRoute {
   events?: Readonly<Record<string, z.ZodType>>;
   /** The project role this route needs, when it differs from projectRoleOf's default. */
   projectRole?: ProjectRole;
+  /** The role an /agents/{agentRef}/… route needs in a project where the agent holds a role, when not viewer. See agentRoleOf. */
+  agentRole?: ProjectRole;
   note?: string;
 }
 
@@ -2069,7 +2095,8 @@ export const ardentStudioBrowserRoutes: readonly ArdentStudioBrowserRoute[] = [
 
   // Projects
   { method: 'GET', path: '/projects', query: listProjectsQuerySchema, response: listProjectsResponseSchema, permissions: READ, idempotent: false, note: 'q matches name, brief and tags. needs_review=true keeps projects with review_pending > 0. agentRef keeps projects where that agent is bound to a role in the published or the draft team; an agent with no roles gets an empty list. 400 VALIDATION_ERROR for a malformed agentRef.' },
-  { method: 'POST', path: '/projects', requestBody: 'json', request: createProjectRequestSchema, response: projectResponseSchema, permissions: WRITE, idempotent: true, successStatus: 201, note: 'Creates the project HiveMem workspace; when HiveMem is unavailable hivemem.state stays pending and is retried.' },
+  { method: 'POST', path: '/projects', requestBody: 'json', request: createProjectRequestSchema, response: projectResponseSchema, permissions: WRITE, idempotent: true, successStatus: 201, note: 'Hive 4 Ops requires an Agent server where the person may create a HiveMem workspace. The assignment remains on the project. Studio retries the workspace write when HiveMem is unavailable.' },
+  { method: 'GET', path: '/projects/hivemem-servers', response: projectHiveMemServersResponseSchema, permissions: WRITE, idempotent: false, note: 'Lists active Agent servers on which the person can place a new HiveMem workspace, or reports standalone mode.' },
   { method: 'GET', path: '/projects/{projectId}', response: projectResponseSchema, permissions: READ, idempotent: false },
   { method: 'PATCH', path: '/projects/{projectId}', requestBody: 'json', request: updateProjectRequestSchema, response: projectResponseSchema, permissions: WRITE, idempotent: true, note: 'An archived project is read-only (409) except last_area.' },
   { method: 'POST', path: '/projects/{projectId}/archive', response: projectResponseSchema, permissions: WRITE, idempotent: true, note: '409 with details.tasks while Studio tasks are still active.' },
@@ -2126,15 +2153,15 @@ export const ardentStudioBrowserRoutes: readonly ArdentStudioBrowserRoute[] = [
 
   // Agents
   { method: 'GET', path: '/agents', response: listAgentsResponseSchema, permissions: READ, idempotent: false, note: 'Magnus-managed Ardent profiles. When Magnus is unavailable the list is empty and magnus.state says so.' },
-  { method: 'POST', path: '/agents', requestBody: 'json', request: newAgentRequestSchema, response: agentOperationResponseSchema, permissions: AGENTS_ADMIN, idempotent: true, successStatus: 201, note: 'Magnus New Agent with the acting person: Magnus also requires that person to be a Magnus ADMIN (403 ACTING_ADMIN_REQUIRED). The agent always gets HiveMem. An emberpath_alias model needs the write-only emberpath_client_key: 400 EMBERPATH_KEY_REQUIRED without it, 409 EMBERPATH_NOT_EXPLICIT, 422 EMBERPATH_KEY_INVALID, EMBERPATH_KEY_FORBIDDEN or EMBERPATH_ALIAS_UNAVAILABLE; it is never stored or returned. Progress is relayed as agent.operation.updated on project_id\'s stream.' },
+  { method: 'POST', path: '/agents', requestBody: 'json', request: newAgentRequestSchema, response: agentOperationResponseSchema, permissions: AGENTS_ADMIN, idempotent: true, successStatus: 201, note: 'Magnus New Agent with the acting person, whose own sign-in Studio exchanges at Oathweave for a Magnus token (DELEGATION_ERROR_CODES when it cannot, for example 409 TOKEN_EXCHANGE_NOT_CONFIGURED): Magnus also requires that person to be a Magnus ADMIN (403 ACTING_ADMIN_REQUIRED). The agent always gets HiveMem. An emberpath_alias model needs the write-only emberpath_client_key: 400 EMBERPATH_KEY_REQUIRED without it, 409 EMBERPATH_NOT_EXPLICIT, 422 EMBERPATH_KEY_INVALID, EMBERPATH_KEY_FORBIDDEN or EMBERPATH_ALIAS_UNAVAILABLE; it is never stored or returned. Progress is relayed as agent.operation.updated on project_id\'s stream.' },
   { method: 'GET', path: '/agents/operations/{operationId}', response: agentOperationResponseSchema, permissions: READ, idempotent: false, note: 'Operations started from Studio. Magnus\'s current view, or the last relayed one when Magnus is unreachable.' },
   { method: 'GET', path: '/agents/{agentRef}/presentation', response: presentationSchema, permissions: READ, idempotent: false },
-  { method: 'PUT', path: '/agents/{agentRef}/presentation', requestBody: 'json', request: putPresentationRequestSchema, response: presentationSchema, permissions: WRITE, idempotent: true, note: 'Studio-only display name and portrait; the agent itself is unchanged.' },
+  { method: 'PUT', path: '/agents/{agentRef}/presentation', requestBody: 'json', request: putPresentationRequestSchema, response: presentationSchema, permissions: WRITE, idempotent: true, agentRole: 'editor', note: 'Studio-only display name and portrait; the agent itself is unchanged.' },
   { method: 'GET', path: '/agents/{agentRef}/draft', response: agentDraftResponseSchema, permissions: READ, idempotent: false, note: 'The calling person\'s draft.' },
   { method: 'PUT', path: '/agents/{agentRef}/draft', requestBody: 'json', request: putAgentDraftRequestSchema, response: agentDraftResponseSchema, permissions: WRITE, idempotent: true },
   { method: 'DELETE', path: '/agents/{agentRef}/draft', response: agentDraftResponseSchema, permissions: WRITE, idempotent: true },
   {
-    method: 'POST', path: '/agents/{agentRef}/preview', requestBody: 'json', request: previewRequestSchema, response: null, permissions: WRITE, idempotent: false,
+    method: 'POST', path: '/agents/{agentRef}/preview', requestBody: 'json', request: previewRequestSchema, response: null, permissions: WRITE, idempotent: false, agentRole: 'editor',
     events: { 'preview.accepted': previewAcceptedEventSchema, 'preview.text': previewTextEventSchema, 'preview.delta': previewTextEventSchema, 'preview.event': previewJournalEventSchema, 'preview.done': previewDoneEventSchema, 'preview.error': previewErrorEventSchema },
     note: 'Streams a side-effect-free Ardent preview task (no memory writes, no mission tools, no identity changes, artifacts expire). Needs the agent\'s Magnus node agent at studio level 2: otherwise 409 PREVIEW_UNAVAILABLE. Sending x-idempotency-key again streams the same preview task.',
   },
@@ -2155,7 +2182,7 @@ export const ardentStudioBrowserRoutes: readonly ArdentStudioBrowserRoute[] = [
   { method: 'POST', path: '/agents/{agentRef}/cognition/challenges', requestBody: 'json', request: cognitionChallengeRequestSchema, response: cognitionChallengeResponseSchema, permissions: AGENTS_ADMIN, idempotent: true, successStatus: 201, note: '409 LUCENT_CONFLICT when the revision is not its lineage\'s head; 409 CHALLENGE_PACKET_UNAVAILABLE when Lucent would not score the packet for this belief (write a challenge task instead).' },
   { method: 'POST', path: '/agents/{agentRef}/cognition/challenges/{taskId}/score', requestBody: 'json', request: cognitionChallengeScoreRequestSchema, response: cognitionChallengeScoreSchema, permissions: AGENTS_ADMIN, idempotent: true, note: 'Magnus lucent-challenge: Lucent\'s evidence for a completed packet challenge (it scores on completion; this reads or completes it). 409 CHALLENGE_NOT_SCORED when Lucent has no score.' },
   { method: 'GET', path: '/agents/{agentRef}/development', query: developmentQuerySchema, response: developmentResponseSchema, permissions: READ, idempotent: false },
-  { method: 'POST', path: '/agents/{agentRef}/development/{recordId}/comments', requestBody: 'json', request: createDevelopmentCommentRequestSchema, response: createDevelopmentCommentResponseSchema, permissions: WRITE, idempotent: true, successStatus: 201 },
+  { method: 'POST', path: '/agents/{agentRef}/development/{recordId}/comments', requestBody: 'json', request: createDevelopmentCommentRequestSchema, response: createDevelopmentCommentResponseSchema, permissions: WRITE, idempotent: true, successStatus: 201, agentRole: 'editor' },
 
   // Room
   { method: 'GET', path: '/projects/{projectId}/layout', response: layoutResponseSchema, permissions: READ, idempotent: false },
@@ -2172,7 +2199,8 @@ export const ardentStudioBrowserRoutes: readonly ArdentStudioBrowserRoute[] = [
   { method: 'GET', path: '/projects/{projectId}/decisions', response: listDecisionsResponseSchema, permissions: READ, idempotent: false },
   { method: 'POST', path: '/projects/{projectId}/decisions', requestBody: 'json', request: createDecisionRequestSchema, response: decisionResponseSchema, permissions: WRITE, idempotent: true, successStatus: 201, note: 'Pinning is a person\'s act; an agent can only propose.' },
   { method: 'POST', path: '/decisions/{decisionId}/supersede', requestBody: 'json', request: supersedeDecisionRequestSchema, response: decisionResponseSchema, permissions: WRITE, idempotent: true, successStatus: 201, note: 'Creates the new decision and marks this one superseded by it. 409 when it is already superseded.' },
-  { method: 'GET', path: '/projects/{projectId}/tasks', query: listTasksQuerySchema, response: listTasksResponseSchema, permissions: READ, idempotent: false },
+  { method: 'GET', path: '/projects/{projectId}/tasks', query: listTasksQuerySchema, response: listTasksResponseSchema, permissions: READ, idempotent: false,
+    note: 'Supply limit to page the selected state and conversation in creation order. Pass nextCursor as after for the next page. Without limit or after, returns the complete legacy list.' },
   { method: 'POST', path: '/projects/{projectId}/tasks', requestBody: 'json', request: createTaskRequestSchema, response: taskResponseSchema, permissions: WRITE, idempotent: true, successStatus: 201 },
   { method: 'POST', path: '/tasks/{taskId}/pause', response: taskResponseSchema, permissions: WRITE, idempotent: true, note: 'A started task pauses at its next step boundary (state pausing, then paused); an unstarted one is held. 409 AGENT_UPGRADE_REQUIRED when the agent cannot pause.' },
   { method: 'POST', path: '/tasks/{taskId}/resume', response: taskResponseSchema, permissions: WRITE, idempotent: true },
@@ -2244,4 +2272,14 @@ export function projectRoleOf(route: Pick<ArdentStudioBrowserRoute, 'path' | 'pe
   if (!param) return undefined;
   const role = route.projectRole ?? (route.permissions.some(permission => PROJECT_WRITE_PERMISSIONS.includes(permission)) ? 'editor' : 'viewer');
   return { param, role };
+}
+
+/**
+ * The role an /agents/{agentRef}/… route needs in at least one project where that agent holds a role (in the
+ * published or the draft team), or undefined for other routes. Reads need viewer; a route names editor with
+ * agentRole. An agent that holds no role anywhere is open to the route's permissions alone, and a Studio admin
+ * passes everywhere.
+ */
+export function agentRoleOf(route: Pick<ArdentStudioBrowserRoute, 'path' | 'agentRole'>): { role: ProjectRole } | undefined {
+  return route.path.startsWith('/agents/{agentRef}/') ? { role: route.agentRole ?? 'viewer' } : undefined;
 }
