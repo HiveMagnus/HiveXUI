@@ -43,6 +43,23 @@ const columns: Array<DataTableColumn<Fruit>> = [
 ];
 
 describe('DataTable', () => {
+  it('sorts by a column that can compare rows: ascending, descending, then the order it was given', async () => {
+    const sortable: Array<DataTableColumn<Fruit>> = [{ key: 'name', header: 'Name', cell: (row) => row.name, sort: (a, b) => a.name.localeCompare(b.name) }];
+    view = await mount(<DataTable label="Fruit" columns={sortable} rows={[{ id: 'b', name: 'Pear' }, { id: 'a', name: 'Apple' }, { id: 'c', name: 'Quince' }]} rowKey={(row) => row.id} />);
+    const names = () => [...document.querySelectorAll('tbody td')].map((cell) => cell.textContent);
+    const heading = document.querySelector<HTMLElement>('th')!;
+    const press = async () => { await act(async () => { heading.querySelector('button')!.click(); }); };
+    expect(names()).toEqual(['Pear', 'Apple', 'Quince']);
+    expect(heading.getAttribute('aria-sort')).toBe('none');
+    await press();
+    expect(names()).toEqual(['Apple', 'Pear', 'Quince']);
+    expect(heading.getAttribute('aria-sort')).toBe('ascending');
+    await press();
+    expect(names()).toEqual(['Quince', 'Pear', 'Apple']);
+    expect(heading.getAttribute('aria-sort')).toBe('descending');
+    await press();
+    expect(names()).toEqual(['Pear', 'Apple', 'Quince']);
+  });
   it('renders typed columns in a labelled frame', async () => {
     view = await mount(<DataTable label="Fruit" columns={columns} rows={[{ id: 'a', name: 'Apple' }, { id: 'b', name: 'Pear' }]} rowKey={(row) => row.id} />);
     expect(document.querySelector('[role="region"]')!.getAttribute('aria-label')).toBe('Fruit');

@@ -761,6 +761,12 @@ export interface DataTableColumn<Row> {
   /** Classes for the body cell, such as `cell-mono` or `cell-actions`. */
   className?: string;
   headerClassName?: string;
+  /**
+   * Compares two rows by this column. Given one, the header is a button that sorts the rows it has
+   * (ascending, then descending, then back to the order they came in). For a list read a page at a
+   * time, sort in the request instead.
+   */
+  sort?: (a: Row, b: Row) => number;
 }
 
 const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [role="menuitem"]';
@@ -804,7 +810,10 @@ export function DataTable<Row>({
   rowClassName?: (row: Row) => string | undefined;
   className?: string;
 }) {
-  const list = rows ?? [];
+  const [sorted, setSorted] = useState<{ key: string; descending: boolean } | null>(null);
+  const sortColumn = sorted ? columns.find((column) => column.key === sorted.key && column.sort) : undefined;
+  const list = sortColumn?.sort && rows ? [...rows].sort((a, b) => (sorted!.descending ? -1 : 1) * sortColumn.sort!(a, b)) : rows ?? [];
+  const nextSort = (key: string) => setSorted((current) => (current?.key !== key ? { key, descending: false } : current.descending ? null : { key, descending: true }));
   const span = Math.max(columns.length, 1);
   let body: ReactNode;
   if (error != null && list.length === 0) {
@@ -841,7 +850,21 @@ export function DataTable<Row>({
     <TableFrame label={label} {...(className ? { className } : {})}>
       <table aria-busy={loading || undefined}>
         <thead>
-          <tr>{columns.map((column) => <th key={column.key} scope="col" className={column.headerClassName}>{column.header}</th>)}</tr>
+          <tr>
+            {columns.map((column) => {
+              const direction = sorted?.key === column.key ? (sorted.descending ? 'descending' : 'ascending') : 'none';
+              return (
+                <th key={column.key} scope="col" className={column.headerClassName} aria-sort={column.sort ? direction : undefined}>
+                  {column.sort ? (
+                    <button type="button" className="th-sort" onClick={() => nextSort(column.key)}>
+                      {column.header}
+                      <span className="th-sort__mark" aria-hidden="true">{direction === 'ascending' ? '▲' : direction === 'descending' ? '▼' : '↕'}</span>
+                    </button>
+                  ) : column.header}
+                </th>
+              );
+            })}
+          </tr>
         </thead>
         <tbody>{body}</tbody>
       </table>
