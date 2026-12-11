@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { z } from 'zod';
 import { Activity, Boxes, CheckCircle2, CircleSlash, Cpu, FlaskConical, RefreshCw, Wrench, XCircle } from 'lucide-react';
 import { applicationCanaryResponseSchema, applicationListResponseSchema, capacityAdviceResponseSchema, maintenanceListResponseSchema } from '@contracts/magnus/browser';
-import { Badge, Button, EmptyState, JsonBlock, PageHeader, TableFrame, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, EmptyState, JsonBlock, PageHeader, DataTable, sortBy, sortTime, LoadingRows, ResourceError } from '@ui';
 import { cn } from '@lib/cn';
 import { formatTime, relativeTime } from '@lib/format';
 import { useToast } from '../../../../../components/toast';
@@ -108,21 +108,18 @@ export default function ApplicationOperationsPage() {
           ) : capacity.data.data.nodes.length === 0 ? (
             <EmptyState compact icon={<Cpu className="size-4" />} title="No GPU observations" message="Advice appears once a node reports GPU samples." />
           ) : (
-            <TableFrame label="GPU capacity advice">
-              <table>
-                <thead><tr>{['Node', 'Capacity', 'Observed', 'Recommendation'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
-                <tbody>
-                  {capacity.data.data.nodes.map((node) => (
-                    <tr key={node.nodeId} className="fx-rail">
-                      <td className="font-semibold">{node.hostname}</td>
-                      <td><Badge tone={probeTone(node.capacity)} dot>{node.capacity}</Badge></td>
-                      <td className="text-text-muted" title={formatTime(node.observedAt)}>{node.observedAt ? relativeTime(node.observedAt) : 'Never'}</td>
-                      <td className="text-text-muted">{node.recommendation}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableFrame>
+            <DataTable
+              label="GPU capacity advice"
+              rows={capacity.data.data.nodes}
+              rowKey={(node) => node.nodeId}
+              rowClassName={() => 'fx-rail'}
+              columns={[
+                { key: 'node', header: 'Node', className: 'font-semibold', cell: (node) => node.hostname, sort: sortBy((node) => node.hostname) },
+                { key: 'capacity', header: 'Capacity', cell: (node) => <Badge tone={probeTone(node.capacity)} dot>{node.capacity}</Badge>, sort: sortBy((node) => node.capacity) },
+                { key: 'observed', header: 'Observed', className: 'text-text-muted', cell: (node) => <span title={formatTime(node.observedAt)}>{node.observedAt ? relativeTime(node.observedAt) : 'Never'}</span>, sort: sortBy((node) => sortTime(node.observedAt)) },
+                { key: 'recommendation', header: 'Recommendation', className: 'text-text-muted', cell: (node) => node.recommendation, sort: sortBy((node) => node.recommendation) },
+              ]}
+            />
           )}
         </FxPanel>
       </PageItem>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Network, Radar, X } from 'lucide-react';
 import { commandsListResponseSchema } from '@contracts/magnus/browser';
-import { Badge, Button, EmptyState, IconButton, PageHeader, Skeleton, StatusDot, statusTone, TableFrame, Toggle } from '@ui';
+import { Badge, Button, EmptyState, IconButton, PageHeader, Skeleton, StatusDot, statusTone, DataTable, sortBy, sortTime, Toggle } from '@ui';
 import { cn } from '@lib/cn';
 import { useToast } from '../../../../../components/toast';
 import { magnus, segment } from '../../../api/client';
@@ -143,21 +143,19 @@ function GridView({ map, selectedId, onSelect }: { map: TopologyMap; selectedId:
       {map.edges.length > 0 ? (
         <PageItem>
           <FxPanel title={<span className="flex items-center gap-2"><Network aria-hidden="true" className="size-4" />Network edges</span>} interactive={false}>
-            <TableFrame label="Network edges" className="max-h-[50vh]">
-              <table>
-                <thead><tr><th>From</th><th>To</th><th>Type</th><th className="text-right">Latency</th></tr></thead>
-                <tbody>
-                  {map.edges.map((edge) => (
-                    <tr key={`${edge.from}-${edge.to}`} className="fx-rail">
-                      <td>{names.get(edge.from) ?? edge.from}</td>
-                      <td>{names.get(edge.to) ?? edge.to}</td>
-                      <td><Badge tone={edge.type === 'same-subnet' ? 'accent' : 'info'}>{edge.type}</Badge></td>
-                      <td className={cn('num text-right', edge.latencyMs !== null ? TONE_TEXT[latencyTone(edge.latencyMs)] : 'text-text-muted')}>{edge.latencyMs !== null ? `${edge.latencyMs}ms` : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableFrame>
+            <DataTable
+              label="Network edges"
+              className="max-h-[50vh]"
+              rows={map.edges}
+              rowKey={(edge) => `${edge.from}-${edge.to}`}
+              rowClassName={() => 'fx-rail'}
+              columns={[
+                { key: 'from', header: 'From', cell: (edge) => names.get(edge.from) ?? edge.from, sort: sortBy((edge) => names.get(edge.from) ?? edge.from) },
+                { key: 'to', header: 'To', cell: (edge) => names.get(edge.to) ?? edge.to, sort: sortBy((edge) => names.get(edge.to) ?? edge.to) },
+                { key: 'type', header: 'Type', cell: (edge) => <Badge tone={edge.type === 'same-subnet' ? 'accent' : 'info'}>{edge.type}</Badge>, sort: sortBy((edge) => edge.type) },
+                { key: 'latency', header: 'Latency', headerClassName: 'text-right', className: 'num text-right', cell: (edge) => <span className={edge.latencyMs !== null ? TONE_TEXT[latencyTone(edge.latencyMs)] : 'text-text-muted'}>{edge.latencyMs !== null ? `${edge.latencyMs}ms` : '—'}</span>, sort: sortBy((edge) => edge.latencyMs) },
+              ]}
+            />
           </FxPanel>
         </PageItem>
       ) : null}

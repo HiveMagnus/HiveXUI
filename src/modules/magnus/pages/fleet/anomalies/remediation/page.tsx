@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Pencil, Plus, RefreshCw, Search, Trash2, Zap } from 'lucide-react';
-import { Badge, Button, ConfirmDialog, EmptyState, IconButton, JsonBlock, PageHeader, TableFrame, TextInput, Toggle, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, ConfirmDialog, EmptyState, IconButton, JsonBlock, PageHeader, DataTable, sortBy, sortTime, TextInput, Toggle, LoadingRows, ResourceError } from '@ui';
 import { cn } from '@lib/cn';
 import { formatTime } from '@lib/format';
 import { useToast } from '../../../../../../components/toast';
@@ -100,32 +100,36 @@ export default function RemediationPage() {
             ) : executionList.length === 0 ? (
               <EmptyState icon={<Zap className="size-5" />} title="No remediation executions yet" message="A plan appears here when a rule matches an anomaly or is triggered from one." />
             ) : (
-              <TableFrame label="Remediation executions">
-                <table>
-                  <thead><tr>{['Rule', 'Node', 'Status', 'Legacy run', 'Triggered', 'Plan and outcome'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
-                  <tbody>
-                    {executionList.map((execution) => (
-                      <tr key={`${execution.id}:${execution.status}`} className={cn(sweep, 'fx-rail align-top')}>
-                        <td>{execution.rule?.name ?? execution.ruleId}<div><Link href={`/anomalies/${encodeURIComponent(execution.anomalyEventId)}`} className="text-xs">Anomaly</Link></div></td>
-                        <td className="font-mono text-sm text-text-muted">{execution.nodeId}</td>
-                        <td><Badge tone={executionTone(execution.status)} dot={executionIsLive(execution.status)} className={executionIsLive(execution.status) ? 'fx-badge-pulse' : ''}>{execution.status.replace('_', ' ')}</Badge></td>
-                        <td className="font-mono text-sm text-text-muted">{execution.orchestraRunId ? `${execution.orchestraRunId.slice(0, 12)}…` : '—'}</td>
-                        <td className="num text-sm text-text-muted">{formatTime(execution.triggeredAt)}</td>
-                        <td className="min-w-64 text-sm">
-                          <details>
-                            <summary className="cursor-pointer text-text-muted">Review plan and outcome</summary>
-                            <div className="mt-2 grid gap-2">
-                              {execution.input ? <JsonBlock value={execution.input} /> : <p className="m-0 text-text-muted">No plan was made.</p>}
-                              {execution.output ? <JsonBlock value={execution.output} /> : null}
-                            </div>
-                          </details>
-                          {execution.status === 'pending_approval' && canWrite ? <Button size="sm" className="mt-2" icon={<Check className="size-4" />} onClick={() => setApproving(execution)}>Approve displayed plan</Button> : null}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableFrame>
+              <DataTable
+                label="Remediation executions"
+                rows={executionList}
+                rowKey={(execution) => `${execution.id}:${execution.status}`}
+                rowClassName={() => cn(sweep, 'fx-rail align-top')}
+                columns={[
+                  { key: 'rule', header: 'Rule', cell: (execution) => <>{execution.rule?.name ?? execution.ruleId}<div><Link href={`/anomalies/${encodeURIComponent(execution.anomalyEventId)}`} className="text-xs">Anomaly</Link></div></>, sort: sortBy((execution) => execution.rule?.name ?? execution.ruleId) },
+                  { key: 'node', header: 'Node', className: 'font-mono text-sm text-text-muted', cell: (execution) => execution.nodeId, sort: sortBy((execution) => execution.nodeId) },
+                  { key: 'status', header: 'Status', cell: (execution) => <Badge tone={executionTone(execution.status)} dot={executionIsLive(execution.status)} className={executionIsLive(execution.status) ? 'fx-badge-pulse' : ''}>{execution.status.replace('_', ' ')}</Badge>, sort: sortBy((execution) => execution.status) },
+                  { key: 'run', header: 'Legacy run', className: 'font-mono text-sm text-text-muted', cell: (execution) => (execution.orchestraRunId ? `${execution.orchestraRunId.slice(0, 12)}…` : '—') },
+                  { key: 'triggered', header: 'Triggered', className: 'num text-sm text-text-muted', cell: (execution) => formatTime(execution.triggeredAt), sort: sortBy((execution) => sortTime(execution.triggeredAt)) },
+                  {
+                    key: 'plan',
+                    header: 'Plan and outcome',
+                    className: 'min-w-64 text-sm',
+                    cell: (execution) => (
+                      <>
+                        <details>
+                          <summary className="cursor-pointer text-text-muted">Review plan and outcome</summary>
+                          <div className="mt-2 grid gap-2">
+                            {execution.input ? <JsonBlock value={execution.input} /> : <p className="m-0 text-text-muted">No plan was made.</p>}
+                            {execution.output ? <JsonBlock value={execution.output} /> : null}
+                          </div>
+                        </details>
+                        {execution.status === 'pending_approval' && canWrite ? <Button size="sm" className="mt-2" icon={<Check className="size-4" />} onClick={() => setApproving(execution)}>Approve displayed plan</Button> : null}
+                      </>
+                    ),
+                  },
+                ]}
+              />
             )}
           </FxPanel>
         </PageItem>
@@ -177,67 +181,61 @@ function RulesTab({ resource, canWrite, canDelete, onEdit, onDelete, onCreate }:
         {filtered.length === 0 ? (
           <EmptyState compact icon={<Zap className="size-4" />} title={rules.length === 0 ? 'No remediation rules defined' : 'No rules match your search'} {...(rules.length === 0 ? { message: canWrite ? 'Create one to get started.' : 'An operator can create one.' } : {})} {...(rules.length === 0 && canWrite ? { action: <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={onCreate}>New rule</Button> } : {})} />
         ) : (
-          <TableFrame label="Remediation rules">
-            <table>
-              <thead>
-                <tr>
-                  {['Rule', 'Metric', 'Threshold', 'Cooldown', 'Runs', 'Status'].map((heading) => <th key={heading}>{heading}</th>)}
-                  {canWrite || canDelete ? <th><span className="sr-only">Actions</span></th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((rule) => {
-                  const open = expanded === rule.id;
-                  return (
-                    <Fragment key={rule.id}>
-                      <tr className="fx-rail">
-                        <td>
-                          <button type="button" className="flex items-start gap-2 text-left" aria-expanded={open} onClick={() => setExpanded(open ? null : rule.id)}>
-                            <ChevronDown className={cn('mt-0.5 size-4 shrink-0 text-text-muted transition-transform duration-[var(--duration-base)]', open && 'rotate-180')} aria-hidden="true" />
-                            <span className="min-w-0">
-                              <span className="block font-semibold">{rule.name}</span>
-                              {rule.description ? <span className="block text-sm text-text-muted">{rule.description}</span> : null}
-                            </span>
-                          </button>
-                        </td>
-                        <td><Badge>{rule.metric === '*' ? 'all' : rule.metric}</Badge></td>
-                        <td><Badge tone={severityTone(rule.severityThreshold)}>{rule.severityThreshold}</Badge></td>
-                        <td className="num text-sm text-text-muted">{rule.cooldownMinutes}m</td>
-                        <td className="num text-sm text-text-muted">{rule._count?.executions ?? 0}</td>
-                        <td>
-                          <span className="flex flex-wrap items-center gap-2">
-                            {canWrite ? <Toggle checked={rule.enabled} disabled={switching === rule.id} label={rule.enabled ? 'Active' : 'Disabled'} onChange={() => void toggle(rule)} /> : <Badge tone={rule.enabled ? 'success' : 'neutral'} dot>{rule.enabled ? 'Active' : 'Disabled'}</Badge>}
-                            {rule.disposition === 'legacy_record_only' ? <Badge tone="warning">Record only</Badge> : null}
-                          </span>
-                        </td>
-                        {canWrite || canDelete ? (
-                          <td>
-                            <span className="flex items-center gap-1">
-                              {canWrite ? <IconButton label={`Edit ${rule.name}`} icon={<Pencil className="size-4" />} onClick={() => onEdit(rule)} /> : null}
-                              {canDelete ? <IconButton label={`Delete ${rule.name}`} variant="danger" icon={<Trash2 className="size-4" />} onClick={() => onDelete(rule)} /> : null}
-                            </span>
-                          </td>
-                        ) : null}
-                      </tr>
-                      {open ? (
-                        <tr>
-                          <td colSpan={canWrite || canDelete ? 7 : 6} className="bg-surface-sunken">
-                            <div className="animate-page-in grid grid-cols-2 gap-4 text-sm lg:grid-cols-4">
-                              <Detail label="Versioned runbook"><span className="font-mono">{rule.agentDefinitionId}</span></Detail>
-                              <Detail label="Max concurrent"><span className="num">{rule.maxConcurrentRuns}</span></Detail>
-                              <Detail label="Node filter"><span className="font-mono">{rule.nodeFilter ?? 'None'}</span></Detail>
-                              <Detail label="Created"><span className="num">{formatTime(rule.createdAt)}</span></Detail>
-                              {rule.input ? <div className="col-span-2 lg:col-span-4"><Detail label="Runbook configuration (JSON)"><JsonBlock value={rule.input} /></Detail></div> : null}
-                            </div>
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </TableFrame>
+          <DataTable
+            label="Remediation rules"
+            rows={filtered}
+            rowKey={(rule) => rule.id}
+            rowClassName={() => 'fx-rail'}
+            rowDetail={(rule) => expanded === rule.id ? (
+              <div className="animate-page-in grid grid-cols-2 gap-4 text-sm lg:grid-cols-4">
+                <Detail label="Versioned runbook"><span className="font-mono">{rule.agentDefinitionId}</span></Detail>
+                <Detail label="Max concurrent"><span className="num">{rule.maxConcurrentRuns}</span></Detail>
+                <Detail label="Node filter"><span className="font-mono">{rule.nodeFilter ?? 'None'}</span></Detail>
+                <Detail label="Created"><span className="num">{formatTime(rule.createdAt)}</span></Detail>
+                {rule.input ? <div className="col-span-2 lg:col-span-4"><Detail label="Runbook configuration (JSON)"><JsonBlock value={rule.input} /></Detail></div> : null}
+              </div>
+            ) : null}
+            columns={[
+              {
+                key: 'rule',
+                header: 'Rule',
+                cell: (rule) => (
+                  <button type="button" className="flex items-start gap-2 text-left" aria-expanded={expanded === rule.id} onClick={() => setExpanded(expanded === rule.id ? null : rule.id)}>
+                    <ChevronDown className={cn('mt-0.5 size-4 shrink-0 text-text-muted transition-transform duration-[var(--duration-base)]', expanded === rule.id && 'rotate-180')} aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{rule.name}</span>
+                      {rule.description ? <span className="block text-sm text-text-muted">{rule.description}</span> : null}
+                    </span>
+                  </button>
+                ),
+                sort: sortBy((rule) => rule.name),
+              },
+              { key: 'metric', header: 'Metric', cell: (rule) => <Badge>{rule.metric === '*' ? 'all' : rule.metric}</Badge>, sort: sortBy((rule) => (rule.metric === '*' ? 'all' : rule.metric)) },
+              { key: 'threshold', header: 'Threshold', cell: (rule) => <Badge tone={severityTone(rule.severityThreshold)}>{rule.severityThreshold}</Badge> },
+              { key: 'cooldown', header: 'Cooldown', className: 'num text-sm text-text-muted', cell: (rule) => `${rule.cooldownMinutes}m`, sort: sortBy((rule) => rule.cooldownMinutes) },
+              { key: 'runs', header: 'Runs', className: 'num text-sm text-text-muted', cell: (rule) => rule._count?.executions ?? 0, sort: sortBy((rule) => rule._count?.executions ?? 0) },
+              {
+                key: 'status',
+                header: 'Status',
+                cell: (rule) => (
+                  <span className="flex flex-wrap items-center gap-2">
+                    {canWrite ? <Toggle checked={rule.enabled} disabled={switching === rule.id} label={rule.enabled ? 'Active' : 'Disabled'} onChange={() => void toggle(rule)} /> : <Badge tone={rule.enabled ? 'success' : 'neutral'} dot>{rule.enabled ? 'Active' : 'Disabled'}</Badge>}
+                    {rule.disposition === 'legacy_record_only' ? <Badge tone="warning">Record only</Badge> : null}
+                  </span>
+                ),
+              },
+              ...(canWrite || canDelete ? [{
+                key: 'actions',
+                header: <span className="sr-only">Actions</span>,
+                cell: (rule: (typeof filtered)[number]) => (
+                  <span className="flex items-center gap-1">
+                    {canWrite ? <IconButton label={`Edit ${rule.name}`} icon={<Pencil className="size-4" />} onClick={() => onEdit(rule)} /> : null}
+                    {canDelete ? <IconButton label={`Delete ${rule.name}`} variant="danger" icon={<Trash2 className="size-4" />} onClick={() => onDelete(rule)} /> : null}
+                  </span>
+                ),
+              }] : []),
+            ]}
+          />
         )}
       </div>
     </FxPanel>

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUp, File, FileArchive, FileCode, FileImage, FileText, Folder, Home, RefreshCw } from 'lucide-react';
 import { quickCommandResponseSchema } from '@contracts/magnus/browser';
-import { Drawer, IconButton, TableFrame, LoadingRows } from '@ui';
+import { Drawer, IconButton, DataTable, sortBy, sortTime, LoadingRows } from '@ui';
 import { cn } from '@lib/cn';
 import { magnus, segment } from '../../../api/client';
 import { errorMessage } from '../../../api/errors';
@@ -75,27 +75,30 @@ export function FileBrowser({ open, nodeId, onClose, onSelect }: { open: boolean
         ) : entries.length === 0 ? (
           <p className="m-0 py-8 text-center text-sm text-text-muted">{error ? 'Nothing to show' : 'Empty directory'}</p>
         ) : (
-          <TableFrame label="Files" className="max-h-[60vh]">
-            <table>
-              <thead>
-                <tr><th>Name</th><th className="text-right">Size</th><th className="hidden text-right sm:table-cell">Modified</th></tr>
-              </thead>
-              <tbody>
-                {entries.map((entry) => (
-                  <tr key={entry.name} className="fx-rail cursor-pointer" onClick={() => choose(entry)}>
-                    <td>
-                      <button type="button" className={cn('flex cursor-pointer items-center gap-2 text-left', entry.isDirectory && 'font-semibold text-warning')} onClick={(click) => { click.stopPropagation(); choose(entry); }}>
-                        {fileIcon(entry.name, entry.isDirectory)}
-                        <span className="break-all">{entry.name}{entry.isDirectory ? '/' : ''}</span>
-                      </button>
-                    </td>
-                    <td className="num whitespace-nowrap text-right text-text-muted">{entry.isDirectory ? '—' : formatListedSize(entry.size)}</td>
-                    <td className="num hidden whitespace-nowrap text-right text-text-muted sm:table-cell">{entry.modified}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableFrame>
+          <DataTable
+            label="Files"
+            className="max-h-[60vh]"
+            rows={entries}
+            rowKey={(entry) => entry.name}
+            rowClassName={() => 'fx-rail cursor-pointer'}
+            onRowClick={choose}
+            rowFocus={false}
+            columns={[
+              {
+                key: 'name',
+                header: 'Name',
+                cell: (entry) => (
+                  <button type="button" className={cn('flex cursor-pointer items-center gap-2 text-left', entry.isDirectory && 'font-semibold text-warning')} onClick={() => choose(entry)}>
+                    {fileIcon(entry.name, entry.isDirectory)}
+                    <span className="break-all">{entry.name}{entry.isDirectory ? '/' : ''}</span>
+                  </button>
+                ),
+                sort: sortBy((entry) => entry.name),
+              },
+              { key: 'size', header: 'Size', headerClassName: 'text-right', className: 'num whitespace-nowrap text-right text-text-muted', cell: (entry) => (entry.isDirectory ? '—' : formatListedSize(entry.size)), sort: sortBy((entry) => (entry.isDirectory ? null : entry.size)) },
+              { key: 'modified', header: 'Modified', headerClassName: 'hidden text-right sm:table-cell', className: 'num hidden whitespace-nowrap text-right text-text-muted sm:table-cell', cell: (entry) => entry.modified, sort: sortBy((entry) => entry.modified) },
+            ]}
+          />
         )}
         <p className="m-0 text-sm text-text-muted">Click a folder to open it. Click a file to select it.</p>
       </div>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, FileText, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { auditDaysResponseSchema, auditListResponseSchema } from '@contracts/magnus/browser';
 import type { z } from 'zod';
-import { Badge, Button, Drawer, EmptyState, PageHeader, Select, TableFrame, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, Drawer, EmptyState, PageHeader, Select, DataTable, LoadingRows, ResourceError } from '@ui';
 import { formatTime } from '@lib/format';
 import { cn } from '@lib/cn';
 import { magnus } from '../../../api/client';
@@ -76,28 +76,29 @@ export default function AuditPage() {
           ) : rows.length === 0 ? (
             <EmptyState icon={<FileText className="size-5" />} title={`No audit events for ${day}`} />
           ) : (
-            <TableFrame label="Audit events" className="max-h-[70vh]">
-              <table>
-                <thead>
-                  <tr>{['Timestamp', 'Action', 'Actor', 'Target', 'Integrity', 'Details'].map((heading) => <th key={heading}>{heading}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {rows.map((event) => (
-                    <tr key={event.id} className="fx-rail cursor-pointer" onClick={() => setSelected(event)}>
-                      <td className="num whitespace-nowrap text-text-muted">
-                        {/* The row is the mouse target. This is the same action for the keyboard. */}
-                        <button type="button" className="cursor-pointer whitespace-nowrap text-accent underline-offset-2 hover:underline" onClick={(click) => { click.stopPropagation(); setSelected(event); }}>{formatTime(event.timestamp)}</button>
-                      </td>
-                      <td><Badge tone={actionTone(event.action)}>{event.action}</Badge></td>
-                      <td className="whitespace-nowrap text-text-muted" title={event.actorId}><span className="font-mono">{event.actorId.slice(0, 10)}…</span> <span className="text-xs">({event.actorType})</span></td>
-                      <td className="whitespace-nowrap text-text-muted" title={`${event.targetType}:${event.targetId}`}>{event.targetType}:{event.targetId.slice(0, 10)}</td>
-                      <td><Badge tone={integrityTone(event.verificationState)}>{event.verificationState}</Badge></td>
-                      <td className="max-w-[12.5rem] truncate text-text-muted">{JSON.stringify(parseDetails(event.details))}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableFrame>
+            <DataTable
+              label="Audit events"
+              className="max-h-[70vh]"
+              rows={rows}
+              rowKey={(event) => event.id}
+              rowClassName={() => 'fx-rail cursor-pointer'}
+              onRowClick={setSelected}
+              rowFocus={false}
+              columns={[
+                {
+                  key: 'timestamp',
+                  header: 'Timestamp',
+                  className: 'num whitespace-nowrap text-text-muted',
+                  // The row is the mouse target. This is the same action for the keyboard.
+                  cell: (event) => <button type="button" className="cursor-pointer whitespace-nowrap text-accent underline-offset-2 hover:underline" onClick={() => setSelected(event)}>{formatTime(event.timestamp)}</button>,
+                },
+                { key: 'action', header: 'Action', cell: (event) => <Badge tone={actionTone(event.action)}>{event.action}</Badge> },
+                { key: 'actor', header: 'Actor', className: 'whitespace-nowrap text-text-muted', cell: (event) => <span title={event.actorId}><span className="font-mono">{event.actorId.slice(0, 10)}…</span> <span className="text-xs">({event.actorType})</span></span> },
+                { key: 'target', header: 'Target', className: 'whitespace-nowrap text-text-muted', cell: (event) => <span title={`${event.targetType}:${event.targetId}`}>{event.targetType}:{event.targetId.slice(0, 10)}</span> },
+                { key: 'integrity', header: 'Integrity', cell: (event) => <Badge tone={integrityTone(event.verificationState)}>{event.verificationState}</Badge> },
+                { key: 'details', header: 'Details', className: 'max-w-[12.5rem] truncate text-text-muted', cell: (event) => JSON.stringify(parseDetails(event.details)) },
+              ]}
+            />
           )}
           {meta && (page > 1 || meta.hasMore) ? (
             <div className="flex items-center justify-center gap-2 p-3">

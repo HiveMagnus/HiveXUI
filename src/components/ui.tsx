@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -811,6 +812,7 @@ export function DataTable<Row>({
   rowLabel,
   rowFocus = true,
   rowClassName,
+  rowDetail,
   className,
 }: {
   label: string;
@@ -831,6 +833,8 @@ export function DataTable<Row>({
   /** Set false when a cell already holds a button that opens the row, so the row is not a second tab stop. */
   rowFocus?: boolean;
   rowClassName?: (row: Row) => string | undefined;
+  /** More about a row, in a row of its own beneath it and as wide as the table. Return nothing to show none. */
+  rowDetail?: (row: Row) => ReactNode;
   className?: string;
 }) {
   const [sorted, setSorted] = useState<{ key: string; descending: boolean } | null>(null);
@@ -848,7 +852,8 @@ export function DataTable<Row>({
   } else {
     body = list.map((row, index) => {
       const activate = onRowClick ? () => onRowClick(row) : undefined;
-      return (
+      const detail = rowDetail?.(row);
+      const main = (
         <tr
           key={rowKey(row, index)}
           className={cn(activate && 'row-clickable', rowClassName?.(row))}
@@ -866,6 +871,13 @@ export function DataTable<Row>({
         >
           {columns.map((column) => <td key={column.key} className={column.className}>{column.cell(row, index)}</td>)}
         </tr>
+      );
+      if (detail == null || detail === false) return main;
+      return (
+        <Fragment key={rowKey(row, index)}>
+          {main}
+          <tr><td colSpan={span} className="bg-surface-sunken">{detail}</td></tr>
+        </Fragment>
       );
     });
   }

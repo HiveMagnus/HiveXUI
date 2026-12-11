@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { z } from 'zod';
 import { HardDrive, Network } from 'lucide-react';
 import { dependencyGraphResponseSchema, storageEvidenceResponseSchema } from '@contracts/magnus/browser';
-import { Badge, Button, EmptyState, Field, TableFrame, TextInput, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, EmptyState, Field, DataTable, sortBy, sortTime, TextInput, LoadingRows, ResourceError } from '@ui';
 import { cn } from '@lib/cn';
 import { formatTime, relativeTime } from '@lib/format';
 import { magnus, segment } from '../../../api/client';
@@ -40,40 +40,34 @@ export function DependencyPanel() {
             <span>{data.nodes.length} node{data.nodes.length === 1 ? '' : 's'}, {data.edges.length} connection{data.edges.length === 1 ? '' : 's'}</span>
           </p>
           {data.nodes.length === 0 ? <EmptyState compact icon={<Network className="size-4" />} title="No nodes observed" /> : (
-            <TableFrame label="Collection status by node">
-              <table>
-                <thead><tr>{['Node', 'Address', 'Services', 'Collection', 'Observed'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
-                <tbody>
-                  {data.nodes.map((node) => (
-                    <tr key={node.id} className="fx-rail">
-                      <td className="font-semibold">{node.name}</td>
-                      <td className="num text-text-muted">{'ip' in node ? node.ip : '—'}</td>
-                      <td className="text-text-muted">{'services' in node ? node.services.map((service) => `${service.process}:${service.port}`).join(', ') || 'None' : '—'}</td>
-                      <td><Badge tone={probeTone(node.collection.status)} dot>{node.collection.status}</Badge>{node.collection.reason ? <span className="ml-2 text-xs text-text-muted">{node.collection.reason}</span> : null}</td>
-                      <td className="text-text-muted" title={formatTime(node.collection.observedAt)}>{relativeTime(node.collection.observedAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableFrame>
+            <DataTable<(typeof data.nodes)[number]>
+              label="Collection status by node"
+              rows={data.nodes}
+              rowKey={(node) => node.id}
+              rowClassName={() => 'fx-rail'}
+              columns={[
+                { key: 'node', header: 'Node', className: 'font-semibold', cell: (node) => node.name, sort: sortBy((node) => node.name) },
+                { key: 'address', header: 'Address', className: 'num text-text-muted', cell: (node) => ('ip' in node ? node.ip : '—'), sort: sortBy((node) => ('ip' in node ? node.ip : null)) },
+                { key: 'services', header: 'Services', className: 'text-text-muted', cell: (node) => ('services' in node ? node.services.map((service) => `${service.process}:${service.port}`).join(', ') || 'None' : '—') },
+                { key: 'collection', header: 'Collection', cell: (node) => <><Badge tone={probeTone(node.collection.status)} dot>{node.collection.status}</Badge>{node.collection.reason ? <span className="ml-2 text-xs text-text-muted">{node.collection.reason}</span> : null}</>, sort: sortBy((node) => node.collection.status) },
+                { key: 'observed', header: 'Observed', className: 'text-text-muted', cell: (node) => <span title={formatTime(node.collection.observedAt)}>{relativeTime(node.collection.observedAt)}</span>, sort: sortBy((node) => sortTime(node.collection.observedAt)) },
+              ]}
+            />
           )}
           {data.edges.length > 0 ? (
-            <TableFrame label="Observed connections">
-              <table>
-                <thead><tr>{['From', 'To', 'Service', 'Ports', 'Connections'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
-                <tbody>
-                  {data.edges.map((edge, index) => (
-                    <tr key={index} className="fx-rail">
-                      <td>{edge.from}</td>
-                      <td>{edge.to}</td>
-                      <td>{edge.service}</td>
-                      <td className="num text-text-muted">{'fromPort' in edge ? `${edge.fromPort} → ${edge.toPort}` : '—'}</td>
-                      <td className="num">{edge.connectionCount}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableFrame>
+            <DataTable<(typeof data.edges)[number]>
+              label="Observed connections"
+              rows={data.edges}
+              rowKey={(_edge, index) => String(index)}
+              rowClassName={() => 'fx-rail'}
+              columns={[
+                { key: 'from', header: 'From', cell: (edge) => edge.from, sort: sortBy((edge) => edge.from) },
+                { key: 'to', header: 'To', cell: (edge) => edge.to, sort: sortBy((edge) => edge.to) },
+                { key: 'service', header: 'Service', cell: (edge) => edge.service, sort: sortBy((edge) => edge.service) },
+                { key: 'ports', header: 'Ports', className: 'num text-text-muted', cell: (edge) => ('fromPort' in edge ? `${edge.fromPort} → ${edge.toPort}` : '—') },
+                { key: 'connections', header: 'Connections', className: 'num', cell: (edge) => edge.connectionCount, sort: sortBy((edge) => edge.connectionCount) },
+              ]}
+            />
           ) : null}
         </div>
       )}
