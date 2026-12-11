@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.24.0] - 2026-12-11
+
 ### Changed
 
 - A calmer look. Headings and panel titles are in the display face and the text color, in the case
