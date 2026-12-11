@@ -21,8 +21,11 @@ test('the theme follows the system, and the theme menu keeps a choice across a r
   await expect(page.locator('main h2').first()).toBeVisible();
   expect(await theme(page)).toBe(system);
   expect(await background(page)).toBe(system === 'light' ? 'rgb(243, 245, 249)' : 'rgb(0, 0, 0)');
-  // Scanlines are dark-theme texture only.
+  // Scanlines are part of full effects, and of the dark theme only.
+  await expect(page.locator('.console-scanlines')).toBeHidden();
+  await page.evaluate(() => { document.documentElement.dataset.fx = 'full'; });
   await expect(page.locator('.console-scanlines')).toBeVisible({ visible: system === 'dark' });
+  await page.evaluate(() => { delete document.documentElement.dataset.fx; });
 
   const menu = page.getByRole('button', { name: `Theme: System (${system})` });
   await menu.click();

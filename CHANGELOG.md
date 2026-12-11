@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Changed
+
+- A calmer look. Headings and panel titles are in the display face and the text color, in the case
+  they were written in; navigation and buttons are in the sans. Scanlines, corner brackets on every
+  panel and glowing headings are now part of "full neon effects", off by default and switched on
+  from the command palette.
+- The Agents edition has its own accent, violet, in both themes, so the Agents UI and the Ops UI
+  can be told apart at a glance. The suite and Ops editions keep cyan.
+
+### Added
+
+- `npm run e2e:walkthrough` saves a picture of every sidebar screen of the Ops and Agents editions
+  in both themes, against the mocked runtime, for looking at a change to the look before and after.
+
 ## [0.23.0] - 2026-12-11
 
 ### Changed

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { searchScreens, type PaletteScreen, type ViewKey } from '../lib/navigation';
-import { toggleFxLevel } from '../lib/motion';
+import { fxLevel, setFxLevel, toggleFxLevel } from '../lib/motion';
 import {
   eligibleSources,
   groupRecords,
@@ -121,6 +121,7 @@ export default function CommandPalette({
     const all: Entry[] = [
       ...screens.map((screen): Entry => ({ ...screen, run: () => onNavigate(screen.view, screen.path) })),
       { id: 'action/fx', label: 'Toggle visual effects', where: 'Action', icon: 'Zap', run: () => void toggleFxLevel() },
+      { id: 'action/fx-full', label: 'Toggle full neon effects', where: 'Action', icon: 'Zap', run: () => setFxLevel(fxLevel() === 'full' ? 'normal' : 'full') },
     ];
     return searchScreens(query, all);
   }, [screens, query, onNavigate]);
