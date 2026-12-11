@@ -127,7 +127,7 @@ function SuiteLifecyclePanel() {
       {productEnabled("magnus") && (
         <p>
           <a href="/fleet">Open Magnus</a>{" "}
-          for approved fleet jobs. A suite lifecycle job adapter is not
+          for approved fleet jobs. A lifecycle job adapter is not
           configured; these commands remain the available workflow.
         </p>
       )}

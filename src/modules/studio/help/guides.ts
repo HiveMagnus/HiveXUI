@@ -27,7 +27,7 @@ export interface StudioGuide {
 const CLOSE: GuideSection = {
   heading: 'Leaving Studio',
   points: [
-    'Close Studio (✕) returns to the console page you opened Studio from, or to the suite home.',
+    'Close Studio (✕) returns to the console page you opened Studio from, or to the home page.',
     'Escape never closes Studio. It closes the open drawer, dialog, menu or card, and focus returns to what opened it.',
   ],
 };

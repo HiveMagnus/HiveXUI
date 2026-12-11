@@ -69,7 +69,7 @@ function useIdentity(sources: AgentSources, ref: AgentRef): IdentityState {
 function unlinkedReason(identity: IdentityState): ReactNode {
   switch (identity.state) {
     case 'not-installed':
-      return 'Without Magnus, HiveXUI cannot tell which HiveMem actor this agent is.';
+      return 'Without Magnus, the UI cannot tell which HiveMem actor this agent is.';
     case 'hidden':
       return 'Magnus shows Ardent agent identities to its ADMIN role only, so the HiveMem actor of this agent is not visible to your role.';
     case 'unknown':

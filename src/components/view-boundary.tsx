@@ -43,14 +43,14 @@ export class ViewBoundary extends Component<Props, State> {
     const { error, reloading } = this.state;
     if (error === undefined) return this.props.children;
     if (this.props.quiet) return null;
-    if (reloading || reloadStarted()) return <p role="status">Loading the new HiveXUI version…</p>;
+    if (reloading || reloadStarted()) return <p role="status">Loading the new version of the UI…</p>;
     const reload = <Button variant="primary" onClick={() => reloadConsole()}>Reload console</Button>;
     if (isChunkLoadError(error))
       return (
         <EmptyState
           framed
           tone="warning"
-          title="A new HiveXUI version is available"
+          title="A new version of the UI is available"
           message="This page belongs to a newer version of the console than the one open in this tab. Reload to continue."
           action={reload}
         />

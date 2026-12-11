@@ -54,7 +54,7 @@ describe('magnus.agent', () => {
 describe('oathweave.console-client', () => {
   it('is done when every client HiveXUI signs in with is active in Oathweave', async () => {
     const result = await runProbe('oathweave.console-client', context({ [CLIENTS]: { clients: [client('hivexui-emberpath'), client('hivexui-magnus'), client('other')] } }), signal);
-    expect(result).toEqual({ state: 'done', detail: 'Oathweave has every HiveXUI browser client: hivexui-emberpath, hivexui-magnus.' });
+    expect(result).toEqual({ state: 'done', detail: 'Oathweave has every browser client of this UI: hivexui-emberpath, hivexui-magnus.' });
   });
   it('names the clients that are missing or inactive', async () => {
     const result = await runProbe('oathweave.console-client', context({ [CLIENTS]: { clients: [client('hivexui-emberpath'), client('hivexui-magnus', false)] } }), signal);

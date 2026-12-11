@@ -72,7 +72,7 @@ const RUNBOOKS = [
     title: 'Rollback',
     symptom: 'An upgrade fails health or the UI regresses after a release',
     action:
-      'Return the suite to the release installed before the last upgrade, then confirm with ./hive.sh status and doctor.',
+      'Return the installation to the release installed before the last upgrade, then confirm with ./hive.sh status and doctor.',
     command: './hive.sh rollback --config installation.json',
     target: 'routers',
   },
@@ -81,7 +81,7 @@ const RUNBOOKS = [
     symptom:
       'IAM Redis, Memory Qdrant, provider health, or SQLite checks are degraded',
     action:
-      'Run the suite doctor, inspect the failing checks on the service page, repair the dependency, then restart only the affected service.',
+      'Run ./hive.sh doctor, inspect the failing checks on the service page, repair the dependency, then restart only the affected service.',
     command: './hive.sh doctor --config installation.json',
     target: 'hive',
   },

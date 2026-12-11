@@ -39,3 +39,14 @@ describe('product sections', () => {
     expect(matching(/className=["'`][^"'`]*\btable-wrap\b/g)).toEqual([]);
   });
 });
+
+describe('page text', () => {
+  it('calls this application "the UI", never by its repository name, so every edition reads right', () => {
+    // What a person reads: a string or JSX text. Not an address, an import or a developer's error.
+    const offenders = sources.filter((file) => !file.includes('/editions/') && !file.includes('test-fixtures')).flatMap((file) =>
+      withoutComments(readFileSync(file, 'utf8')).split('\n')
+        .filter((line) => !/github\.com|throw new Error|^\s*import /.test(line) && /['"`>][^'"`<]*HiveXUI/.test(line))
+        .map((line) => `${relative(file)}: ${line.trim().slice(0, 90)}`));
+    expect(offenders).toEqual([]);
+  });
+});

@@ -27,3 +27,16 @@ export type SoftwareMagnus = {
 
 /** The Installation overview's "recent Studio work" panel; null in an edition without Studio. */
 export type RecentWorkPanel = ComponentType | null;
+
+/**
+ * What the Installation overview says and leads with in an edition. `hero` is the radar and gauges
+ * above the figures; `intents` is the "What would you like to do?" panel, which needs Magnus and
+ * Studio close by; `Lead` is the edition's own first panel, or null.
+ */
+export interface EditionOverview {
+  title: string;
+  description: string;
+  hero: boolean;
+  intents: boolean;
+  Lead: ComponentType | null;
+}

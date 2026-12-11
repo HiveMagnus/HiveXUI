@@ -10,6 +10,7 @@ import { refreshRegistry, registryWarning, useRegistry } from '../../lib/registr
 import { readSuiteHealth } from '../../lib/suite-health';
 import { RegistryProducts } from '../../components/registry-products';
 import { UpgradesPanel } from '../../components/upgrades';
+import { OVERVIEW } from '@edition/overview';
 import { StartByIntent } from './start-by-intent';
 import { ProserCard } from './proser-card';
 import { isAdministrator } from '../../lib/permissions';
@@ -81,11 +82,11 @@ function SuiteReadiness({ onSoftware, admin }: { admin: boolean; onSoftware?: ((
       onRefresh={() => void refresh()}
       description={
         <>
-          Independent products connected through your Oathweave identity.
+          {OVERVIEW.description}
           {registry.status === 'ready' ? <> Installation <code className="font-mono text-text-strong">{registry.installationId}</code></> : null}
         </>
       }
-      onboarding={<StartByIntent admin={admin} rows={rows} />}
+      onboarding={<>{OVERVIEW.Lead ? <OVERVIEW.Lead /> : null}{OVERVIEW.intents ? <StartByIntent admin={admin} rows={rows} /> : null}</>}
       notice={registryProblem ? <p role="status" className="warning-banner">{registryProblem}</p> : null}
     >
       {onSoftware ? <SoftwareLink onOpen={onSoftware} /> : null}
@@ -123,7 +124,7 @@ function Overview({ rows, checked, busy, onRefresh, description, notice, onboard
     <>
       <PageHeader
         eyebrow="Hive · installation"
-        title="Installation overview"
+        title={OVERVIEW.title}
         status={<Badge tone={posture.tone} dot>{posture.label}</Badge>}
         description={description}
         actions={
@@ -134,7 +135,7 @@ function Overview({ rows, checked, busy, onRefresh, description, notice, onboard
       />
       {notice}
       {onboarding}
-      <Panel className="grid-bg" aria-label="Installation status">
+      {OVERVIEW.hero ? <Panel className="grid-bg" aria-label="Installation status">
         <div className="hero-row">
           <Radar blips={blips} value={rows.length} unit="products" label={`Product radar: ${ready} ready of ${rows.length}`} />
           <Gauge value={rows.length ? (ready / rows.length) * 100 : null} label="Products ready" display={rows.length ? `${ready}/${rows.length}` : undefined} tone={!rows.length ? 'neutral' : attention ? 'warning' : 'success'} size={150} />
@@ -150,7 +151,7 @@ function Overview({ rows, checked, busy, onRefresh, description, notice, onboard
             <Sparkline values={series(samples, 'average')} tone="accent" width={480} height={96} stretch label="Average product response time this session" emptyLabel="The trend appears after the next check." />
           </div>
         </div>
-      </Panel>
+      </Panel> : null}
       <div className="stats-grid">
         <StatCard label="Products ready" tone={attention ? 'warning' : 'success'} icon={<CheckCircle2 />} value={`${ready}/${rows.length}`} sub="answering their readiness check" footer={<TileTrend values={series(samples, 'ready')} tone={attention ? 'warning' : 'success'} />} />
         <StatCard label="Need attention" tone={attention ? 'danger' : 'neutral'} icon={<TriangleAlert />} value={attention} sub={attention ? 'denied or unavailable' : 'nothing is waiting on you'} footer={<TileTrend values={series(samples, 'attention')} tone={attention ? 'danger' : 'neutral'} />} />

@@ -61,7 +61,7 @@ export default function SoftwareScreen({ currentUser }: Pick<ScreenProps, 'curre
       <>
         {header}
         <Panel title="Installed software is not available here">
-          <p>This installation's Hive Registry does not serve the installed software inventory, or this console has no suite sign-in. Upgrade the installation to a release with Hive Registry 1.4.0 or later, then run <code>./hive.sh console-clients add</code>.</p>
+          <p>This installation's Hive Registry does not serve the installed software inventory, or this console has no Oathweave sign-in. Upgrade the installation to a release with Hive Registry 1.4.0 or later, then run <code>./hive.sh console-clients add</code>.</p>
         </Panel>
       </>
     );

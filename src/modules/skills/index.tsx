@@ -801,7 +801,7 @@ export function RegistryRelease({ status }: { status: UpdateStatus }) {
   return (
     <Panel title="Registry release" eyebrow={`HiveSkills ${status.installed}`}>
       {!status.enabled ? (
-        <p className="m-0 text-text-muted">Update checks are off for this registry (HIVE_UPDATE_CHECK). Upgrades come with the suite release.</p>
+        <p className="m-0 text-text-muted">Update checks are off for this registry (HIVE_UPDATE_CHECK). Upgrades come with the Hive release.</p>
       ) : status.available ? (
         <div className="grid gap-1">
           <p className="m-0">

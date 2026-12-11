@@ -254,7 +254,7 @@ describe('success answers that cannot be read', () => {
     }
     expect(caught).toBeInstanceOf(HiveContractError);
     expect((caught as HiveContractError).applied).toBe(false);
-    expect((caught as Error).message).toBe('Emberpath answered in a format this version of HiveXUI cannot read.');
+    expect((caught as Error).message).toBe('Emberpath answered in a format this version of the UI cannot read.');
     expect((caught as Error).message).not.toContain('invalid_type');
     expect(() => parseAnswer(schema, null, 'Emberpath', true)).toThrow(/change was sent.*Refresh/);
   });
@@ -273,10 +273,10 @@ describe('success answers that cannot be read', () => {
     const { createIamApi } = await import('./iam-api');
     const { createEmberpathApi } = await import('./emberpath-api');
     const iam = createIamApi(vi.fn<typeof fetch>(async () => Response.json({ users: 'nope' })));
-    await expect(iam.iamUsers()).rejects.toThrow('Oathweave answered in a format this version of HiveXUI cannot read.');
+    await expect(iam.iamUsers()).rejects.toThrow('Oathweave answered in a format this version of the UI cannot read.');
     await expect(createIamApi(vi.fn<typeof fetch>(async () => new Response('<html>', { status: 200 }))).iamUsers()).rejects.toBeInstanceOf(HiveContractError);
     const emberpath = createEmberpathApi(vi.fn().mockResolvedValue({ data: 'nope' }));
-    await expect(emberpath.providers()).rejects.toThrow('Emberpath answered in a format this version of HiveXUI cannot read.');
+    await expect(emberpath.providers()).rejects.toThrow('Emberpath answered in a format this version of the UI cannot read.');
     await expect(emberpath.deleteProvider('fixture')).rejects.toMatchObject({ applied: true });
   });
 });

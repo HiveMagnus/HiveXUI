@@ -443,6 +443,11 @@ const EVENTS = {
 };
 
 export const ROUTES: Array<[string, RegExp, Answer]> = [
+  // Agent servers joined to an Ops server (the Ops edition's overview and its Agent servers screen).
+  ['GET', /^\/api\/iam\/installations(\?.*)?$/, { nextCursor: null, data: [
+    { id: 'agents-east', origin: 'https://agents-east.example.com', status: 'active', products: ['emberpath', 'hivemem', 'hiveskills', 'chattermost'], keyFingerprint: 'aaaa:bbbb:cccc:dddd' },
+    { id: 'agents-lab', origin: 'https://agents-lab.example.com', status: 'pending', products: ['emberpath', 'hivemem'], keyFingerprint: '1111:2222:3333:4444' },
+  ] }],
   // Emberpath
   ['GET', /^\/api\/emberpath\/auth\/me$/, { user: ADMIN }],
   ['GET', /^\/api\/emberpath\/providers$/, { data: PROVIDERS }],
