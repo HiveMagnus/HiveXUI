@@ -72,6 +72,13 @@ export function AgentServersPage({ currentUser }: ScreenProps) {
   return (
     <div className="page-stack">
       <PageHeader title="Agent servers" actions={writable ? <Button variant="primary" loading={busy && !selection} onClick={() => void mint()}>Create join token</Button> : undefined} />
+      {readable && links.data?.some(server => server.status === 'active' && health(server.id).missing) ? (
+        <p role="status">
+          An approved Agent server is missing from the Ops Registry. Ask the Ops operator to run{' '}
+          <code>hive.sh agent-servers reconcile</code> with the Ops configuration and a protected operator token.
+          Refresh this page after the next Agent sync.
+        </p>
+      ) : null}
       {!readable ? <p role="status">Your Ops account needs permission to read Agent server links.</p> : (
         <DataTable label="Agent servers" rows={links.data} rowKey={server => server.id} loading={links.loading}
           error={links.error} errorTitle="Could not load Agent servers" onRetry={() => void links.refresh()}

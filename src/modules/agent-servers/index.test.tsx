@@ -115,7 +115,7 @@ it('confirms the fingerprint for an Agent join and links directly to its product
   expect(view.container.querySelector('a[href="https://agents.example.com/?page=skills"]')?.textContent).toBe('HiveSkills');
 });
 
-it.each([true, false])('keeps the Oathweave directory visible with Registry available = %s', async available => {
+it.each(['synced', 'missing', 'offline'])('keeps the Oathweave directory visible with Registry %s', async state => {
   stubBrowser();
   const stamp = new Date().toISOString();
   const site = { id: 'agents-one', status: 'active', keyFingerprint: '0123:4567:89ab:cdef',
@@ -123,7 +123,8 @@ it.each([true, false])('keeps the Oathweave directory visible with Registry avai
   const release = { version: '4.0.9', manifestDigest: 'f'.repeat(64) };
   const api = stubApi(({ path }) => {
     if (path === '/api/iam/installations') return { data: [site], nextCursor: null };
-    if (!available) return new Response(null, { status: 503 });
+    if (state === 'offline') return new Response(null, { status: 503 });
+    if (state === 'missing' && path === '/api/registry/v1/agent-servers') return { schema: 1, agentServers: [] };
     if (path === '/api/registry/v1/agent-servers') return { schema: 1, agentServers: [{
       ...site, release, kind: 'agents', phase: 'complete', revision: 1, linkProtocol: 1,
       lastSeenAt: stamp, joinedAt: stamp, updatedAt: stamp,
@@ -137,6 +138,7 @@ it.each([true, false])('keeps the Oathweave directory visible with Registry avai
     permissions: ['iam:clients:read'] }} onNavigate={() => {}} onAuthExpired={() => {}} />);
   await settle();
   expect(view.container.textContent).toContain(site.id);
-  expect(view.container.textContent).toContain(available ? 'Behind Ops' : 'Unknown');
-  if (available) expect(view.container.textContent).toContain(release.version);
+  expect(view.container.textContent).toContain(state === 'synced' ? 'Behind Ops' : 'Unknown');
+  if (state === 'synced') expect(view.container.textContent).toContain(release.version);
+  expect(view.container.textContent?.includes('hive.sh agent-servers reconcile')).toBe(state === 'missing');
 });
