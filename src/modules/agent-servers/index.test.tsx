@@ -19,13 +19,19 @@ it('assigns and removes a role only on the chosen Agent server', async () => {
   const scoped = '/api/iam/installations/agents-one/roles';
   const assignment = { userId: 'fixture-user', roleId: 'fixture-role' };
   let assigned = false;
+  let accessMode = 'explicit';
+  const modePath = '/api/iam/installations/agents-one/access-mode';
   const api = stubApi(({ method, path }) => {
     if (path === '/api/iam/installations') return { data: [site], nextCursor: null };
     if (path === '/api/iam/roles') return { roles: [{ id: 'fixture-role', name: 'MEMORY_VIEW', label: 'Memory viewer',
       description: null, permissions: ['hivemem:read'], isSystem: false, createdAt: when, updatedAt: when }] };
     if (path.startsWith('/api/iam/users?')) return { users: [{ id: 'fixture-user', email: 'alice@example.com', username: 'alice',
       displayName: 'Alice', active: true, lastLoginAt: null, createdAt: when, roles: [] }], total: 1, page: 1, limit: 30 };
-    if (path === scoped && method === 'GET') return { accessMode: 'explicit', assignments: assigned ? [assignment] : [], nextCursor: null };
+    if (path === modePath && method === 'PUT') {
+      accessMode = accessMode === 'explicit' ? 'tenant-wide' : 'explicit';
+      return new Response(null, { status: 204 });
+    }
+    if (path === scoped && method === 'GET') return { accessMode, assignments: assigned ? [assignment] : [], nextCursor: null };
     if (path === scoped && method === 'PUT') { assigned = true; return new Response(null, { status: 204 }); }
     if (path === scoped + '/fixture-user/fixture-role' && method === 'DELETE') { assigned = false; return new Response(null, { status: 204 }); }
     return undefined;
@@ -56,6 +62,16 @@ it('assigns and removes a role only on the chosen Agent server', async () => {
   expect(api.mutations()).toHaveLength(1);
   await click(button('Remove role', document.querySelector('[role="alertdialog"]')!));
   expect(api.mutations()[1]).toMatchObject({ method: 'DELETE', path: scoped + '/fixture-user/fixture-role' });
+  await settle();
+  await click(button('Allow tenant-wide access', drawer));
+  expect(api.mutations()).toHaveLength(2);
+  await click(button('Change access', document.querySelector('[role="alertdialog"]')!));
+  await settle();
+  expect(api.mutations()[2]).toEqual({ method: 'PUT', path: modePath, body: { accessMode: 'tenant-wide' } });
+  await click(button('Require explicit assignments', drawer));
+  await click(button('Change access', document.querySelector('[role="alertdialog"]')!));
+  await settle();
+  expect(api.mutations()[3]).toEqual({ method: 'PUT', path: modePath, body: { accessMode: 'explicit' } });
 });
 
 it('confirms the fingerprint for an Agent join and links directly to its products after approval', async () => {
