@@ -74,6 +74,10 @@ export const runtimeSchema = z
           );
         }),
         apiPrefix: prefix,
+        authorizationOrigin: z.url().refine(value => {
+          const url = new URL(value);
+          return url.protocol === 'https:' && value === url.origin;
+        }).optional(),
         linkedInstallationId: z.string().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/).max(48).optional(),
         clients: z.partialRecord(
           product,
@@ -256,10 +260,10 @@ export async function initializeRuntime(): Promise<void> {
   if (config.identity) {
     identityConfig = config.identity;
     identityClients = [...new Set(Object.values(config.identity.clients).filter((id): id is string => !!id))].sort();
-    const { issuer, apiPrefix, linkedInstallationId } = config.identity;
-    ops = linkedInstallationId ? new URL(issuer).origin : undefined;
+    const { issuer, apiPrefix, authorizationOrigin, linkedInstallationId } = config.identity;
+    ops = linkedInstallationId ? (authorizationOrigin ?? new URL(issuer).origin) : undefined;
     const linked = linkedInstallationId ? (await import('./linked-browser-session')).createLinkedBrowserSession({
-      issuer, apiPrefix, installationId: linkedInstallationId,
+      issuer, apiPrefix, authorizationOrigin, installationId: linkedInstallationId,
     }) : undefined;
     identity = createBrowserAuth(config.identity, fetch, undefined, linked);
     setAccessProvider(identity.ensure);

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.25.0] - 2026-12-11
+
+- Allow the linked Agent console to use a separate Ops authorization origin while keeping the signed issuer and exact local callback.
+
 ## [0.24.0] - 2026-12-11
 
 ### Changed

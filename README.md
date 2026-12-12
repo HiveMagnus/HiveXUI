@@ -164,6 +164,12 @@ registered `/auth/callback` code, and keeps the rotating refresh token and scope
 credentials in memory. The Agent ingress relays only the OAuth endpoints used by this browser
 flow. Ending the Ops session ends Agent access.
 
+When Ops sign-in lives on a different HTTPS origin from the issuer, set
+`identity.authorizationOrigin` to that portal origin. It must differ from the
+Agent console's own origin. The issuer still controls token verification.
+Register each console's exact callback before serving the Agent UI at an additional
+origin.
+
 Register every selected public client and its exact
 `https://hivexui.example.com/auth/callback` redirect URI in Oathweave. Configure
 resource permission ceilings and reviewed product-account links in each backend.

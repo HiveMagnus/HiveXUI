@@ -22,6 +22,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+it('uses a distinct authorization origin for an Agent console on the issuer origin', async () => {
+  const ownOrigin = new URL(config.issuer).origin;
+  vi.stubGlobal('location', new URL(ownOrigin));
+  expect(() => createLinkedBrowserSession(config)).toThrow(/separate Ops authorization origin/);
+  const authorizationOrigin = 'https://management.example.com';
+  const session = createLinkedBrowserSession({ ...config, authorizationOrigin });
+  const authorization = new URL(await session.start('/memory'));
+  expect(authorization.origin).toBe(authorizationOrigin);
+  expect(authorization.pathname).toBe('/auth/authorize');
+  expect(authorization.searchParams.get('redirect_uri')).toBe(ownOrigin + '/auth/callback');
+  expect(authorization.searchParams.get('client_id')).toBe(client);
+  expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');
+});
+
 it('refuses an ambiguous or foreign callback without sending the authorization code', async () => {
   const request = vi.fn<typeof fetch>();
   const session = createLinkedBrowserSession(config, request);
