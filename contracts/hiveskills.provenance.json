@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "product": "HiveSkills",
-  "version": "1.12.0",
+  "version": "1.15.0",
   "source": "product-owned docs/browser-contracts.ts",
   "license": "Apache-2.0",
-  "sha256": "5da21255b2673ebb4f3fd8b751c8129ee5405024a9324615e597fd1d5136d8b5",
-  "sourceCommit": "9d47073e0016958606902f4b8976b7e547f91119"
+  "sha256": "69aace6135b2acf26f0827c462b8a2c68319afe346253fffacb5a73c6affbe92",
+  "sourceCommit": "31590fecdc806da2db7853885e0dbf9ddfdafe19"
 }
