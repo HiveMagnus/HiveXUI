@@ -85,7 +85,7 @@ same choice as the build argument `EDITION`:
 | Edition | Name shown | Screens | Image |
 | --- | --- | --- | --- |
 | `suite` (default) | HiveXUI | Every product in one UI | `hivexui` |
-| `ops` | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Magnus, Studio, Oathweave, Actors, Embermend, Cindertrace | `hivexui-ops` |
+| `ops` | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Agent servers, Magnus, Studio, Oathweave, Actors, Embermend, Cindertrace | `hivexui-ops` |
 | `agents` | Hive:Magnus Agents | Installation, Setup, Software, Emberpath, HiveMem, HiveSkills, ChatterMost | `hivexui-agents` |
 
 Agent 360, Search, the Inbox, API Docs and Settings are in every edition, each over the products
@@ -103,9 +103,12 @@ the few places where shared code reaches into one product. Shared code imports t
 `@edition/<file>`, so a bundle holds only its own edition's pages. The build fails when a bundle
 holds a page its edition must not have (`src/editions/boundary.ts`).
 
-The Ops and Agents editions are groundwork for Hive 4.0, where a tenant runs one Ops server and
-many Agent servers. They build and are tested, but sign-in on an Agent server and links between
-the two are not there yet, so install the suite edition.
+Hive 4 installs these editions: a tenant runs the Ops edition on its one Ops server and the Agents
+edition on each Agent server (`./hive.sh install --kind ops` or `--kind agents`). On the Ops
+server, **Agent servers** creates join tokens, approves join requests and assigns access. An Agent
+server's UI signs in through the Ops server (see [runtime.json](#runtimejson)). The suite edition
+serves Hive 3 suite installations until they move to Ops and Agent servers with the Hive suite 3
+split migration.
 
 ### runtime.json
 
