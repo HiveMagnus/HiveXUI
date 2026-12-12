@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## [0.25.1] - 2026-12-12
+
+- Install a checksum-verified ripgrep build directly in release CI so package mirror
+  timeouts cannot prevent verification from starting.
+
 ## [0.25.0] - 2026-12-11
 
 - Allow the linked Agent console to use a separate Ops authorization origin while keeping the signed issuer and exact local callback.

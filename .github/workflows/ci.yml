@@ -19,11 +19,21 @@ jobs:
           node-version: 24.22.3
       - name: Configure bounded authenticated package downloads
         run: sudo env GITHUB_ACTIONS=true bash scripts/ci-apt-setup.sh
-      - name: Install ripgrep
-        timeout-minutes: 5
+      - name: Install verified ripgrep
+        timeout-minutes: 3
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ripgrep
+          set -euo pipefail
+          archive=ripgrep-16.0.0-x86_64-unknown-linux-musl
+          directory=$(mktemp -d "$RUNNER_TEMP/ripgrep.XXXXXXXX")
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 2 --connect-timeout 10 --max-time 45 \
+            "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/$archive.tar.gz" \
+            --output "$directory/$archive.tar.gz"
+          printf '%s  %s\n' 54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0 \
+            "$directory/$archive.tar.gz" | sha256sum --check --strict
+          tar -xzf "$directory/$archive.tar.gz" -C "$directory" --strip-components=1 "$archive/rg"
+          "$directory/rg" --version
+          printf '%s\n' "$directory" >> "$GITHUB_PATH"
       - run: npm ci
       - run: npm run build
       - run: npm run check:bundle
