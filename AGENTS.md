@@ -57,6 +57,15 @@ reviewed export with their provenance updated. When refreshing Magnus, copy the 
 `contracts/magnus/provenance.json` into the README and verify it against the reviewed export.
 `@hivemagnus/hive-common` supplies `/errors` and `/contracts` in the browser.
 
+## Stable release policy
+
+- Batch routine fixes into weekly patches and features into monthly minor releases.
+  Skip empty releases. Follow SemVer for breaking changes.
+- Expedite critical security fixes and repairs for broken installation or authentication.
+  Keep all required reviews, tests, signatures and publishing approvals.
+- Merge documentation and housekeeping to `main` without cutting a release.
+- Test exact `main` commits privately without public tags or publication. Never move release tags.
+
 ## Conventions
 
 - Strict TypeScript; validate every API response with the vendored Zod schemas before use.
