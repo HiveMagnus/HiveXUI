@@ -2,8 +2,12 @@
 
 ## Unreleased
 
+## [0.25.1] - 2026-12-12
+
 ### Fixed
 
+- Install a checksum-verified ripgrep build directly in release CI so package mirror
+  timeouts cannot prevent verification from starting.
 - Magnus > Fleet overview > Recent commands: a long command (such as `systemctl status nginx`) is cut
   short with an ellipsis and its full text on hover, instead of running under its status badge. A
   long node name gives way first, and in a narrow panel the status and time move to a second line.
