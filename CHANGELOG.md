@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Review and change the access mode for one Agent server from its Access drawer.
+
 ## [0.25.1] - 2026-12-12
 
 ### Fixed
