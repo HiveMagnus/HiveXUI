@@ -45,7 +45,12 @@ describe('the edition route tables', () => {
   it('keeps shared routes in Suite order and reserves Agent servers for Ops', () => {
     for (const routes of [OPS, AGENTS] as const) {
       const entries: readonly ScreenRoute[] = routes.filter(route => route.id !== 'agent-servers');
-      expect(entries.every((route) => (SUITE as readonly ScreenRoute[]).includes(route))).toBe(true);
+      for (const route of entries) {
+        const shared = SUITE.find(item => item.id === route.id);
+        if (routes === OPS && route.id === 'incidents')
+          expect(route).toEqual({ ...shared, title: 'Oathweave incidents' });
+        else expect(route).toBe(shared);
+      }
       expect(ids(entries)).toEqual(ids(SUITE).filter((id) => ids(entries).includes(id)));
     }
   });
@@ -160,4 +165,11 @@ describe('the bundle boundary', () => {
   it('finds the Agent server products\' pages in an Ops bundle, and allows the one client Magnus uses', () => {
     expect(excludedModules('ops', modules, root)).toEqual(['src/modules/chat/index.tsx', 'src/modules/skills/index.tsx', 'src/pages/audit.tsx', 'src/pages/routers.tsx', 'src/pages/routing.tsx']);
   });
+});
+
+it('labels the Ops incident source and keeps local authentication out of Agents', async () => {
+  const { ROUTES } = await import('./ops/routes');
+  expect(ROUTES.find(route => route.id === 'incidents')?.title).toBe('Oathweave incidents');
+  expect(excludedModules('agents', ['/fixture/src/components/local-shell.tsx'], '/fixture')).toEqual(['src/components/local-shell.tsx']);
+  expect((await import('./agents/local-shell')).LocalShell).toBeNull();
 });

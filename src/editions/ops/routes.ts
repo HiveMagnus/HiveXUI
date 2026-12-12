@@ -14,5 +14,5 @@ import { SYSTEM } from '../sections/system';
 import { AGENT_SERVERS } from './agent-servers';
 
 export const ROUTES = [
-  OVERVIEW, INCIDENTS, ...INSTALLATION_TOOLS, AGENT_SERVERS, MAGNUS, STUDIO, AGENT_360, ...OATHWEAVE, EMBERMEND, CINDERTRACE, ...SYSTEM,
+  OVERVIEW, { ...INCIDENTS, title: 'Oathweave incidents' }, ...INSTALLATION_TOOLS, AGENT_SERVERS, MAGNUS, STUDIO, AGENT_360, ...OATHWEAVE, EMBERMEND, CINDERTRACE, ...SYSTEM,
 ] as const satisfies readonly ScreenRoute[];

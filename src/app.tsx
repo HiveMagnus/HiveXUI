@@ -48,7 +48,7 @@ import {
   productEnabled,
   productInstalled,
 } from './lib/runtime';
-import { LocalShell } from './components/local-shell';
+import { LocalShell } from '@edition/local-shell';
 import { useRegistry } from './lib/registry';
 import type { AdminUser } from './lib/types';
 import { StoreProvider, useStoreDemand, useStoreStatus } from './lib/store';
@@ -104,7 +104,7 @@ function BrowserSignInRequired() {
     <p className="login-sub">This console has no Oathweave browser sign-in, so nobody can sign in to it yet.</p>
     <div className="error-banner" role="alert">
       <Icon.Alert aria-hidden="true" />
-      HiveXUI signs in only through Oathweave. Add the <code>identity</code> block to <code>runtime.json</code> (the
+      {BRAND.name} signs in only through Oathweave. Add the <code>identity</code> block to <code>runtime.json</code> (the
       installation's <code>IAM_BROWSER_ISSUER</code>, the Oathweave API prefix and a public client for each product), then reload.
     </div>
     <p className="muted">
@@ -210,7 +210,7 @@ function ConsoleApp() {
     );
   }
 
-  if (localSignIn())
+  if (LocalShell && localSignIn())
     return (
       <>
         <Background />

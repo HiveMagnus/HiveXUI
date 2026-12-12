@@ -25,7 +25,7 @@ export const EDITION_EXCLUDES: Readonly<Record<Edition, readonly string[]>> = {
     'src/modules/chat/',
   ],
   // Magnus and Ardent Project Studio run on the Ops server.
-  agents: ['src/modules/magnus/', 'src/modules/studio/'],
+  agents: ['src/components/local-shell', 'src/modules/magnus/', 'src/modules/studio/'],
 };
 
 const relative = (id: string, root: string): string | null => {

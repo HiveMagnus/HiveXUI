@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Identify Ops incidents as Oathweave events and keep local sign-in out of the Agents bundle.
+
 ## [0.25.1] - 2026-12-12
 
 ### Fixed

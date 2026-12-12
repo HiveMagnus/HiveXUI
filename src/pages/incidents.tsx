@@ -1,3 +1,4 @@
+import { BRAND } from '@edition/brand';
 import { useState } from 'react';
 import { Badge, Button, Drawer, EmptyState, JsonBlock, Panel, StatCard, PageHeader } from '../components/ui';
 import { Icon } from '../components/icons';
@@ -33,8 +34,8 @@ export function IncidentsPage() {
   return (
     <>
       <PageHeader
-        title="Hive incidents"
-        description={<>Authorized {failureSources()} failures grouped by request ID and time. Review and response stay in the owning product.</>}
+        title={BRAND.edition === 'ops' ? 'Oathweave incidents' : 'Hive incidents'}
+        description={BRAND.edition === 'ops' ? 'Oathweave events only. Review identity failures grouped by request ID and time.' : <>Authorized {failureSources()} failures grouped by request ID and time. Review and response stay in the owning product.</>}
         actions={<Button variant="ghost" icon={<Icon.Refresh className="btn-ico" />} loading={refreshing} onClick={() => void refresh()}>
           Refresh
         </Button>}
@@ -45,7 +46,7 @@ export function IncidentsPage() {
       <div className="page-grid--4">
         <StatCard label="Open" value={open} sub="needs attention" tone={open ? 'danger' : 'success'} />
         <StatCard label="Critical" value={critical} sub="hard failures" tone="danger" />
-        <StatCard label="Cross-Service" value={crossService} sub="shared request IDs" tone="accent" />
+        {BRAND.edition !== 'ops' ? <StatCard label="Cross-Service" value={crossService} sub="shared request IDs" tone="accent" /> : null}
         <StatCard label="Total" value={data.incidents.length} sub="recent groups" tone="accent" />
       </div>
 
