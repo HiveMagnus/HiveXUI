@@ -514,3 +514,8 @@ referrer, so a code in a callback address is not logged.
 uses Oathweave's passwordless sign-in: a discoverable passkey with user verification required, no
 password. It is offered when the browser supports WebAuthn, never on Cindertrace's local sign-in,
 and disappears with a notice when Oathweave answers 404 (passwordless sign-in turned off).
+
+## Community
+
+Ask usage questions and share examples in [Hive Discussions](https://github.com/HiveMagnus/Hive/discussions).
+For a reproducible bug, [open an issue in HiveXUI](https://github.com/HiveMagnus/HiveXUI/issues/new/choose).
