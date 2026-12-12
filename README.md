@@ -85,7 +85,7 @@ same choice as the build argument `EDITION`:
 | Edition | Name shown | Screens | Image |
 | --- | --- | --- | --- |
 | `suite` (default) | HiveXUI | Every product in one UI | `hivexui` |
-| `ops` | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Agent servers, Magnus, Studio, Oathweave, Actors, Embermend, Cindertrace | `hivexui-ops` |
+| `ops` | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Agent servers, Magnus, Studio, Oathweave, Embermend, Cindertrace | `hivexui-ops` |
 | `agents` | Hive:Magnus Agents | Installation, Setup, Software, Emberpath, HiveMem, HiveSkills, ChatterMost | `hivexui-agents` |
 
 Agent 360, Search, the Inbox, API Docs and Settings are in every edition, each over the products
