@@ -3,8 +3,8 @@
 HiveXUI is the UI of the Hive:Magnus suite: a static React (Vite) application with one Oathweave
 sign-in and one navigation across every installed product, including the fullscreen Ardent Project
 Studio at `/studio`. It has no backend: every call goes to the owning product's API with the
-signed-in user's own token, and each product enforces its own authorization. It ships as the
-container image `ghcr.io/cheftaco/hivexui` (nginx serving `dist/`). This public Apache-2.0
+signed-in user's own token, and each product enforces its own authorization. It ships as nginx images under
+`ghcr.io/hivemagnus/` named `hivexui`, `hivexui-ops` and `hivexui-agents`. This public Apache-2.0
 product was extracted from Hive: preserve LICENSE, NOTICE, `notices/` and provenance.json.
 
 ## Privacy
@@ -53,9 +53,8 @@ needed; skipped without it). `npm run e2e:stack -- up|down` manages that stack. 
 Contracts are vendored, never imported from a sibling checkout. Refresh Magnus with
 `npm run contracts:magnus:import` and `npm run magnus:provenance`, ArdentStudio with
 `npm run contracts:ardentstudio:import`; the other contracts are copied from the owning product's
-reviewed export with their provenance updated. When the Magnus contract moves, update the README's
-statement of the vendored Magnus revision (Magnus `main` at `6e4801b`, five commits after the 4.4.1 tag, now;
-`contracts/magnus/provenance.json` holds the full revision).
+reviewed export with their provenance updated. When refreshing Magnus, copy the revision from
+`contracts/magnus/provenance.json` into the README and verify it against the reviewed export.
 `@hivemagnus/hive-common` supplies `/errors` and `/contracts` in the browser.
 
 ## Conventions
