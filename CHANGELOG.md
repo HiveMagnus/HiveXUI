@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.26.0] - 2026-12-12
+
 - Identify Ops incidents as Oathweave events and keep local sign-in out of the Agents bundle.
 - Link to the appropriate Agent console for remote products and explain where Ops manages agent identity.
 - Compare the fingerprint from the Agent terminal without displaying the expected value in Ops.

@@ -404,7 +404,7 @@ With `magnus` in `products`, the fleet pages are the module at `/fleet`, signed 
 like every other product. See `src/modules/magnus/PORTING.md`.
 
 The module reads Magnus per-node credentials from Magnus 3.0.0 through Magnus 4. The vendored browser
-contract comes from the Magnus 4.6.0 candidate at `851841e` and includes reviewed Lucent provisioning,
+contract comes from the Magnus 4.6.1 candidate at `bb122b61b34ddfdb1b7ed42281e31c2df4a5ca56` and includes reviewed Lucent provisioning,
 the Emberpath client key routes and the captured-skill review routes.
 Nodes has a Node key column and, for
 administrators and operators, a Node credentials panel: the `NODE_AUTH_MODE` in force and whether it
