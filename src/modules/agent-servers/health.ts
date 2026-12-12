@@ -54,6 +54,7 @@ export function useServerHealth(enabled: boolean, revision: unknown) {
   return (id: string) => {
     const server = inventory?.servers.get(id);
     return {
+      missing: inventory !== null && !server,
       version: server?.release?.version ?? 'Unknown',
       lastSeen: server?.lastSeenAt ? new Date(server.lastSeenAt).toLocaleString() : server ? 'Never' : 'Unknown',
       state: syncHealth(server, inventory?.ops ?? null),
