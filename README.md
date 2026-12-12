@@ -31,7 +31,8 @@ The sidebar has one section per installed product, plus Hive and System.
 | --- | --- | --- |
 | Hive | | Installation overview; Inbox, the HiveEvent feeds of every installed product (also the header bell); Incidents across Emberpath, Oathweave and HiveMem; the setup checklist for administrators (opened from the header nudge); and Agent 360 at `/agents`, one agent's view across Magnus, HiveMem, Studio, Cindertrace, Emberpath and HiveSkills (opened from agent links) |
 | Oathweave | `oathweave` | Overview, account security (password change, your own sessions, passkeys, MFA, recovery, consent and step-up), users, roles, service accounts, clients, sessions, system users, security and audit |
-| Oathweave: Actors | `oathweave`, `emberpath`, `hivemem` | Agent enrollment. Needs all three products, because each enrollment links all three |
+| Oathweave: Actors (Suite) | `oathweave`, `emberpath`, `hivemem` | Agent enrollment. Needs all three products, because each enrollment links all three |
+| Oathweave: Actors (Ops) | `oathweave` | Select an active Agent server to review explicit subject roles. Links open with your own access on that server. |
 | Emberpath | `emberpath` | Routers, providers, routing, testing, traces, API keys and audit log |
 | HiveMem | `hivemem` | Memories, memory operations and workspaces |
 | HiveSkills | `hiveskills` | Skills catalogue, immutable releases, assignments, agent targets, distribution receipts, deployment jobs and registry audit; Signatures: pinned publisher and revocation keys, each release's signature status, the signed revocation list and the transparency log head (registry administrators) |
@@ -96,7 +97,7 @@ same choice as the build argument `EDITION`:
 | Edition | Name shown | Screens | Image |
 | --- | --- | --- | --- |
 | `suite` (default) | HiveXUI | Every product in one UI | `hivexui` |
-| `ops` | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Agent servers, Magnus, Studio, Oathweave, Embermend, Cindertrace | `hivexui-ops` |
+| `ops` | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Agent servers, Magnus, Studio, Oathweave, Actors, Embermend, Cindertrace | `hivexui-ops` |
 | `agents` | Hive:Magnus Agents | Installation, Setup, Software, Emberpath, HiveMem, HiveSkills, ChatterMost | `hivexui-agents` |
 
 Agent 360, Search, the Inbox, API Docs and Settings are in every edition, each over the products

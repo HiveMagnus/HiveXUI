@@ -49,6 +49,8 @@ describe('the edition route tables', () => {
         const shared = SUITE.find(item => item.id === route.id);
         if (routes === OPS && route.id === 'incidents')
           expect(route).toEqual({ ...shared, title: 'Oathweave incidents' });
+        else if (routes === OPS && route.id === 'actors')
+          expect(route.gate).toEqual({ all: ['oathweave'] });
         else expect(route).toBe(shared);
       }
       expect(ids(entries)).toEqual(ids(SUITE).filter((id) => ids(entries).includes(id)));
@@ -66,13 +68,12 @@ describe('the edition route tables', () => {
       for (const route of routes as readonly ScreenRoute[]) expect(route.product === 'hive' || has(route.product), route.id).toBe(true);
   });
 
-  it('can open every screen with its own products, except Actors on Ops', () => {
+  it('can open every screen with its own products', () => {
     const closed = (routes: readonly ScreenRoute[], has: (product: Product) => boolean) => routes.filter((route) => !gateOpen(route.gate, has)).map((route) => route.id);
     expect(closed(SUITE, suiteProducts.editionHas)).toEqual([]);
     expect(closed(AGENTS, agentsProducts.editionHas)).toEqual([]);
-    // Enrolling an actor links an Emberpath key and a HiveMem agent, and both are on Agent servers.
-    // The entry is in the Ops table and stays closed until enrollment can reach them from Ops.
-    expect(closed(OPS, opsProducts.editionHas)).toEqual(['actors']);
+    expect(closed(OPS, opsProducts.editionHas)).toEqual([]);
+    expect(OPS.find(route => route.id === 'actors')!.component).not.toBe(SUITE.find(route => route.id === 'actors')!.component);
   });
 
   it('opens Agent 360 over each edition\'s own products only', () => {
