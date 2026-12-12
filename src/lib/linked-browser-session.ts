@@ -47,14 +47,16 @@ function localRoute(value: string): string {
   return url.origin === location.origin && url.pathname !== callbackPath ? url.pathname + url.search + url.hash : '/';
 }
 
-export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: string; installationId: string },
+export function createLinkedBrowserSession(config: { issuer: string; apiPrefix: string; authorizationOrigin?: string | undefined; installationId: string },
   request = fetch, navigate = (url: string) => location.assign(url)) {
   const clientId = 'hivexui-agents--' + config.installationId;
   const shellAudience = 'hivexui@' + config.installationId;
   const issuer = new URL(config.issuer);
-  if (issuer.origin === location.origin)
-    throw new Error('The linked Agent server requires a separate Ops issuer');
-  const authorizationUrl = new URL('/auth/authorize', issuer.origin);
+  const origin = config.authorizationOrigin ?? issuer.origin;
+  const authorization = new URL(origin);
+  if (authorization.protocol !== 'https:' || origin !== authorization.origin || origin === location.origin)
+    throw new Error('The linked Agent server requires a separate Ops authorization origin');
+  const authorizationUrl = new URL('/auth/authorize', origin);
   const redirectUri = location.origin + callbackPath;
   const keys = createRemoteJWKSet(new URL(config.apiPrefix + '/oauth/jwks', location.origin), {
     [customFetch]: (url, init) => request(url, { ...init, redirect: 'error', credentials: 'omit' }),
