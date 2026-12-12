@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show release, last seen and inventory sync health in the Ops server list and overview. The directory remains available during Registry outages.
 - Review and change the access mode for one Agent server from its Access drawer.
 
 ## [0.25.1] - 2026-12-12
