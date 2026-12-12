@@ -1,3 +1,4 @@
+import { ProductLocation } from '@lib/product-location';
 // The HiveSkills catalog beside an Ardent agent's skills: search the catalog, pick a skill and install
 // its promoted release onto the agent. Magnus fetches the release from its own registry, checks it
 // against the catalog digest and installs it (skill-install); the console never sends skill bytes.
@@ -49,7 +50,7 @@ export function SkillCatalog({ installed, revision, studioLevel, nodeName, insta
     return () => { live = false; };
   }, [selected]);
 
-  if (!available) return null;
+  if (!available) return <ProductLocation product="hiveskills" />;
   const blocked = installBlockedReason(studioLevel, nodeName);
   const names = new Set(installed.map((skill) => skill.name));
   const matches = matchCatalog(catalog.data ?? [], query);

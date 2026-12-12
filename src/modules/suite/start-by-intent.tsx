@@ -1,3 +1,4 @@
+import { ProductLocation, remoteProduct } from '@lib/product-location';
 import { Panel } from '@ui';
 import { RecentWork } from '@edition/overview';
 import { crossLink, linkTo } from '../../lib/routes';
@@ -28,10 +29,10 @@ export function StartByIntent({ admin, rows = [] }: { admin: boolean; rows?: rea
     </div> : null}
     {intent === 'run' ? <div>
       {managed && denied('magnus') ? <p>Your sign-in lacks fleet access. Ask your Magnus administrator for access to the enrolled host.</p> : managed ? <><p>Choose an enrolled host to see its agents and their work.</p>{hosts && <a href={hosts}>Open fleet hosts</a>}</>
-        : <p>Magnus is needed to manage hosts from this installation. {admin ? <a href={setup}>Review installation setup</a> : 'Ask an installation administrator to add Magnus and grant fleet access.'}</p>}
+        : remoteProduct('magnus') ? <ProductLocation product="magnus" /> : <p>Magnus is needed to manage hosts from this installation. {admin ? <a href={setup}>Review installation setup</a> : 'Ask an installation administrator to add Magnus and grant fleet access.'}</p>}
     </div> : null}
     {intent === 'improve' ? <div>
-      {studio && managed && (denied('ardentstudio') || denied('magnus')) ? <p>Ask the installation administrator for Studio project and managed profile access, or use the example below.</p> : studio && managed && RecentWork ? <RecentWork /> : <p>Project investigations use Studio and Magnus. {admin ? <a href={setup}>Review installation setup</a> : 'An installation administrator can enable them.'}</p>}
+      {studio && managed && (denied('ardentstudio') || denied('magnus')) ? <p>Ask the installation administrator for Studio project and managed profile access, or use the example below.</p> : studio && managed && RecentWork ? <RecentWork /> : remoteProduct('ardentstudio') ? <ProductLocation product="ardentstudio" /> : <p>Project investigations use Studio and Magnus. {admin ? <a href={setup}>Review installation setup</a> : 'An installation administrator can enable them.'}</p>}
       <p><a href={exercise}>Try the release-brief exercise</a></p>
     </div> : null}
   </Panel>;

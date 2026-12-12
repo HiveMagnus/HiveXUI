@@ -1,3 +1,4 @@
+import { useServerHealth } from './health';
 import { useEffect, useState } from 'react';
 import { Badge, buttonClass, LoadingRows, Panel, type Tone } from '@ui';
 import { RouteLink } from '../../components/route-link';
@@ -9,6 +10,7 @@ const AGENT_SERVERS = '/?page=agent-servers';
 /** The Ops overview's first panel: the Agent servers joined to this installation, and any waiting for approval. */
 export function AgentServersSummary() {
   const [servers, setServers] = useState<AgentServer[] | null>(null);
+  const health = useServerHealth(true, servers);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -39,6 +41,7 @@ export function AgentServersSummary() {
               <li key={server.id}>
                 <code className="font-mono text-text-strong">{server.id}</code>
                 <span className="text-sm text-text-muted">{new URL(server.origin).host}</span>
+                <span className="text-sm text-text-muted">{health(server.id).version} · {health(server.id).state} · Last seen {health(server.id).lastSeen}</span>
                 <Badge tone={TONE[server.status]} dot>{server.status}</Badge>
               </li>
             ))}

@@ -100,7 +100,11 @@ it('confirms the fingerprint for an Agent join and links directly to its product
   await click(button('Approve', view.container));
   const dialog = document.body.querySelector('[role="dialog"]')!;
   expect(button('Approve link', dialog)?.disabled).toBe(true);
+  expect(dialog.innerHTML).not.toContain(fingerprint);
+  expect(dialog.textContent).not.toContain('does not match');
   await type(dialog.querySelector('input'), 'bbbb:bbbb:bbbb:bbbb');
+  expect(dialog.textContent).toContain('does not match');
+  expect(dialog.innerHTML).not.toContain(fingerprint);
   expect(button('Approve link', dialog)?.disabled).toBe(true);
   expect(server.mutations()).toHaveLength(0);
   await type(dialog.querySelector('input'), fingerprint);
@@ -109,4 +113,30 @@ it('confirms the fingerprint for an Agent join and links directly to its product
   expect(server.mutations()).toHaveLength(1);
   expect(view.container.querySelector('a[href="https://agents.example.com/?page=memories"]')?.textContent).toBe('HiveMem');
   expect(view.container.querySelector('a[href="https://agents.example.com/?page=skills"]')?.textContent).toBe('HiveSkills');
+});
+
+it.each([true, false])('keeps the Oathweave directory visible with Registry available = %s', async available => {
+  stubBrowser();
+  const stamp = new Date().toISOString();
+  const site = { id: 'agents-one', status: 'active', keyFingerprint: '0123:4567:89ab:cdef',
+    origin: 'https://agents.example.com', products: ['hivemem'] };
+  const release = { version: '4.0.9', manifestDigest: 'f'.repeat(64) };
+  const api = stubApi(({ path }) => {
+    if (path === '/api/iam/installations') return { data: [site], nextCursor: null };
+    if (!available) return new Response(null, { status: 503 });
+    if (path === '/api/registry/v1/agent-servers') return { schema: 1, agentServers: [{
+      ...site, release, kind: 'agents', phase: 'complete', revision: 1, linkProtocol: 1,
+      lastSeenAt: stamp, joinedAt: stamp, updatedAt: stamp,
+    }] };
+    if (path === '/api/registry/v1/inventory') return { schema: 1, installationId: 'ops', kind: 'ops',
+      release: { ...release, version: '4.0.10' }, phase: 'complete', observedAt: stamp, components: [], hosts: [] };
+    return undefined;
+  });
+  vi.stubGlobal('fetch', api.request);
+  view = await mount(<AgentServersPage view="agent-servers" currentUser={{ username: 'operator', id: 'fixture',
+    permissions: ['iam:clients:read'] }} onNavigate={() => {}} onAuthExpired={() => {}} />);
+  await settle();
+  expect(view.container.textContent).toContain(site.id);
+  expect(view.container.textContent).toContain(available ? 'Behind Ops' : 'Unknown');
+  if (available) expect(view.container.textContent).toContain(release.version);
 });
