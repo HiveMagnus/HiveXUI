@@ -118,9 +118,13 @@ export function AgentServersPage({ currentUser }: ScreenProps) {
         footer={<Button variant="primary" loading={busy} onClick={() => void change()}
           disabled={fingerprint.trim().toLowerCase() !== selection?.server.keyFingerprint}>Approve link</Button>}>
         <p>Enter the fingerprint printed by the Agent server when it requested to join.</p>
-        <Field label="Key fingerprint" {...(selection ? { hint: selection.server.keyFingerprint } : {})}>
+        <Field label="Key fingerprint">
           <TextInput value={fingerprint} onChange={setFingerprint} />
         </Field>
+        {fingerprint.trim() && selection?.action === 'approve' ? <p role="status">
+          {fingerprint.trim().toLowerCase() === selection.server.keyFingerprint
+            ? 'The fingerprint matches.' : 'The fingerprint does not match. Check the Agent server terminal.'}
+        </p> : null}
         {failure ? <p role="alert" className="m-0 text-sm text-danger">{failure}</p> : null}
       </Drawer>
       <ConfirmDialog open={selection !== null && selection.action !== 'approve'}
