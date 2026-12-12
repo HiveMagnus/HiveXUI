@@ -3,7 +3,7 @@ import { Button, ConfirmDialog, Drawer, Field, ResourceError, Select, TextInput 
 import { adminApi } from '@lib/api';
 import { describeApiError } from '@lib/api-error';
 import { useMagnusResource } from '../magnus/api/use-resource';
-import { readAgentAccess, saveAgentRole, type AgentServer, type Assignment } from './api';
+import { readAgentAccess, saveAgentRole, saveAccessMode, type AccessMode, type AgentServer, type Assignment } from './api';
 
 export function AgentServerAccess({ server, writable, usersReadable, close }: {
   server: AgentServer;
@@ -17,6 +17,7 @@ export function AgentServerAccess({ server, writable, usersReadable, close }: {
   const [userId, setUserId] = useState('');
   const [roleId, setRoleId] = useState('');
   const [removing, setRemoving] = useState<Assignment | null>(null);
+  const [mode, setMode] = useState<AccessMode | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const access = useMagnusResource(signal => readAgentAccess(server, cursor, signal), [server.id, cursor]);
@@ -41,6 +42,21 @@ export function AgentServerAccess({ server, writable, usersReadable, close }: {
     }
   }
 
+  async function changeMode() {
+    if (!writable || busy || !mode || !access.data || access.error) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      await saveAccessMode(server, mode);
+      setMode(null);
+      await access.refresh();
+    } catch (error) {
+      setFailure(describeApiError(error, 'Could not change the access mode'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const roleName = (id: string) => roles.data?.roles.find(role => role.id === id)?.label ?? id;
   return (
     <Drawer open title={`Access to ${server.id}`} onClose={() => { if (!busy) close(); }}
@@ -50,6 +66,10 @@ export function AgentServerAccess({ server, writable, usersReadable, close }: {
       {roles.error ? <ResourceError error={roles.error} title="Could not load roles" onRetry={() => void roles.refresh()} /> : null}
       {access.data ? <>
         <p>{access.data.accessMode === 'explicit' ? 'Only users with an assignment can sign in.' : 'Tenant-wide access is enabled for this server.'}</p>
+        {writable && !access.error ? <Button size="sm" disabled={busy || access.loading}
+          onClick={() => { setFailure(null); setMode(access.data?.accessMode === 'explicit' ? 'tenant-wide' : 'explicit'); }}>
+          {access.data.accessMode === 'explicit' ? 'Allow tenant-wide access' : 'Require explicit assignments'}
+        </Button> : null}
         <ul className="space-y-2" aria-label="Role assignments">{access.data.assignments.map(assignment => (
           <li key={`${assignment.userId}:${assignment.roleId}`} className="flex flex-wrap items-center gap-2">
             <span>{roleName(assignment.roleId)}</span> <code>{assignment.userId}</code>
@@ -81,7 +101,15 @@ export function AgentServerAccess({ server, writable, usersReadable, close }: {
         </Field>
         <Button loading={busy} disabled={!userId || !roleId || !access.data} onClick={() => void save({ userId, roleId })}>Assign role</Button>
       </div> : null}
-      {failure && !removing ? <p role="alert">{failure}</p> : null}
+      <ConfirmDialog open={mode !== null} title={`Change access to ${server.id}?`}
+        message={mode === 'tenant-wide'
+          ? 'People with tenant permissions can use this server without a separate role assignment. Review those permissions before continuing.'
+          : 'People without an explicit assignment on this server will lose access.'}
+        tone="danger" confirmLabel="Change access" loading={busy}
+        onCancel={() => { if (!busy) { setMode(null); setFailure(null); } }} onConfirm={() => void changeMode()}>
+        {failure ? <p role="alert">{failure}</p> : null}
+      </ConfirmDialog>
+      {failure && !removing && !mode ? <p role="alert">{failure}</p> : null}
       <ConfirmDialog open={!!removing} title="Remove this server role?" message="This removes the assignment from this Agent server."
         tone="danger" confirmLabel="Remove role" loading={busy}
         onCancel={() => { if (!busy) setRemoving(null); }} onConfirm={() => { if (removing) void save(removing, true); }}>

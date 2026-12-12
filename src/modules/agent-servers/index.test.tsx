@@ -19,13 +19,19 @@ it('assigns and removes a role only on the chosen Agent server', async () => {
   const scoped = '/api/iam/installations/agents-one/roles';
   const assignment = { userId: 'fixture-user', roleId: 'fixture-role' };
   let assigned = false;
+  let accessMode = 'explicit';
+  const modePath = '/api/iam/installations/agents-one/access-mode';
   const api = stubApi(({ method, path }) => {
     if (path === '/api/iam/installations') return { data: [site], nextCursor: null };
     if (path === '/api/iam/roles') return { roles: [{ id: 'fixture-role', name: 'MEMORY_VIEW', label: 'Memory viewer',
       description: null, permissions: ['hivemem:read'], isSystem: false, createdAt: when, updatedAt: when }] };
     if (path.startsWith('/api/iam/users?')) return { users: [{ id: 'fixture-user', email: 'alice@example.com', username: 'alice',
       displayName: 'Alice', active: true, lastLoginAt: null, createdAt: when, roles: [] }], total: 1, page: 1, limit: 30 };
-    if (path === scoped && method === 'GET') return { accessMode: 'explicit', assignments: assigned ? [assignment] : [], nextCursor: null };
+    if (path === modePath && method === 'PUT') {
+      accessMode = accessMode === 'explicit' ? 'tenant-wide' : 'explicit';
+      return new Response(null, { status: 204 });
+    }
+    if (path === scoped && method === 'GET') return { accessMode, assignments: assigned ? [assignment] : [], nextCursor: null };
     if (path === scoped && method === 'PUT') { assigned = true; return new Response(null, { status: 204 }); }
     if (path === scoped + '/fixture-user/fixture-role' && method === 'DELETE') { assigned = false; return new Response(null, { status: 204 }); }
     return undefined;
@@ -56,6 +62,16 @@ it('assigns and removes a role only on the chosen Agent server', async () => {
   expect(api.mutations()).toHaveLength(1);
   await click(button('Remove role', document.querySelector('[role="alertdialog"]')!));
   expect(api.mutations()[1]).toMatchObject({ method: 'DELETE', path: scoped + '/fixture-user/fixture-role' });
+  await settle();
+  await click(button('Allow tenant-wide access', drawer));
+  expect(api.mutations()).toHaveLength(2);
+  await click(button('Change access', document.querySelector('[role="alertdialog"]')!));
+  await settle();
+  expect(api.mutations()[2]).toEqual({ method: 'PUT', path: modePath, body: { accessMode: 'tenant-wide' } });
+  await click(button('Require explicit assignments', drawer));
+  await click(button('Change access', document.querySelector('[role="alertdialog"]')!));
+  await settle();
+  expect(api.mutations()[3]).toEqual({ method: 'PUT', path: modePath, body: { accessMode: 'explicit' } });
 });
 
 it('confirms the fingerprint for an Agent join and links directly to its products after approval', async () => {
@@ -84,7 +100,11 @@ it('confirms the fingerprint for an Agent join and links directly to its product
   await click(button('Approve', view.container));
   const dialog = document.body.querySelector('[role="dialog"]')!;
   expect(button('Approve link', dialog)?.disabled).toBe(true);
+  expect(dialog.innerHTML).not.toContain(fingerprint);
+  expect(dialog.textContent).not.toContain('does not match');
   await type(dialog.querySelector('input'), 'bbbb:bbbb:bbbb:bbbb');
+  expect(dialog.textContent).toContain('does not match');
+  expect(dialog.innerHTML).not.toContain(fingerprint);
   expect(button('Approve link', dialog)?.disabled).toBe(true);
   expect(server.mutations()).toHaveLength(0);
   await type(dialog.querySelector('input'), fingerprint);
@@ -93,4 +113,30 @@ it('confirms the fingerprint for an Agent join and links directly to its product
   expect(server.mutations()).toHaveLength(1);
   expect(view.container.querySelector('a[href="https://agents.example.com/?page=memories"]')?.textContent).toBe('HiveMem');
   expect(view.container.querySelector('a[href="https://agents.example.com/?page=skills"]')?.textContent).toBe('HiveSkills');
+});
+
+it.each([true, false])('keeps the Oathweave directory visible with Registry available = %s', async available => {
+  stubBrowser();
+  const stamp = new Date().toISOString();
+  const site = { id: 'agents-one', status: 'active', keyFingerprint: '0123:4567:89ab:cdef',
+    origin: 'https://agents.example.com', products: ['hivemem'] };
+  const release = { version: '4.0.9', manifestDigest: 'f'.repeat(64) };
+  const api = stubApi(({ path }) => {
+    if (path === '/api/iam/installations') return { data: [site], nextCursor: null };
+    if (!available) return new Response(null, { status: 503 });
+    if (path === '/api/registry/v1/agent-servers') return { schema: 1, agentServers: [{
+      ...site, release, kind: 'agents', phase: 'complete', revision: 1, linkProtocol: 1,
+      lastSeenAt: stamp, joinedAt: stamp, updatedAt: stamp,
+    }] };
+    if (path === '/api/registry/v1/inventory') return { schema: 1, installationId: 'ops', kind: 'ops',
+      release: { ...release, version: '4.0.10' }, phase: 'complete', observedAt: stamp, components: [], hosts: [] };
+    return undefined;
+  });
+  vi.stubGlobal('fetch', api.request);
+  view = await mount(<AgentServersPage view="agent-servers" currentUser={{ username: 'operator', id: 'fixture',
+    permissions: ['iam:clients:read'] }} onNavigate={() => {}} onAuthExpired={() => {}} />);
+  await settle();
+  expect(view.container.textContent).toContain(site.id);
+  expect(view.container.textContent).toContain(available ? 'Behind Ops' : 'Unknown');
+  if (available) expect(view.container.textContent).toContain(release.version);
 });
