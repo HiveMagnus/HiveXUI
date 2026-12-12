@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compare the fingerprint from the Agent terminal without displaying the expected value in Ops.
+
 ## [0.25.1] - 2026-12-12
 
 ### Fixed

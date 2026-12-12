@@ -84,7 +84,11 @@ it('confirms the fingerprint for an Agent join and links directly to its product
   await click(button('Approve', view.container));
   const dialog = document.body.querySelector('[role="dialog"]')!;
   expect(button('Approve link', dialog)?.disabled).toBe(true);
+  expect(dialog.innerHTML).not.toContain(fingerprint);
+  expect(dialog.textContent).not.toContain('does not match');
   await type(dialog.querySelector('input'), 'bbbb:bbbb:bbbb:bbbb');
+  expect(dialog.textContent).toContain('does not match');
+  expect(dialog.innerHTML).not.toContain(fingerprint);
   expect(button('Approve link', dialog)?.disabled).toBe(true);
   expect(server.mutations()).toHaveLength(0);
   await type(dialog.querySelector('input'), fingerprint);
