@@ -1,7 +1,18 @@
 # HiveXUI
 
-HiveXUI is the single browser UI for the Hive:Magnus suite: one sign-in and one navigation
-across every installed product. It is a static React application. Every operation goes to the
+F4
+
+![Hive installation overview in the browser console](https://hivemagnus.com/captures/hive-overview.webp)
+
+**Try it on its own.** HiveXUI needs a configured product API. For a local example, [start the Cindertrace demo](https://github.com/HiveMagnus/Cindertrace#install).
+
+**In Hive 4.** Ops and Agent servers each serve their own edition. Both use Ops for sign-in.
+
+[Hive:Magnus](https://hivemagnus.com/) · [HiveXUI guide](https://hivemagnus.com/guides/hivexui.md)
+
+## How the console connects
+
+It is a static React application. Every operation goes to the
 owning product's API with the signed-in user's own credentials. Products keep their independent
 APIs and can still run without it.
 
