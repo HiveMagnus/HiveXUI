@@ -127,13 +127,13 @@ export default function FleetOverviewPage() {
             ) : (
               <ul className="m-0 grid list-none grid-cols-1 gap-1.5 p-0">
                 {data.recentCommands.map((command) => (
-                  <li key={`${command.id}-${command.status}`} className="scan-sweep flex items-center justify-between gap-2 rounded-chip border border-border bg-surface-raised px-3 py-2 text-sm">
-                    <div className="flex min-w-0 items-center gap-2">
+                  <li key={`${command.id}-${command.status}`} className="scan-sweep flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-chip border border-border bg-surface-raised px-3 py-2 text-sm">
+                    <div className="flex min-w-0 flex-1 basis-40 items-center gap-2 overflow-hidden">
                       <StatusDot status={command.status} />
-                      <code className="shrink-0 text-accent">{command.command}</code>
-                      <span className="min-w-0 truncate text-text-muted">on {command.node.name}</span>
+                      <code className="min-w-0 truncate text-accent" title={command.command}>{command.command}</code>
+                      <span className="min-w-0 shrink-[3] truncate text-text-muted" title={command.node.name}>on {command.node.name}</span>
                     </div>
-                    <div className="ml-2 flex shrink-0 items-center gap-2">
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
                       <Badge tone={statusTone(command.status)}>{command.status}</Badge>
                       <span className="num hidden text-xs text-text-muted sm:inline" title={formatTime(command.createdAt)}>{relativeTime(command.createdAt)}</span>
                     </div>
