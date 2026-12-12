@@ -1,6 +1,6 @@
 # HiveXUI
 
-F4
+HiveXUI gives Hive operators and Agent server users a browser console for their installed services.
 
 ![Hive installation overview in the browser console](https://hivemagnus.com/captures/hive-overview.webp)
 
