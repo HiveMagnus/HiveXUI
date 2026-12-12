@@ -1,3 +1,4 @@
+import { ProductLocation, remoteProduct } from '@lib/product-location';
 // Agent 360: everything the suite knows about one agent, one product per tab. Magnus names the agent
 // (its node, profile, runtime and HiveMem actor); the other products are asked about that name.
 import { createContext, useContext, useState, type FormEvent, type ReactNode } from 'react';
@@ -69,6 +70,7 @@ function useIdentity(sources: AgentSources, ref: AgentRef): IdentityState {
 function unlinkedReason(identity: IdentityState): ReactNode {
   switch (identity.state) {
     case 'not-installed':
+      if (remoteProduct('magnus')) return <ProductLocation product="magnus" />;
       return 'Without Magnus, the UI cannot tell which HiveMem actor this agent is.';
     case 'hidden':
       return 'Magnus shows Ardent agent identities to its ADMIN role only, so the HiveMem actor of this agent is not visible to your role.';

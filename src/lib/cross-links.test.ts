@@ -93,3 +93,14 @@ describe('crossLink', () => {
     vi.doUnmock('@edition/routes');
   });
 });
+
+it('checks the target pages of cross-server product pointers against the Agents routes', async () => {
+  const { agentPages } = await import('./product-location');
+  for (const [product, screen] of [...Object.entries(agentPages), ['emberpath', 'keys'], ['emberpath', 'traces']]) {
+    expect(AGENTS.some(route => route.product === product && route.id === screen)).toBe(true);
+  }
+  const uses = sourceFiles(SRC).flatMap(file => [...readFileSync(file, 'utf8')
+    .matchAll(/<ProductLocation\s+product="([\w-]+)"/g)].map(match => match[1]));
+  expect(uses).toEqual(expect.arrayContaining(['emberpath', 'hiveskills', 'hivemem', 'magnus']));
+  for (const product of uses) expect([...Object.keys(agentPages), 'magnus', 'ardentstudio']).toContain(product);
+});

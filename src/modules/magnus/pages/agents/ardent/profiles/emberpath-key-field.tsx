@@ -1,6 +1,7 @@
 // The Emberpath client key an agent on an Emberpath alias needs. Write-only: the field is a password
 // field the browser does not fill or remember, its value is never logged, and each caller drops it as
 // soon as the request that carries it is sent.
+import { ProductLocation } from '@lib/product-location';
 import { ExternalLink } from 'lucide-react';
 import { Field, TextInput } from '@ui';
 import { crossLink } from '../../../../../../lib/routes';
@@ -36,7 +37,7 @@ export function EmberpathKeyField({ value, onChange, error, profileId, label = '
         <a href={issueHref} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1 text-xs">
           <ExternalLink className="size-3" aria-hidden="true" /> Issue a key in Emberpath (opens in a new tab)
         </a>
-      ) : null}
+      ) : <ProductLocation product="emberpath" view="keys" />}
     </div>
   );
 }

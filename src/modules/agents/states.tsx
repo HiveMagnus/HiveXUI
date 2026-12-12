@@ -1,3 +1,4 @@
+import { ProductLocation, remoteProduct } from '@lib/product-location';
 // The states every Agent 360 tab can be in besides showing data, and the load hook they share.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { EmptyState, LoadingRows, ResourceError } from '@ui';
@@ -68,6 +69,7 @@ export const isForbidden = (error: unknown): error is HiveApiError => error inst
 
 /** `framed` when the state fills a tab on its own rather than sitting in a panel. */
 export function NotInstalled({ product, framed = false }: { product: Product; framed?: boolean }) {
+  if (remoteProduct(product)) return <EmptyState framed={framed} title={PRODUCT_NAME[product]} message={<ProductLocation product={product} />} />;
   return <EmptyState framed={framed} title={`${PRODUCT_NAME[product]} is not installed`} message={`This installation has no ${PRODUCT_NAME[product]}, so it has nothing to show about this agent.`} />;
 }
 

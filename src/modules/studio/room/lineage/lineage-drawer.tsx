@@ -2,6 +2,7 @@
 // and the agents that ran it, to each model attempt (with its Emberpath trace), each tool call and each
 // artifact, with its recovery when a restart interrupted it. Older tasks still render: without any
 // recorded ancestry the drawer says so.
+import { ProductLocation } from '@lib/product-location';
 import { useId, useState, type ReactNode } from 'react';
 import { GitBranch, History } from 'lucide-react';
 import { Badge, Button, Drawer, EmptyState, LoadingRows, ResourceError } from '@ui';
@@ -185,7 +186,7 @@ function AttemptSection({ attempt: entry, files,index, count, traces }: { files:
       {attempt.project_search && <details><summary>Project memory returned {attempt.project_search.returned_ids.length} records</summary>
         <p>HiveMem returned these authorized records for this query, with a limit of {attempt.project_search.limit}.</p>
         <ul>{attempt.project_search.returned_ids.map(id=><li key={id}><code>{id}</code></li>)}</ul>
-        {memoriesHref && <StudioLink href={memoriesHref}>Open HiveMem records</StudioLink>}</details>}
+        {memoriesHref ? <StudioLink href={memoriesHref}>Open HiveMem records</StudioLink> : <ProductLocation product="hivemem" />}</details>}
       <Collapsible title="Model attempts" count={attempt.model_attempts.length} open={latest}>
         {attempt.model_attempts.length ? (
           <ul className="m-0 grid gap-2 p-0" aria-label="Model attempts">
@@ -211,7 +212,7 @@ function AttemptSection({ attempt: entry, files,index, count, traces }: { files:
                         <Badge tone={outcome.tone}>{outcome.label}</Badge>
                         {trace.provider?.name ?? trace.providerId ?? null}
                         {trace.attempts && trace.attempts.length > 1 ? ` · ${trace.attempts.length} provider attempts${trace.attempts.some((step) => step.failover) ? ', failover' : ''}` : ''}
-                        {tracesLinked && <StudioLink href={crossLink('emberpath', 'traces', { trace: trace.id })}>Emberpath trace</StudioLink>}
+                        {tracesLinked ? <StudioLink href={crossLink('emberpath', 'traces', { trace: trace.id })}>Emberpath trace</StudioLink> : <ProductLocation product="emberpath" view="traces" />}
                       </span>
                     );
                   })}

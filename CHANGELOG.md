@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Link to the appropriate Agent console for remote products and explain where Ops manages agent identity.
+
 ## [0.25.1] - 2026-12-12
 
 ### Fixed
