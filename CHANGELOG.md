@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show release, last seen and inventory sync health in the Ops server list and overview. The directory remains available during Registry outages.
+
 ## [0.25.1] - 2026-12-12
 
 ### Fixed
