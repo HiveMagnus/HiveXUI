@@ -19,13 +19,13 @@ export const EDITION_EXCLUDES: Readonly<Record<Edition, readonly string[]>> = {
   suite: [],
   // The pages of the products that run on Agent servers: Emberpath, HiveMem, HiveSkills, ChatterMost.
   ops: [
-    'src/pages/routers', 'src/pages/providers', 'src/pages/provider-form', 'src/pages/routing', 'src/pages/testing', 'src/pages/traces', 'src/pages/keys', 'src/pages/audit',
+    'src/pages/actors', 'src/pages/routers', 'src/pages/providers', 'src/pages/provider-form', 'src/pages/routing', 'src/pages/testing', 'src/pages/traces', 'src/pages/keys', 'src/pages/audit',
     'src/pages/memory-dashboard', 'src/modules/workspaces/', 'src/modules/memory-operations/',
     'src/modules/skills/',
     'src/modules/chat/',
   ],
   // Magnus and Ardent Project Studio run on the Ops server.
-  agents: ['src/components/local-shell', 'src/modules/magnus/', 'src/modules/studio/'],
+  agents: ['src/modules/agent-servers/actors', 'src/pages/actors', 'src/components/local-shell', 'src/modules/magnus/', 'src/modules/studio/'],
 };
 
 const relative = (id: string, root: string): string | null => {

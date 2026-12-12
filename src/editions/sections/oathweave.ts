@@ -18,8 +18,4 @@ export const OATHWEAVE = [
   iam('iam-system-users', 'IAM System Users', 'System Users', 'Settings'),
   iam('iam-security', 'IAM Security', 'Security', 'Shield'),
   iam('iam-audit', 'Identity audit', 'Identity audit', 'Book'),
-  // The browser only calls Oathweave, but every enrollment links an Emberpath key and a HiveMem
-  // agent; the coordinator is unusable without both.
-  { id: 'actors', product: 'oathweave', title: 'Actors', group: 'Oathweave', icon: 'Key', gate: { all: ['oathweave', 'emberpath', 'hivemem'] },
-    access: { product: 'oathweave' }, shellStatus: true, component: screen(() => import('../../pages/actors'), (module) => module.ActorsPage) },
 ] as const satisfies readonly ScreenRoute[];

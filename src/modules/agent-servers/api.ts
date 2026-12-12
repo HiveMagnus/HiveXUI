@@ -89,3 +89,9 @@ export async function saveAgentRole(server: AgentServer, requested: Assignment, 
     : await send(roles, { ...post({ userId, roleId }), method: 'PUT' });
   if (answer.status !== 204) throw new Error('Oathweave did not confirm the role change');
 }
+
+// The current operator's grant is independent of the subject being inspected.
+export async function operatorAccess(server: AgentServer, signal: AbortSignal) {
+  return (await call('/' + serverId.parse(server.id) + '/access',
+    z.object({ id: z.literal(server.id), permissions: z.array(z.string()) }), { signal })).permissions;
+}

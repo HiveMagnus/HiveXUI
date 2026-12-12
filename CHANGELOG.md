@@ -4,6 +4,8 @@
 
 ## [0.26.0] - 2026-12-12
 
+- Review explicit role assignments in Actors on Ops and open permitted Agent key and memory pages with your own sign-in.
+
 - Show the Ops reconciliation command when an approved Agent server has no Registry record.
 - Identify Ops incidents as Oathweave events and keep local sign-in out of the Agents bundle.
 - Link to the appropriate Agent console for remote products and explain where Ops manages agent identity.
