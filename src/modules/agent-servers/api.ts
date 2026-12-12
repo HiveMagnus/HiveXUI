@@ -61,8 +61,17 @@ export function changeAgentServer(server: AgentServer, action: LinkAction, appro
 const roleKey = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 const assignment = z.object({ userId: roleKey, roleId: roleKey });
 export type Assignment = z.infer<typeof assignment>;
+const mode = z.enum(['explicit', 'tenant-wide']);
+export type AccessMode = z.infer<typeof mode>;
+export async function saveAccessMode(server: AgentServer, accessMode: AccessMode) {
+  const answer = await send(`/${serverId.parse(server.id)}/access-mode`, {
+    ...post({ accessMode: mode.parse(accessMode) }), method: 'PUT',
+  });
+  if (answer.status !== 204) throw new Error('Oathweave did not confirm the access mode');
+}
+
 const accessPage = z.object({
-  accessMode: z.enum(['explicit', 'tenant-wide']),
+  accessMode: mode,
   assignments: z.array(assignment).max(100),
   nextCursor: z.string().regex(/^[A-Za-z0-9_-]{1,128}:[A-Za-z0-9_-]{1,128}$/).nullable(),
 });

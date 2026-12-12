@@ -1,3 +1,4 @@
+import { useServerHealth } from './health';
 import { useState } from 'react';
 import { Badge, Button, ConfirmDialog, DataTable, Drawer, Field, PageHeader, TextInput } from '@ui';
 import { describeApiError } from '@lib/api-error';
@@ -23,6 +24,7 @@ export function AgentServersPage({ currentUser }: ScreenProps) {
   const writable = can(currentUser, 'iam:clients:write') && can(currentUser, 'iam:roles:write');
   const rolesReadable = can(currentUser, 'iam:roles:read');
   const links = useMagnusResource(listAgentServers, [], { enabled: readable });
+  const health = useServerHealth(readable, links.data);
   const [selection, setSelection] = useState<{ server: AgentServer; action: LinkAction } | null>(null);
   const [accessServer, setAccessServer] = useState<AgentServer | null>(null);
   const [fingerprint, setFingerprint] = useState('');
@@ -78,6 +80,9 @@ export function AgentServersPage({ currentUser }: ScreenProps) {
             { key: 'origin', header: 'Origin', cell: server => server.status === 'active'
               ? <a href={server.origin} target="_blank" rel="noreferrer">{server.origin}</a> : server.origin },
             { key: 'status', header: 'Status', sort: (a, b) => a.status.localeCompare(b.status), cell: server => <Badge tone={server.status === 'active' ? 'success' : server.status === 'pending' ? 'warning' : 'neutral'}>{server.status}</Badge> },
+            { key: 'release', header: 'Release', cell: server => health(server.id).version },
+            { key: 'seen', header: 'Last seen', cell: server => health(server.id).lastSeen },
+            { key: 'health', header: 'Sync health', cell: server => <span title="Not seen recently means no Registry update in 24 hours.">{health(server.id).state}</span> },
             { key: 'products', header: 'Products', cell: server => <div className="flex flex-wrap gap-2">
               {server.products.map(product => {
                 const link = Object.hasOwn(productLinks, product) ? productLinks[product] : undefined;
