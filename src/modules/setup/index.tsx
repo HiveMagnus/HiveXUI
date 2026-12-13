@@ -10,8 +10,8 @@ import { refreshRegistry, useRegistry, type RegistrySetupItem, type RegistryStat
 import type { ScreenProps } from '../../lib/routes';
 import { browserClientIds, productInstalled, readRegistrySetupSignedIn } from '../../lib/runtime';
 import { quietApiFetch } from '../../lib/transport';
-import { orderItems, pendingLabel, productName, recordCommand, verdict, type ProbeState } from './checklist';
-import { knownCheck, runProbe, type ProbeContext } from './probes';
+import { itemCommand, orderItems, pendingLabel, productName, recordCommand, verdict, type ProbeState } from './checklist';
+import { runProbe, setupCheck, type ProbeContext } from './probes';
 
 const liveContext = (): ProbeContext => ({ fetch: quietApiFetch, installed: productInstalled, clients: browserClientIds() });
 
@@ -36,7 +36,10 @@ async function refreshSetup(): Promise<void> {
 /** Runs the probe of every pending item HiveXUI knows how to check, again on each round. */
 function useProbes(items: readonly RegistrySetupItem[], context: ProbeContext, round: number): Readonly<Record<string, ProbeState>> {
   const [probes, setProbes] = useState<Record<string, ProbeState>>({});
-  const wanted = items.filter((item) => item.status === 'pending' && knownCheck(item.check)).map((item) => [item.id, item.check!] as const);
+  const wanted = items.flatMap((item) => {
+    const check = item.status === 'pending' ? setupCheck(item) : undefined;
+    return check ? [[item.id, check] as const] : [];
+  });
   const key = JSON.stringify(wanted);
   useEffect(() => {
     const controller = new AbortController();
@@ -82,7 +85,7 @@ export function SetupPage({ registry, context, refresh }: { registry: RegistrySt
         eyebrow="Hive"
         title="Setup"
         status={setup ? <Badge tone={pending > 0 ? 'warning' : 'success'} dot>{pending > 0 ? pendingLabel(pending) : 'All settled'}</Badge> : null}
-        description="Steps after an install or upgrade that still need a person. The UI only reads this list: ./hive.sh post-upgrade records the steps it completes, and ./hive.sh setup done or skip settles one by hand."
+        description="Hive verifies node keys, browser clients and Ardent packages during an upgrade. Pending entries show what still needs attention or verification. Use ./hive.sh post-upgrade to recheck after resolving an issue."
         actions={registry.status !== 'remote' && (
           <Button variant="ghost" icon={<RefreshCw className="size-4" />} loading={refreshing} onClick={() => void again()}>
             Refresh
@@ -129,10 +132,11 @@ export function SetupPage({ registry, context, refresh }: { registry: RegistrySt
 
 export function SetupItem({ item, probe }: { item: RegistrySetupItem; probe: ProbeState | undefined }) {
   const shown = verdict(item, probe);
+  const command = probe?.state === 'partial' ? recordCommand(item) : itemCommand(item);
   return (
     <Panel as="article" padding="sm" title={item.title} eyebrow={item.product ? productName(item.product) : 'Hive'} actions={<Badge tone={shown.tone} dot>{shown.label}</Badge>}>
       <div className="grid gap-3">
-        {item.command ? <CommandBlock command={item.command} /> : null}
+        {item.status === 'pending' && command ? <CommandBlock command={command} /> : null}
         <p className="setup-docs">
           Docs: <code>{item.docs}</code>
         </p>
@@ -153,6 +157,15 @@ function ProbeLine({ item, probe }: { item: RegistrySetupItem; probe: ProbeState
         <p>{probe.detail}</p>
       </div>
     );
+  if (probe.state === 'not-done' && probe.findings?.length) return (
+    <div className="setup-probe">
+      <p>{probe.detail}</p>
+      <ul className="list-disc pl-5" aria-label="Findings">
+        {probe.findings.map((finding, index) => <li key={index}>{finding}</li>)}
+      </ul>
+    </div>
+  );
+  if (probe.state === 'partial') return <p className="setup-probe">{probe.detail}</p>;
   return (
     <p className="setup-probe">
       {probe.state === 'not-done' ? 'Not done yet: ' : "Couldn't check: "}

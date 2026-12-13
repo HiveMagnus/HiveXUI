@@ -54,7 +54,7 @@ describe('magnus.agent', () => {
 describe('oathweave.console-client', () => {
   it('is done when every client HiveXUI signs in with is active in Oathweave', async () => {
     const result = await runProbe('oathweave.console-client', context({ [CLIENTS]: { clients: [client('hivexui-emberpath'), client('hivexui-magnus'), client('other')] } }), signal);
-    expect(result).toEqual({ state: 'done', detail: 'Oathweave has every browser client of this UI: hivexui-emberpath, hivexui-magnus.' });
+    expect(result).toMatchObject({ state: 'partial', detail: expect.stringContaining('verify their configuration and grants') });
   });
   it('names the clients that are missing or inactive', async () => {
     const result = await runProbe('oathweave.console-client', context({ [CLIENTS]: { clients: [client('hivexui-emberpath'), client('hivexui-magnus', false)] } }), signal);
@@ -91,5 +91,55 @@ describe('iam.first-admin', () => {
     expect(await runProbe('iam.first-admin', denied, signal)).toEqual({ state: 'unknown', detail: 'Your account cannot read what this check needs.' });
     const broken = context({ [USERS]: { users: 'nope' } });
     expect(await runProbe('iam.first-admin', broken, signal)).toEqual({ state: 'unknown', detail: expect.stringMatching(/^The check could not be completed: /) });
+  });
+});
+
+const NODE_KEYS = '/api/magnus/node-credentials/summary';
+const ARDENT = '/api/magnus/ardent/installations';
+const ok = (data: unknown) => ({ success: true, data });
+function fleet(blockers: unknown[]) {
+  return ok({
+    mode: 'enforce', serverKey: null, legacyUpgrade: { open: false, until: '2026-12-01T00:00:00Z' },
+    nodes: { total: 3, active: 2, none: 1, revoked: 0, evidenceSigning: 2 },
+    pendingBindings: 0,
+    legacyUse: { windowHours: 24, nodes: 0, request: 0, evidence: 0, outbound: 0, lastUsedAt: null, unattributedSinceStart: 0 },
+    enforceReady: !blockers.length, blockers, generatedAt: '2026-12-01T00:00:00Z',
+  });
+}
+
+describe('upgrade checks', () => {
+  it('names fleet nodes and their credential problems, including incomplete name lists', async () => {
+    const result = await runProbe('magnus.node-keys', context({
+      [NODE_KEYS]: fleet([
+        { code: 'SERVER_KEY_UNAVAILABLE', count: 1, nodes: [] },
+        { code: 'NODES_WITHOUT_KEY', count: 2, nodes: [{ id: 'node-1', name: 'alpha' }] },
+      ]),
+    }), signal);
+    expect(result).toMatchObject({ state: 'not-done', findings: [
+      expect.stringContaining('server signing key'),
+      expect.stringContaining('alpha (node-1)'),
+      expect.stringContaining('omitted 1 more node'),
+    ] });
+    expect((await runProbe('magnus.node-keys', context({ [NODE_KEYS]: fleet([]) }), signal)).state).toBe('done');
+  });
+
+  it('names old Ardent runtimes and nodes with unknown inventory', async () => {
+    const nodes = [
+      { nodeId: 'node-1', nodeName: 'alpha', reachable: true, installed: true, version: '3.10.2', stagedPackage: { version: '3.10.3' } },
+      { nodeId: 'node-2', nodeName: 'bravo', reachable: false, installed: false, version: null },
+      { nodeId: 'node-3', nodeName: 'charlie', reachable: true, installed: false, version: null },
+    ];
+    const result = await runProbe('magnus.ardent-packages', context({ [ARDENT]: ok(nodes) }), signal);
+    expect(result).toMatchObject({ state: 'not-done', findings: [
+      expect.stringContaining('alpha (node-1) — installed Ardent 3.10.2, staged 3.10.3'),
+      expect.stringContaining('bravo (node-2) — Magnus could not reach'),
+    ] });
+    expect((await runProbe('magnus.ardent-packages', context({ [ARDENT]: ok([nodes[2]]) }), signal)).state).toBe('done');
+  });
+
+  it('reports refusal or malformed inventory as unverified', async () => {
+    const refused = context({ [NODE_KEYS]: Response.json({ error: 'denied' }, { status: 403 }) });
+    expect((await runProbe('magnus.node-keys', refused, signal)).state).toBe('unknown');
+    expect((await runProbe('magnus.ardent-packages', context({ [ARDENT]: ok([{}]) }), signal)).state).toBe('unknown');
   });
 });

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## [0.27.0] - 2026-12-13
+
+- Add fresh and transfer results for language extraction, intent contrasts and constrained record routing.
+- Compare fixed and learned routing against both model controls in the Cognitive Lab.
+- Show paired results and inference costs for Lucent selective-review and record-filtering studies.
+- Show episode, ledger, dependency, drift and workspace evidence in the Cognitive Lab. Enable the workspace study on compatible profiles.
+- Show which Magnus nodes need credential or Ardent package attention in Setup.
+
 ## [0.26.0] - 2026-12-12
 
 - Review explicit role assignments in Actors on Ops and open permitted Agent key and memory pages with your own sign-in.

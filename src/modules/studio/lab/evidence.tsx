@@ -1,3 +1,4 @@
+import { Episode } from './episode';
 import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Panel, TableFrame } from '@ui';
 import { cognitionAdmissionSchema, cognitionEventsSchema } from '@contracts/ardentstudio.generated';
@@ -89,6 +90,8 @@ export function Evidence({ agentRef, run, updated }: { agentRef: string; run: st
   const [failure, setFailure] = useState('');
   const [pending, setPending] = useState(false);
   const [live, setLive] = useState(true);
+  const [shown, setShown] = useState(100);
+  useEffect(() => setShown(100), [run, view]);
   const report = useMagnusResource(
     async (signal) => {
       const base = path + '/runs/' + encodeURIComponent(run);
@@ -151,6 +154,7 @@ export function Evidence({ agentRef, run, updated }: { agentRef: string; run: st
         }
         return (
           <Panel title="Evidence inspector" actions={<Badge>{data.state}</Badge>}>
+            <Episode events={data.events} />
             <div className="flex flex-wrap gap-2">
               <Button
                 onClick={() => {
@@ -193,6 +197,7 @@ export function Evidence({ agentRef, run, updated }: { agentRef: string; run: st
                   (view === 'belief' && e.kind === 'lucent_belief_revision') ||
                   (view === 'workspace' && e.kind === 'lucent_workspace_receipt'),
               )
+              .slice(0, shown)
               .map((e) => (
                 <details key={e.sequence} className="border-t border-border py-2">
                   <summary>
@@ -201,6 +206,7 @@ export function Evidence({ agentRef, run, updated }: { agentRef: string; run: st
                   <pre className="whitespace-pre-wrap break-all">{JSON.stringify(e.detail, null, 2)}</pre>
                 </details>
               ))}
+            {data.events.length > shown && <Button onClick={() => setShown(shown + 100)}>Show more evidence</Button>}
           </Panel>
         );
       }}

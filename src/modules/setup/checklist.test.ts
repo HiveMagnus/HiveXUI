@@ -8,13 +8,13 @@ describe('the setup checklist', () => {
     expect(verdict(CERTIFICATE_ITEM, undefined)).toEqual({ label: 'Skipped', tone: 'neutral', looksDone: false });
     expect(verdict(AGENT_ITEM, undefined).label).toBe('Pending');
     expect(verdict(AGENT_ITEM, { state: 'checking' }).label).toBe('Pending');
-    expect(verdict(AGENT_ITEM, { state: 'unknown', detail: '' }).label).toBe('Pending');
+    expect(verdict(AGENT_ITEM, { state: 'unknown', detail: '' }).label).toBe('Unverified');
     expect(verdict(AGENT_ITEM, { state: 'done', detail: '' })).toEqual({ label: 'Looks done', tone: 'info', looksDone: true });
   });
   it('records a found-done item with post-upgrade, or the item\'s own setup done command', () => {
     expect(recordCommand(AGENT_ITEM)).toBe(POST_UPGRADE);
     expect(recordCommand(ADMIN_ITEM)).toBe('./hive.sh setup done first-admin');
-    expect(recordCommand(ARDENT_ITEM)).toBe('./hive.sh setup done ardent-packages-updated');
+    expect(recordCommand(ARDENT_ITEM)).toBe(POST_UPGRADE);
   });
   it('lists pending items first, each group in the Registry order', () => {
     const items = [CERTIFICATE_ITEM, AGENT_ITEM, { ...ADMIN_ITEM, status: 'done' as const }, ARDENT_ITEM];

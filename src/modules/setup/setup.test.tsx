@@ -72,7 +72,7 @@ describe('the Setup page', () => {
     expect(context.fetch).toHaveBeenCalledOnce();
   });
 
-  it('says a pending item looks done, and how to record it', async () => {
+  it('separates a partial browser check from an item that looks done', async () => {
     const context = probeContext({
       '/api/iam/clients': { clients: [client('hivexui-magnus')] },
       '/api/iam/users?limit=100': { users: [iamUser('u2', 'alice', '2026-11-02T00:00:00Z', ['SUITE_ADMIN']), iamUser('u1', 'admin', '2026-11-01T00:00:00Z', ['SUPER_ADMIN'])], total: 2, page: 1, limit: 100 },
@@ -80,8 +80,8 @@ describe('the Setup page', () => {
     view = await mount(<SetupPage registry={ready([CLIENTS_ITEM, ADMIN_ITEM])} context={context} refresh={async () => {}} />);
     await settle();
     const clients = article(CLIENTS_ITEM.title);
-    expect(clients.querySelector('.badge')?.textContent).toBe('Looks done');
-    expect(clients.querySelector('.setup-probe--done')?.textContent).toContain('Looks done — run ./hive.sh post-upgrade to record it.');
+    expect(clients.querySelector('.badge')?.textContent).toBe('Verification needed');
+    expect(clients.querySelector('.setup-probe')?.textContent).toContain('Run ./hive.sh post-upgrade to verify their configuration and grants.');
     const admin = article(ADMIN_ITEM.title);
     expect(admin.querySelector('.setup-probe--done')?.textContent).toContain('run ./hive.sh setup done first-admin to record it.');
     expect(admin.textContent).toContain('alice is an administrator besides the initial operator.');
@@ -112,7 +112,7 @@ describe('the Setup page', () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     view = await mount(<SetupPage registry={ready([ARDENT_ITEM])} context={probeContext()} refresh={async () => {}} />);
     await click(button(/^Copy command: /));
-    expect(writeText).toHaveBeenCalledWith('./hive.sh setup done ardent-packages-updated');
+    expect(writeText).toHaveBeenCalledWith('./hive.sh post-upgrade');
     expect(button(/^Copied command: /)).toBeDefined();
     writeText.mockRejectedValueOnce(new Error('denied'));
     await click(button(/command: /));
@@ -120,6 +120,18 @@ describe('the Setup page', () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: undefined });
     await click(button(/command: /));
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('copy it by hand');
+  });
+
+  it('shows node-specific findings on an older Ardent checklist item', async () => {
+    const context = probeContext({
+      '/api/magnus/ardent/installations': { success: true, data: [
+        { nodeId: 'alpha-id', nodeName: 'alpha', reachable: true, installed: true, version: '3.10.2', stagedPackage: { version: '3.10.3' } },
+      ] },
+    });
+    view = await mount(<SetupPage registry={ready([ARDENT_ITEM])} context={context} refresh={async () => {}} />);
+    await settle();
+    expect(article(ARDENT_ITEM.title).querySelector('.badge')?.textContent).toBe('Needs attention');
+    expect(article(ARDENT_ITEM.title).querySelector('[aria-label="Findings"] li')?.textContent).toContain('alpha (alpha-id)');
   });
 
   it('asks the Registry and every probe again on Refresh', async () => {

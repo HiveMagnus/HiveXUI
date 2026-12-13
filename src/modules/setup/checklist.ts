@@ -7,18 +7,22 @@ import type { Tone } from '@ui';
 /** A readiness probe's answer: whether what the item asks for is already in place. */
 export type ProbeResult =
   | { state: 'done'; detail: string }
-  | { state: 'not-done'; detail: string }
+  | { state: 'not-done'; detail: string; findings?: readonly string[] }
+  | { state: 'partial'; detail: string }
   /** It could not tell: the product is absent, refused the read, or did not answer. */
   | { state: 'unknown'; detail: string };
 export type ProbeState = { state: 'checking' } | ProbeResult;
 
 /** The command that records an item the probe found done. */
 export const POST_UPGRADE = './hive.sh post-upgrade';
-/**
- * `post-upgrade` records what it completes itself; an item settled by hand (the first
- * administrator, the Ardent packages) is recorded by its own `setup done` command.
- */
-export const recordCommand = (item: RegistrySetupItem): string => (/\bsetup\s+done\b/.test(item.command) ? item.command : POST_UPGRADE);
+/** Older Ardent entries direct operators to mark the step by hand. Prefer rechecking it. */
+export const itemCommand = (item: RegistrySetupItem): string => item.id === 'ardent-packages-updated' ? POST_UPGRADE : item.command;
+
+/** Some steps, such as creating the first administrator, are recorded by hand. */
+export const recordCommand = (item: RegistrySetupItem): string => {
+  const command = itemCommand(item);
+  return /\bsetup\s+done\b/.test(command) ? command : POST_UPGRADE;
+};
 
 /** Pending first, then settled items, each in the Registry's order. */
 export const orderItems = (items: readonly RegistrySetupItem[]): RegistrySetupItem[] => [
@@ -53,6 +57,9 @@ export function verdict(item: RegistrySetupItem, probe: ProbeState | undefined):
   if (item.status === 'done') return { label: 'Done', tone: 'success', looksDone: false };
   if (item.status === 'skipped') return { label: 'Skipped', tone: 'neutral', looksDone: false };
   if (probe?.state === 'done') return { label: 'Looks done', tone: 'info', looksDone: true };
+  if (probe?.state === 'partial') return { label: 'Verification needed', tone: 'warning', looksDone: false };
+  if (probe?.state === 'unknown') return { label: 'Unverified', tone: 'warning', looksDone: false };
+  if (probe?.state === 'not-done' && probe.findings?.length) return { label: 'Needs attention', tone: 'warning', looksDone: false };
   return { label: 'Pending', tone: 'warning', looksDone: false };
 }
 

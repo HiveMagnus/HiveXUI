@@ -57,10 +57,10 @@ export const rollback = (ref: string, revision: string) =>
   });
 
 /** A study or calibration, as an ordinary Ardent task. One key per click: a retried click starts it once. */
-export function startStudy(ref: string, study: Study) {
+export function startStudy(ref: string, study: Study, target?: { campaign: string; caseId?: string }) {
   const request_id = crypto.randomUUID();
   return studio.post(lab(ref, '/runs'), cognitionAdmissionSchema, {
-    body: { study, request_id },
+    body: { study, request_id, ...target },
     idempotencyKey: request_id,
   });
 }
