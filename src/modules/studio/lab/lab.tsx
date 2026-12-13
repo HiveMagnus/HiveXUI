@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, Button, ConfirmDialog, EmptyState, Field, Panel, Select, StatCard, TableFrame, TextArea, type Tone } from '@ui';
 import { FlaskConical } from 'lucide-react';
 import { useMagnusResource, type Resource } from '../../magnus/api/use-resource';
@@ -122,7 +122,7 @@ function LabBody({ agentRef, projectId, lab, refreshLab }: { agentRef: string; p
   };
   // A run still going (after a reload, say) comes before the newest completed study.
   const running = lab.status?.runs.find((run) => run.status === 'running')?.id ?? '';
-  const current = selected || running || studies.at(-1)?.run || '';
+  const current = selected || running || lab.status?.campaign?.run || studies.at(-1)?.run || '';
   const result = studies.find((point) => point.run === current);
   return (
     <div className="page-stack cognitive-lab">
@@ -244,10 +244,17 @@ function OperatorActions({ agentRef, lab, onChanged, onStarted }: { agentRef: st
       setConfirm(null);
     }
   }
-  const run = (study: Study, label: string) =>
+  const [caseId, setCaseId] = useState('');
+  const campaign = status?.campaign;
+  useEffect(() => {
+    if (!campaign || !['running', 'pausing'].includes(campaign.status)) return;
+    const timer = window.setTimeout(onChanged, 10000);
+    return () => window.clearTimeout(timer);
+  }, [campaign, onChanged]);
+  const run = (study: Study, label: string, target?: { campaign: string; caseId?: string }) =>
     act(async () => {
-      const admission = await startStudy(agentRef, study);
-      onStarted(admission.task_id);
+      const admission = await startStudy(agentRef, study, target);
+      onStarted(study === 'cognitive-pause/1' || study === 'cognitive-cancel/1' ? (campaign?.run ?? admission.task_id) : admission.task_id);
       return `${label} started as task ${short(admission.task_id)}. Its evidence below updates while it runs.`;
     });
   return (
@@ -269,7 +276,97 @@ function OperatorActions({ agentRef, lab, onChanged, onStarted }: { agentRef: st
             <Button disabled={pending || off} onClick={() => void run('evidence-selection/calibrate', 'Calibration')}>
               Run calibration
             </Button>
+            {status?.studies.includes('workspace/1') && (
+              <Button disabled={pending || off} onClick={() => void run('workspace/1', 'Workspace assay')}>
+                Run workspace assay
+              </Button>
+            )}
           </div>
+          {status?.studies.includes('cognitive-pilot/1') && (
+            <>
+              <h4>Benchmark campaigns</h4>
+              <p>One profile at a time. Each batch uses at most 96 calls. No automatic promotion.</p>
+              {campaign && (
+                <p>
+                  {campaign.status} · {campaign.completed} / {campaign.maximum}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {campaign && ['running', 'pausing', 'paused'].includes(campaign.status) ? (
+                  <>
+                    {campaign.status === 'running' && (
+                      <Button disabled={pending} onClick={() => void run('cognitive-pause/1', 'Pause', { campaign: campaign.id })}>
+                        Pause after batch
+                      </Button>
+                    )}
+                    {campaign.status === 'paused' && (
+                      <Button disabled={pending || off} onClick={() => void run('cognitive-resume/1', 'Resume', { campaign: campaign.id })}>
+                        Resume campaign
+                      </Button>
+                    )}
+                    <Button disabled={pending} onClick={() => void run('cognitive-cancel/1', 'Cancel', { campaign: campaign.id })}>
+                      Cancel campaign
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button disabled={pending || off} onClick={() => void run('cognitive-pilot/1', 'Pilot')}>
+                      Pilot · 384 calls
+                    </Button>
+                    <Button disabled={pending || off} onClick={() => void run('lucent-cognitive/1', 'Full campaign')}>
+                      Full campaign · 2,432 calls
+                    </Button>
+                    {status.studies.includes('lucent-contrast/1') && (
+                      <Button disabled={pending || off} onClick={() => void run('lucent-contrast/1', 'Contrast pairs')}>
+                        Contrast pairs · 80 calls
+                      </Button>
+                    )}
+                    {status.studies.includes('lucent-boundary/1') && (
+                      <Button disabled={pending || off} onClick={() => void run('lucent-boundary/1', 'Constrained routing')}>
+                        Constrained routing · up to 432 calls
+                      </Button>
+                    )}
+                    {status.studies.includes('lucent-natural/1') && (
+                      <Button disabled={pending || off} onClick={() => void run('lucent-natural/1', 'Language study')}>
+                        Language study · 432 calls
+                      </Button>
+                    )}
+                    {status.studies.includes('lucent-routing/1') && (
+                      <Button disabled={pending || off} onClick={() => void run('lucent-routing/1', 'Method selection')}>
+                        Method selection · 384 calls
+                      </Button>
+                    )}
+                    {status.studies.includes('lucent-filtering/1') && (
+                      <Button disabled={pending || off} onClick={() => void run('lucent-filtering/1', 'Record filtering')}>
+                        Filter expired records · 576 calls
+                      </Button>
+                    )}
+                    {status.studies.includes('lucent-selective/1') && (
+                      <Button disabled={pending || off} onClick={() => void run('lucent-selective/1', 'Selective review')}>
+                        Selective review · 576 calls
+                      </Button>
+                    )}
+                    <Button disabled={pending || off} onClick={() => void run('cognitive-simulation/1', 'Simulation')}>
+                      State simulation · 84 calls
+                    </Button>
+                  </>
+                )}
+              </div>
+              {campaign?.status === 'completed' && (
+                <div>
+                  <label>
+                    Development case ID <input value={caseId} maxLength={16} onChange={(e) => setCaseId(e.target.value)} />
+                  </label>
+                  <Button
+                    disabled={pending || off || !/^[a-f0-9]{16}$/.test(caseId)}
+                    onClick={() => void run('cognitive-replay/1', 'Replay', { campaign: campaign.id, caseId })}
+                  >
+                    Replay case
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
           {off ? <p className="text-sm">Cognition is off. Choose a mode to run studies.</p> : null}
         </div>
         {status ? (
@@ -613,10 +710,9 @@ function ReviewQueue({ agentRef, reviews, onChanged }: { agentRef: string; revie
 function ScreenModelNote() {
   return (
     <p className="text-sm text-text-muted" data-screen-model-note="">
-      Lucent screens agent-written strategies with a separate model, and this agent has none. Set one under{' '}
-      <code>plugins_config.lucent.screen</code> (<code>base_url</code>, <code>model</code>, optional <code>api_key_env</code>) in the profile YAML
-      (Magnus › Ardent › profile › Configuration, then restart the profile), preferably a different model from the agent’s; until then each strategy waits
-      here for an operator.
+      Lucent screens agent-written strategies with a separate model, and this agent has none. Set one under <code>plugins_config.lucent.screen</code> (
+      <code>base_url</code>, <code>model</code>, optional <code>api_key_env</code>) in the profile YAML (Magnus › Ardent › profile › Configuration, then restart
+      the profile), preferably a different model from the agent’s; until then each strategy waits here for an operator.
     </p>
   );
 }

@@ -262,7 +262,12 @@ describe('the Cognitive Lab area', () => {
     const unscreened = { ...screen, verdict: 'unavailable', model: null, reasons: ['No independent screen model is configured'], checks: [] };
     studioRoute = (request) =>
       request.path.split('?')[0] === `${LAB}/reviews`
-        ? { reviews: [review({ screenRecord: unscreened }), review({ id: 'review-2', strategy: 'strategy-2', screen: 'screen-2', screenRecord: { ...unscreened, id: 'screen-2', strategy: 'strategy-2' } })] }
+        ? {
+            reviews: [
+              review({ screenRecord: unscreened }),
+              review({ id: 'review-2', strategy: 'strategy-2', screen: 'screen-2', screenRecord: { ...unscreened, id: 'screen-2', strategy: 'strategy-2' } }),
+            ],
+          }
         : labStudio(request);
     const root = await open(`/studio/lab/${REF}`);
     expect(root.querySelectorAll('.lab-review')).toHaveLength(2);
@@ -366,14 +371,19 @@ describe('the Cognitive Lab area', () => {
           supported: true,
           version: 2,
           operator: { available: true, code: null, reason: null },
-          status: status({ runs: [{ id: LIVE, status: state }, { id: RUN, status: 'completed' }] }),
+          status: status({
+            runs: [
+              { id: LIVE, status: state },
+              { id: RUN, status: 'completed' },
+            ],
+          }),
         };
       if (path === `${LAB}/runs/${LIVE}`)
         return {
           task_id: LIVE,
           state,
           error: null,
-          events: ['lucent_request', 'lucent_response', 'lucent_request', 'lucent_response'].map((kind, sequence) => ({
+          events: ['lucent_analysis_lock', 'lucent_request', 'lucent_response', 'lucent_request', 'lucent_response'].map((kind, sequence) => ({
             sequence,
             kind,
             created_ms: Date.parse(AT),
@@ -386,6 +396,8 @@ describe('the Cognitive Lab area', () => {
     const root = await open(`/studio/lab/${REF}`);
     expect(sent('GET', `${LAB}/runs/${LIVE}`).length).toBeGreaterThan(0);
     expect(text(root)).toContain('Running: 2 model calls answered so far.');
+    await click(button('Dependency graph', root)!);
+    expect(text(root)).toContain('Recorded dependencies');
     const before = server.requests.filter((request) => request.path.startsWith(`/agents/${REF}/development`)).length;
     state = 'completed';
     await click(button('Refresh evidence', root)!);
@@ -403,4 +415,44 @@ describe('the Cognitive Lab area', () => {
     expect(text(root)).not.toContain('Safety review queue');
     expect(server.requests.some((request) => request.path.startsWith(`${LAB}/beliefs`))).toBe(false);
   });
+});
+
+it('shows campaign controls and a rejected comparison for a supporting profile', async () => {
+  studioRoute = (request) => {
+    if (request.path === LAB + '/lab')
+      return {
+        supported: true,
+        version: 2,
+        operator: { available: true, code: null, reason: null },
+        status: status({
+          studies: ['cognitive-pilot/1', 'lucent-cognitive/1'],
+          campaign: { id: RUN, run: RUN, status: 'completed', completed: 2432, maximum: 2432 },
+        }),
+      };
+    if (request.path === LAB + '/runs/' + RUN)
+      return {
+        task_id: RUN,
+        state: 'completed',
+        error: null,
+        next: null,
+        events: [
+          {
+            kind: 'lucent_campaign_summary',
+            sequence: 1,
+            created_ms: Date.parse(AT),
+            detail: {
+              progress: { status: 'completed', completed: 2432, maximum: 2432 },
+              summaries: [],
+              controller: null,
+              decision: { eligible: false, complete: true, pairedTests: [], retained: [], regressions: ['planning'] },
+            },
+          },
+        ],
+      };
+    return labStudio(request);
+  };
+  const root = await open('/studio/lab/' + REF);
+  expect(text(root)).toContain('Full campaign');
+  expect(text(root)).toContain('Baseline retained');
+  expect(text(root)).toContain('Regression flags');
 });
