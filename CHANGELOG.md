@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Enable automatic updates on an eligible Magnus node directly from Fleet → Nodes.
+
 ## [0.27.0] - 2026-12-13
 
 - Add fresh and transfer results for language extraction, intent contrasts and constrained record routing.
