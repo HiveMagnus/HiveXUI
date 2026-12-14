@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AlertCircle, ArrowLeft, ExternalLink, Loader2, Pencil, Server, ShieldCheck, TerminalSquare } from 'lucide-react';
-import { enableSystemUpdatesResponseSchema, hermesInstallationsResponseSchema, nodeDetailResponseSchema, nodeForecastResponseSchema, nodeGpuResponseSchema, nodeHealthResponseSchema, roleApplicationListResponseSchema } from '@contracts/magnus/browser';
+import { hermesInstallationsResponseSchema, nodeDetailResponseSchema, nodeForecastResponseSchema, nodeGpuResponseSchema, nodeHealthResponseSchema, roleApplicationListResponseSchema } from '@contracts/magnus/browser';
 import { Badge, Button, ConfirmDialog, EmptyState, PageHeader, Skeleton, StatusDot, statusTone, LoadingRows, ResourceError, buttonClass } from '@ui';
 import { formatTime } from '@lib/format';
 import { magnus, segment } from '../../../api/client';
@@ -13,6 +13,7 @@ import { NodeCredentialCard } from '../node-credentials/node-credential';
 import { NodeDangerOperations } from '../nodes/danger-operations';
 import { AssignRoleDrawer, EditNodeDrawer } from '../nodes/node-actions';
 import { nodeError, parseDisks, parseTags } from '../nodes/nodes-api';
+import { enableSystemUpdates } from '../shared/system-updates';
 import type { AskRequest } from './ask';
 import { AgentSelfUpgradeBadge, UpgradeReadinessBadge, UpgradeReadinessPanel } from './badges';
 import { GpuTelemetryCard } from './gpu-card';
@@ -127,7 +128,7 @@ export default function NodeDetailPage() {
     setEnabling(true);
     setUpdatesError(null);
     try {
-      await magnus.post(`${path}/system-updates/enable`, enableSystemUpdatesResponseSchema);
+      await enableSystemUpdates(nodeId);
       refreshNode();
     } catch (error) {
       setUpdatesError(errorMessage(error, 'Automatic updates could not be enabled'));

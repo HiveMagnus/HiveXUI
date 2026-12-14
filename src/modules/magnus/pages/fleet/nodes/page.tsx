@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AlertCircle, AlertTriangle, ArrowUpCircle, Loader2, Pencil, Plus, Power, RefreshCcwDot, RefreshCw, Server, ShieldCheck } from 'lucide-react';
 import { systemUpdatesSummaryResponseSchema, tailscaleSummaryResponseSchema } from '@contracts/magnus/browser';
 import { Badge, Button, EmptyState, IconButton, PageHeader, StatusDot, statusTone, DataTable, sortBy, sortTime, LoadingRows, ResourceError, type DataTableColumn } from '@ui';
@@ -19,6 +19,7 @@ import { AgentUpgradeDrawer } from './agent-upgrade';
 import { NodeDangerOperations } from './danger-operations';
 import { AssignRoleDrawer, EditNodeDrawer, RegisterNodeDrawer } from './node-actions';
 import { diskSeverity, listAllNodes, nodeError, worstPersistentDisk, type NodeRow } from './nodes-api';
+import { EnableSystemUpdates } from './enable-system-updates';
 
 const TRANSIENT_POLL_MS = 5000;
 
@@ -30,7 +31,7 @@ export default function NodesPage() {
   const nodes = useMagnusResource((signal) => listAllNodes(signal), [], { pollMs: transient ? TRANSIENT_POLL_MS : undefined });
   const rows = nodes.data?.nodes;
   useEffect(() => setTransient(!!rows?.some((node) => node.status === 'PROVISIONING' || node.agent?.status === 'UPDATING')), [rows]);
-  const updates = useMagnusResource((signal) => magnus.get('/nodes/system-updates/summary', systemUpdatesSummaryResponseSchema, { signal }));
+  const updates = useMagnusResource((signal) => magnus.get('/nodes/system-updates/summary', systemUpdatesSummaryResponseSchema, { signal }), [], { pollMs: 30_000 });
   const tailscale = useMagnusResource((signal) => magnus.get('/nodes/tailscale/summary', tailscaleSummaryResponseSchema, { signal }));
   // Per-node credentials: a Magnus without them answers 404, read as null, and the panel stays away.
   const credentials = useMagnusResource((signal) => readCredentialSummary(signal), [], { enabled: canWrite });
@@ -58,6 +59,8 @@ export default function NodesPage() {
     if (canDelete && credentialSummary) void pendingBindings.refresh();
   };
   const summary = updates.data?.data;
+  const updatesNeeded = summary?.nodes.filter(({ systemUpdates }) =>
+    systemUpdates?.supported && (systemUpdates.automaticUpdates === 'disabled' || systemUpdates.automaticUpdates === 'partial'));
   const updatesById = new Map(summary?.nodes.map((node) => [node.id, node.systemUpdates]));
   const tailscaleById = new Map(tailscale.data?.data.nodes.map((node) => [node.id, node.tailscale]));
   const list = rows ?? [];
@@ -89,8 +92,8 @@ export default function NodesPage() {
       {summary ? (
         <PageItem>
           <FxPanel padding="sm" aria-label="System update readiness">
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div className="col-span-2 flex items-center gap-3 sm:col-span-1">
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+              <div className="col-span-2 flex items-center gap-3 xl:col-span-1">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-panel border border-accent bg-accent-soft text-accent"><RefreshCcwDot className="size-4" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="m-0 text-xs font-medium text-text-muted">Auto-update coverage</p>
@@ -98,7 +101,15 @@ export default function NodesPage() {
                   <FxMeter className="mt-1.5" value={summary.reporting > 0 ? (summary.enabled / summary.reporting) * 100 : null} tone={summary.reporting === 0 ? 'neutral' : summary.enabled === summary.reporting ? 'success' : 'warning'} label="Auto-update coverage" />
                 </div>
               </div>
-              <Figure label="Action needed" value={summary.actionNeeded} tone={summary.actionNeeded ? 'warning' : 'success'} />
+              <Figure className="col-span-2 xl:col-span-1" label="Action needed" value={summary.actionNeeded} tone={summary.actionNeeded ? 'warning' : 'success'}>
+                {updatesNeeded?.length ? (
+                  <ul className="m-0 grid min-w-0 flex-1 list-none gap-1 p-0" aria-label="Nodes that need automatic updates">
+                    {updatesNeeded.map((node) => (
+                      <EnableSystemUpdates key={node.id} node={node} canWrite={canWrite} refresh={updates.refresh} />
+                    ))}
+                  </ul>
+                ) : null}
+              </Figure>
               <Figure label="Reboot debt" value={summary.rebootRequired} tone={summary.rebootRequired ? 'danger' : 'success'} icon={summary.rebootRequired ? <Power className="size-4" /> : undefined} />
               <Figure label="Reporting" value={`${summary.reporting} / ${summary.total}`} />
             </div>
@@ -151,12 +162,22 @@ export default function NodesPage() {
   );
 }
 
-function Figure({ label, value, tone, icon }: { label: string; value: number | string; tone?: 'success' | 'warning' | 'danger'; icon?: React.ReactNode }) {
+function Figure({ label, value, tone, icon, children, className }: {
+  label: string;
+  value: number | string;
+  tone?: 'success' | 'warning' | 'danger';
+  icon?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}) {
   const color = tone === 'danger' ? 'glow-text-danger text-danger' : tone === 'warning' ? 'glow-text-warning text-warning' : tone === 'success' ? 'text-success' : '';
   return (
-    <div>
+    <div className={className}>
       <p className="m-0 text-xs font-medium text-text-muted">{label}</p>
-      <p className={cn('num m-0 mt-1 flex items-center gap-1.5 text-lg font-bold', color)}>{icon}{value}</p>
+      <div className="mt-1 flex items-start gap-3">
+        <p className={cn('num m-0 flex shrink-0 items-center gap-1.5 text-lg font-bold', color)}>{icon}{value}</p>
+        {children}
+      </div>
     </div>
   );
 }
