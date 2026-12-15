@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readRegistryHealth, readSuiteHealth } from './suite-health';
-import { configureEndpoint } from './transport';
+import { configureEndpoint, HiveApiError } from './transport';
 
 beforeEach(() => {
   configureEndpoint('oathweave', '/api/oathweave');
@@ -95,5 +95,25 @@ describe('fresh Studio setup', () => {
   });
   it('does not explain a server error as an empty installation', async () => {
     expect(await probe(waiting, 500)).toMatchObject({ state: 'unavailable', message: 'Readiness check failed' });
+  });
+});
+
+describe('session checks before a readiness request', () => {
+  it.each([401, 403])('reports a rejected ChatterMost session as denied (%s)', async status => {
+    configureEndpoint('chattermost', '/api/chattermost');
+    const send = vi.fn<typeof fetch>().mockRejectedValue(new HiveApiError(status, 'private service response'));
+    const rows = await readSuiteHealth(send, null);
+    expect(rows.find(row => row.product === 'chattermost')).toMatchObject({
+      state: 'denied',
+      message: 'This identity cannot inspect this product',
+    });
+  });
+
+  it('keeps a failed session service unavailable', async () => {
+    configureEndpoint('chattermost', '/api/chattermost');
+    const send = vi.fn<typeof fetch>().mockRejectedValue(new HiveApiError(503, 'private service response'));
+    const row = (await readSuiteHealth(send, null)).find(item => item.product === 'chattermost');
+    expect(row?.state).toBe('unavailable');
+    expect(row?.message).not.toContain('private');
   });
 });

@@ -25,9 +25,9 @@ describe('the probes HiveXUI knows', () => {
 });
 
 describe('magnus.agent', () => {
-  it('is done when an online node reports a running agent, and says it cannot tell which host', async () => {
+  it('needs host verification even when a linked node is running', async () => {
     const result = await runProbe('magnus.agent', context({ [NODES]: nodeList(node('node-1', 'OFFLINE', 'RUNNING'), node('node-2', 'ONLINE', 'RUNNING')) }), signal);
-    expect(result).toEqual({ state: 'done', detail: expect.stringContaining('node-2 reports a running agent') });
+    expect(result).toEqual({ state: 'partial', detail: expect.stringContaining('node-2 reports a running agent') });
     expect(result.detail).toMatch(/cannot tell which node is the Magnus host/);
   });
   it('is not done with no node, or none online with a running agent', async () => {
@@ -42,7 +42,7 @@ describe('magnus.agent', () => {
       [NODES]: { ...first, meta: { ...first.meta, total: 101, hasMore: true } },
       '/api/magnus/nodes?page=2&pageSize=100': { ...second, meta: { ...second.meta, total: 101, page: 2 } },
     });
-    expect(await runProbe('magnus.agent', fixture, signal)).toEqual({ state: 'done', detail: expect.stringContaining('node-101 reports') });
+    expect(await runProbe('magnus.agent', fixture, signal)).toEqual({ state: 'partial', detail: expect.stringContaining('node-101 reports') });
   });
   it('cannot tell without Magnus, and never asks', async () => {
     const absent = context({}, { installed: (product) => product !== 'magnus' });
