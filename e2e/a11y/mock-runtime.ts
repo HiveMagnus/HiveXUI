@@ -31,7 +31,7 @@ const PRODUCTS = {
     ardentstudio: '/api/ardentstudio',
 };
 const ISSUER = 'https://identity.example.com';
-const RUNTIME = {
+export const RUNTIME = {
   schema: 1,
   products: PRODUCTS,
   identity: {

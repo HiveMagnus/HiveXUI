@@ -2622,6 +2622,39 @@ td .badge {
 }
 
 /* ===== LOGIN AND AUTHORIZATION PORTAL ===== */
+/* A one-machine trial: a fixed line at the foot of every screen, which the shell makes room for. */
+.trial-banner {
+  position: fixed;
+  z-index: 95;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  height: var(--trial-banner);
+  place-items: center;
+  padding: 0 var(--space-4);
+  border-top: 2px solid var(--warning);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+  font-size: var(--text-sm);
+  line-height: 1.25;
+}
+:root:has(.trial-banner) {
+  --trial-banner: 2.25rem;
+}
+@media (max-width: 480px) {
+  :root:has(.trial-banner) {
+    --trial-banner: 3.25rem;
+  }
+}
+body:has(.trial-banner) {
+  padding-bottom: var(--trial-banner);
+}
+body:has(.trial-banner) .sidebar {
+  height: calc(100vh - var(--trial-banner));
+}
+
 .login-shell {
   position: relative;
   z-index: 1;

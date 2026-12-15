@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show a fixed notice on every screen of a one-machine trial, when `runtime.json` carries `"trial": true`.
+
 ## [0.28.0] - 2026-12-15
 
 - Explain full enrollment requirements on Fleet and node detail before enabling automatic updates.

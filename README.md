@@ -168,6 +168,10 @@ strictly and refuses to start on a key it does not know, so a suite installation
 `"edition"` could not roll back to an earlier image. The Ops and Agents images have no earlier
 version to roll back to.
 
+An optional `"trial": true` marks a trial that runs both servers on one machine. Every screen, sign-in
+included, then says that they share the machine and are not isolated. Leave it out everywhere else:
+an image older than this field refuses to start with it.
+
 The Agents edition does not support local mode (`"mode": "local"`): local sign-in is Cindertrace's,
 and Cindertrace is on the Ops server. An Agents UI given a local `runtime.json` refuses to start and
 says so, and it never offers the recovery sign-in.
