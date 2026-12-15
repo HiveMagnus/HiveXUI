@@ -192,9 +192,13 @@ export function Meter({
   const known = typeof value === 'number' && Number.isFinite(value);
   const percent = known ? Math.max(0, Math.min(100, (value / (max || 1)) * 100)) : 0;
   const text = valueLabel ?? (known ? `${Math.round(percent)}%` : '—');
+  // A meter must state its value. With nothing reported yet there is none, so it is a labelled picture.
+  const track = known
+    ? { role: 'meter', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': max, 'aria-valuenow': value, 'aria-valuetext': text }
+    : { role: 'img', 'aria-label': `${label}: ${valueLabel ?? 'nothing reported yet'}` };
   return (
     <div className={cn('meter', `tone-${known ? tone : 'neutral'}`, className)}>
-      <div className="meter__track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={known ? value : undefined} aria-valuetext={text}>
+      <div className="meter__track" {...track}>
         <div className="meter__fill" style={{ '--meter': `${percent}%` } as CSSProperties} />
       </div>
       <span className="meter__value">{text}</span>
