@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { button, click, mount, settle, stubApi, stubBrowser, type, type Mounted } from '../magnus/test-dom';
-import { AgentServersPage } from '.';
+import { AgentServersPage, installCommand, linkStatusCommand } from '.';
 
 let view: Mounted | undefined;
 afterEach(async () => {
@@ -94,7 +94,8 @@ it('confirms the fingerprint for an Agent join and links directly to its product
   view = await mount(<AgentServersPage view="agent-servers" currentUser={{ username: 'operator', id: 'fixture',
     permissions: ['iam:clients:read', 'iam:clients:write', 'iam:roles:write'] }} onNavigate={() => {}} onAuthExpired={() => {}} />);
   await settle();
-  expect(view.container.textContent).toContain('pending');
+  expect(view.container.textContent).toContain('Waiting for approval');
+  expect(view.container.textContent).not.toContain('Never synced');
   expect(view.container.querySelector('a[href*="?page=memories"]')).toBeNull();
 
   await click(button('Approve', view.container));
@@ -102,6 +103,8 @@ it('confirms the fingerprint for an Agent join and links directly to its product
   expect(button('Approve link', dialog)?.disabled).toBe(true);
   expect(dialog.innerHTML).not.toContain(fingerprint);
   expect(dialog.textContent).not.toContain('does not match');
+  // Where to read it again, without showing the one this page was sent.
+  expect(dialog.textContent).toContain('./hive.sh link status --config ~/.config/hive/agents-one/installation.json');
   await type(dialog.querySelector('input'), 'bbbb:bbbb:bbbb:bbbb');
   expect(dialog.textContent).toContain('does not match');
   expect(dialog.innerHTML).not.toContain(fingerprint);
@@ -141,4 +144,31 @@ it.each(['synced', 'missing', 'offline'])('keeps the Oathweave directory visible
   expect(view.container.textContent).toContain(state === 'synced' ? 'Behind Ops' : 'Unknown');
   if (state === 'synced') expect(view.container.textContent).toContain(release.version);
   expect(view.container.textContent?.includes('hive.sh agent-servers reconcile')).toBe(state === 'missing');
+});
+
+it('says what to run after creating a join token, and never puts the token in a command', async () => {
+  stubBrowser();
+  const token = 'hjt_example';
+  const api = stubApi(({ method, path }) => {
+    if (method === 'GET' && path.endsWith('/installations')) return { data: [], nextCursor: null };
+    if (method === 'POST' && path.endsWith('/join-tokens')) return { token, expiresAt: '2026-12-15T12:00:00Z' };
+    return undefined;
+  });
+  vi.stubGlobal('fetch', api.request);
+  view = await mount(<AgentServersPage view="agent-servers" currentUser={{ username: 'operator', id: 'fixture',
+    permissions: ['iam:clients:read', 'iam:clients:write', 'iam:roles:write'] }} onNavigate={() => {}} onAuthExpired={() => {}} />);
+  await settle();
+  await click(button('Create join token', view.container));
+  await settle();
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).toContain('What to do next');
+  expect(dialog.textContent).toContain('./hive.sh install --kind agents');
+  expect(dialog.textContent).not.toContain(token);
+});
+
+it('names the release of this Ops server only when it is a published one', () => {
+  expect(installCommand('4.0.14')).toBe('./hive.sh install --kind agents --release 4.0.14');
+  expect(installCommand(null)).toBe('./hive.sh install --kind agents');
+  expect(installCommand('4.0.15-rc.1; reboot')).toBe('./hive.sh install --kind agents');
+  expect(linkStatusCommand('agents-one')).toContain('/agents-one/');
 });

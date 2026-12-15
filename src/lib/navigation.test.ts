@@ -4,6 +4,8 @@ import {
   findActiveNav,
   knownAddress,
   magnusAddress,
+  pageTabs,
+  sidebarItems,
   NAV_GROUPS,
   navProducts,
   paletteScreens,
@@ -179,6 +181,35 @@ describe('sidebar products', () => {
     expect(findActiveNav(products, 'routers', null).product?.label).toBe('Emberpath');
     expect(findActiveNav(products, 'magnus', '/nodes')).toMatchObject({ product: { label: 'Magnus' }, section: { label: 'Fleet' }, item: { label: 'Nodes' } });
     expect(findActiveNav(products, 'magnus', null)).toEqual({});
+  });
+});
+
+describe('pages that share a sidebar row', () => {
+  const products = navProducts(visibleNavGroups(MAGNUS_ALL, { role: 'ADMIN', hermes: true }));
+  const magnus = products.find((product) => product.label === 'Magnus')!;
+  const rows = magnus.sections.flatMap((section) => sidebarItems(section).map((item) => item.menu ?? item.label));
+  it('keeps the Magnus sidebar short and every page reachable from a row', () => {
+    expect(rows).toHaveLength(16);
+    expect(new Set(rows).size).toBe(rows.length);
+    const reachable = magnus.sections.flatMap((section) => sidebarItems(section).flatMap((item) => [item.path, ...pageTabs({ product: magnus, section, item }).map((page) => page.path)]));
+    expect(new Set(reachable)).toEqual(new Set(magnus.sections.flatMap((section) => section.items.map((item) => item.path))));
+  });
+  it('shows the same tabs from any of the pages, and none for a page that stands alone', () => {
+    const tabs = (path: string) => pageTabs(findActiveNav(products, 'magnus', path)).map((item) => item.path);
+    expect(tabs('/fleet-readiness')).toEqual(['/', '/mission-control', '/fleet-readiness', '/fleet-timeline', '/fleet-map']);
+    expect(tabs('/')).toEqual(tabs('/fleet-map'));
+    expect(tabs('/nodes')).toEqual([]);
+  });
+  it('gives a page its own row when this session cannot open the entry above it', () => {
+    const viewer = navProducts(visibleNavGroups(only('magnus'), { role: 'VIEWER' })).find((product) => product.label === 'Magnus')!;
+    for (const section of viewer.sections) {
+      const shown = sidebarItems(section).flatMap((item) => [item.path, ...pageTabs({ section, item }).map((page) => page.path)]);
+      for (const item of section.items) expect(shown).toContain(item.path);
+    }
+  });
+  it('leads with what a product does, and finds it by that too', () => {
+    for (const product of products) if (!['Hive', 'System'].includes(product.label)) expect(product.purpose, product.label).toBeTruthy();
+    expect(searchScreens('sign-in users', paletteScreens(products)).length).toBeGreaterThan(0);
   });
 });
 

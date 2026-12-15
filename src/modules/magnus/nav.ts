@@ -10,6 +10,11 @@ export interface MagnusNavItem {
   label: string;
   icon: MagnusNavIcon;
   roles?: readonly ConsoleRole[];
+  capability?: MagnusCapability;
+  /** The sidebar's name for a page that stands for several, when its own label is too narrow. */
+  menu?: string;
+  /** The path of the sidebar entry this page is a tab of. It has no sidebar row of its own. */
+  tabOf?: string;
 }
 export interface MagnusNavSection {
   label: string;
@@ -26,16 +31,32 @@ export const MAGNUS_NAV: readonly MagnusNavSection[] = [
   {
     label: 'Fleet',
     items: [
-      { path: '/mission-control', label: 'Mission Control', icon: 'Compass' },
       { path: '/', label: 'Fleet overview', icon: 'Dashboard' },
+      { path: '/mission-control', label: 'Mission Control', icon: 'Compass', tabOf: '/' },
+      { path: '/fleet-readiness', label: 'Readiness', icon: 'Gauge', tabOf: '/' },
+      { path: '/fleet-timeline', label: 'Fleet timeline', icon: 'History', tabOf: '/' },
+      { path: '/fleet-map', label: 'Fleet map', icon: 'Map', tabOf: '/' },
       { path: '/nodes', label: 'Nodes', icon: 'Server' },
       { path: '/application-operations', label: 'Applications', icon: 'HeartPulse' },
-      { path: '/fleet-readiness', label: 'Readiness', icon: 'Gauge' },
-      { path: '/fleet-timeline', label: 'Fleet timeline', icon: 'History' },
-      { path: '/fleet-map', label: 'Fleet map', icon: 'Map' },
-      { path: '/anomalies', label: 'Anomalies', icon: 'Siren' },
-      { path: '/anomalies/remediation', label: 'Remediation', icon: 'Zap' },
+      { path: '/incidents', label: 'Fleet incidents', icon: 'Activity', menu: 'Problems' },
+      { path: '/anomalies', label: 'Anomalies', icon: 'Siren', tabOf: '/incidents' },
+      { path: '/anomalies/remediation', label: 'Remediation', icon: 'Zap', tabOf: '/incidents' },
       { path: '/notifications', label: 'Notifications', icon: 'Bell' },
+    ],
+  },
+  {
+    label: 'Agents',
+    items: [
+      { path: '/ardent', label: 'Ardent overview', icon: 'Hexagon', roles: ['ADMIN'], menu: 'Ardent agents' },
+      { path: '/ardent/profiles', label: 'Ardent profiles', icon: 'Key', roles: ['ADMIN'], tabOf: '/ardent' },
+      { path: '/ardent/installations', label: 'Ardent installations', icon: 'Server', roles: ['ADMIN'], tabOf: '/ardent' },
+      { path: '/orchestra', label: 'Hermes overview', icon: 'Hexagon', menu: 'Hermes agents', capability: 'hermes' },
+      { path: '/orchestra/profiles', label: 'Hermes profiles', icon: 'Key', tabOf: '/orchestra', capability: 'hermes' },
+      { path: '/orchestra/installations', label: 'Hermes installations', icon: 'Server', tabOf: '/orchestra', capability: 'hermes' },
+      { path: '/orchestra/skill-captures', label: 'Captured skills', icon: 'Puzzle', roles: ['ADMIN'], tabOf: '/orchestra', capability: 'hermes' },
+      { path: '/hermes-drift', label: 'Drift cockpit', icon: 'Route', tabOf: '/orchestra', capability: 'hermes' },
+      { path: '/codex', label: 'Codex overview', icon: 'Hexagon', roles: ['ADMIN'], menu: 'Codex agents' },
+      { path: '/codex/installations', label: 'Codex installations', icon: 'Server', roles: ['ADMIN'], tabOf: '/codex' },
     ],
   },
   {
@@ -44,48 +65,21 @@ export const MAGNUS_NAV: readonly MagnusNavSection[] = [
       { path: '/commands', label: 'Commands', icon: 'Terminal', roles: ['ADMIN', 'OPERATOR'] },
       { path: '/governor/operations', label: 'Fleet operations', icon: 'Sliders' },
       { path: '/rollouts', label: 'Rollouts', icon: 'Package' },
-      { path: '/incidents', label: 'Fleet incidents', icon: 'Activity' },
       { path: '/cron', label: 'Cron jobs', icon: 'Clock', roles: ['ADMIN', 'OPERATOR'] },
       { path: '/files', label: 'Files', icon: 'FileText', roles: ['ADMIN', 'OPERATOR'] },
-      { path: '/logs', label: 'Logs', icon: 'Scroll' },
-      { path: '/audit', label: 'Fleet audit', icon: 'Shield' },
-      { path: '/webhooks', label: 'Webhooks', icon: 'Webhook', roles: ['ADMIN'] },
-      { path: '/retention', label: 'Retention', icon: 'Database' },
-      { path: '/api-docs', label: 'Fleet API', icon: 'BookOpen' },
+      { path: '/logs', label: 'Logs', icon: 'Scroll', menu: 'Logs and audit' },
+      { path: '/audit', label: 'Fleet audit', icon: 'Shield', tabOf: '/logs' },
+      { path: '/retention', label: 'Retention', icon: 'Database', tabOf: '/logs' },
+      { path: '/api-docs', label: 'Fleet API', icon: 'BookOpen', menu: 'API and webhooks' },
+      { path: '/webhooks', label: 'Webhooks', icon: 'Webhook', roles: ['ADMIN'], tabOf: '/api-docs' },
     ],
   },
   {
     label: 'Provisioning',
     items: [
-      { path: '/roles', label: 'Node roles', icon: 'Key' },
-      { path: '/library', label: 'Library', icon: 'Library' },
-      { path: '/skills', label: 'Installed skills', icon: 'Puzzle' },
-    ],
-  },
-  {
-    label: 'Hermes Agent',
-    capability: 'hermes',
-    items: [
-      { path: '/orchestra', label: 'Hermes overview', icon: 'Hexagon' },
-      { path: '/orchestra/installations', label: 'Hermes installations', icon: 'Server' },
-      { path: '/orchestra/profiles', label: 'Hermes profiles', icon: 'Key' },
-      { path: '/orchestra/skill-captures', label: 'Captured skills', icon: 'Puzzle', roles: ['ADMIN'] },
-      { path: '/hermes-drift', label: 'Drift cockpit', icon: 'Route' },
-    ],
-  },
-  {
-    label: 'Ardent',
-    items: [
-      { path: '/ardent', label: 'Ardent overview', icon: 'Hexagon', roles: ['ADMIN'] },
-      { path: '/ardent/installations', label: 'Ardent installations', icon: 'Server', roles: ['ADMIN'] },
-      { path: '/ardent/profiles', label: 'Ardent profiles', icon: 'Key', roles: ['ADMIN'] },
-    ],
-  },
-  {
-    label: 'Codex',
-    items: [
-      { path: '/codex', label: 'Codex overview', icon: 'Hexagon', roles: ['ADMIN'] },
-      { path: '/codex/installations', label: 'Codex installations', icon: 'Server', roles: ['ADMIN'] },
+      { path: '/roles', label: 'Node roles', icon: 'Key', menu: 'Roles and skills' },
+      { path: '/library', label: 'Library', icon: 'Library', tabOf: '/roles' },
+      { path: '/skills', label: 'Installed skills', icon: 'Puzzle', tabOf: '/roles' },
     ],
   },
 ];
@@ -96,7 +90,7 @@ export function visibleMagnusNav(context: MagnusNavContext = {}, sections: reado
     .filter((section) => section.capability !== 'hermes' || context.hermes === true)
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => hasRoute(item.path) && (!item.roles || (context.role !== undefined && item.roles.includes(context.role)))),
+      items: section.items.filter((item) => hasRoute(item.path) && (item.capability !== 'hermes' || context.hermes === true) && (!item.roles || (context.role !== undefined && item.roles.includes(context.role)))),
     }))
     .filter((section) => section.items.length > 0);
 }

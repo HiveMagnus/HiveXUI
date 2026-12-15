@@ -7,7 +7,7 @@ import { hasRoute, matchRoute } from '../../modules/magnus/routes';
 
 export const MAGNUS = { id: 'magnus', product: 'magnus', title: 'Magnus', group: 'Magnus', icon: 'Radar', gate: { all: ['magnus'] },
   prefix: { path: FLEET_PREFIX, ownsQuery: true }, pageMovesToPrefix: true,
-  navFor: (context) => (context ? visibleMagnusNav(context) : MAGNUS_NAV).flatMap((section) => section.items.map((item) => ({ label: item.label, icon: item.icon, path: item.path, section: section.label }))),
+  navFor: (context) => (context ? visibleMagnusNav(context) : MAGNUS_NAV).flatMap((section) => section.items.map((item) => ({ label: item.label, icon: item.icon, path: item.path, section: section.label, ...(item.menu ? { menu: item.menu } : {}), ...(item.tabOf ? { tabOf: item.tabOf } : {}) }))),
   path: toConsolePath, address: (path) => (path === '/' ? FLEET_PREFIX : FLEET_PREFIX + path), pageTitle: (path) => matchRoute(path)?.route.title,
   knows: hasRoute,
   component: screen(() => import('../../modules/magnus'), (module) => module.default), loading: 'Loading Magnus…' } as const satisfies ScreenRoute;

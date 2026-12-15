@@ -16,7 +16,7 @@ const GB = 1024 ** 3;
 export const NODES = Array.from({ length: 12 }, (_, i) => {
   const id = `node-${i + 1}`;
   const east = i < 6;
-  const status = id === OFFLINE ? 'OFFLINE' : id === LOW_MEMORY ? 'DEGRADED' : 'ONLINE';
+  const status = id === OFFLINE ? 'OFFLINE' : 'ONLINE';
   const seen = status === 'OFFLINE' ? ago(95) : ago(1);
   const memory = id === LOW_MEMORY ? 91 : 34 + ((i * 13) % 31);
   return {
@@ -88,7 +88,7 @@ const DEPENDENCIES = ok({ status: 'healthy', generatedAt: ago(1), checks: [
 const application = (id: string, kind: string, nodeId: string) => ({ id, projectId: 'example', serviceId: id, nodeId, kind, status: 'pass', observedAt: ago(1), result: { status: 'pass', observedAt: ago(1), checks: [{ name: 'ready', status: 'pass', detail: 'Answered 200', method: 'GET', path: '/health', httpStatus: 200, durationMs: 18 }], releaseRevision: null } });
 const ardentProfile = (id: string, apiPort: number, running = true) => ({ id, name: id, backend: 'llamacpp', apiPort, running, a2aEnabled: true, channels: { web: true, chat: true }, error: null });
 const ARDENT = ([['node-1', [ardentProfile('lead', 9910), ardentProfile('research', 9911)]], ['node-2', [ardentProfile('ops', 9910), ardentProfile('archivist', 9911, false)]]] as const).map(([nodeId, profiles]) => ({
-  nodeId, nodeName: nodeId, hostname: `${nodeId}.example.internal`, reachable: true, error: null, installed: true, version: '3.10.2', owner: 'ardent', checkedAt: ago(1), profiles,
+  nodeId, nodeName: nodeId, hostname: `${nodeId}.example.internal`, reachable: true, error: null, installed: true, version: '3.10.2', capabilities: { studio: 2 }, owner: 'ardent', checkedAt: ago(1), profiles,
 }));
 const TIMELINE = ([
   ['command', 'info', 'uptime COMPLETED', 2, '/commands?commandId=cmd-1', 'node-3'], ['log', 'warn', 'cpu above its usual range', 31, '/anomalies', 'node-5'], ['command', 'error', 'systemctl status magnus-agent FAILED', 33, '/commands?commandId=cmd-6', OFFLINE],
@@ -161,7 +161,7 @@ const FLEET: Route[] = [
   ...DEEP,
   ['GET', /^\/api\/magnus\/console\/session$/, ok({ userId: 'usr_admin', role: 'ADMIN', capabilities: { hermes: true, terminal: false, agentVersion: '4.7.0', magnusVersion: '4.7.0', securityConsoleUrl: null } })],
   ['GET', /^\/api\/magnus\/stats\/overview$/, ok({
-    nodes: { total: 12, online: 10, offline: 1, degraded: 1, provisioning: 0 }, commands: { total: 64, running: 1, pending: 0 }, cron: { total: 3, active: 2 }, health: { avgCpuPercent: 31.4, avgMemoryPercent: 52.1, reportingNodes: 11 }, codex: CODEX,
+    nodes: { total: 12, online: 11, offline: 1, degraded: 0, provisioning: 0 }, commands: { total: 64, running: 1, pending: 0 }, cron: { total: 3, active: 2 }, health: { avgCpuPercent: 31.4, avgMemoryPercent: 52.1, reportingNodes: 11 }, codex: CODEX,
     recentCommands: COMMANDS.map((command) => ({ id: command.id, command: commandText(command), status: command.status, createdAt: command.createdAt, node: { name: command.node.hostname } })),
     recentAudit: AUDIT.map(({ id, action, timestamp, targetType, targetId }) => ({ id, action, timestamp, targetType, targetId })),
   })],

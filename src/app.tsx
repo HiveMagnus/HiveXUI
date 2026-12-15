@@ -23,6 +23,7 @@ import { ConsoleSignInRefused, parsePortalAuthorization, requiresFreshSignIn, ty
 import {
   breadcrumbs,
   findActiveNav,
+  pageTabs,
   navProducts,
   paletteScreens,
   missingNotice,
@@ -55,6 +56,7 @@ import { StoreProvider, useStoreDemand, useStoreStatus } from './lib/store';
 import { Icon, HiveSigil } from './components/icons';
 import { AuthLimitsStrip } from './components/auth-limits-strip';
 import { Breadcrumb } from './components/breadcrumb';
+import { PageTabs } from './components/page-tabs';
 import { SidebarNav } from './components/sidebar-nav';
 import { SetupNudge } from './components/setup-nudge';
 import { SignOutFailed, useSignOut } from './components/sign-out';
@@ -1049,6 +1051,8 @@ function Shell({
                     </Button>
                   </div>
                 ) : null}
+                {/* Only on the pages themselves: a record keeps its breadcrumb back to the list. */}
+                {activeNav.item?.path === where.path ? <PageTabs pages={pageTabs(activeNav)} current={where.path} /> : null}
                 {/* One failing page, or a chunk gone after an upgrade, leaves the shell working. */}
                 {/* Not keyed: IAM's sections share one page that keeps its forms between them. */}
                 <ViewBoundary label={titleFor(view)} resetKey={`${view} ${pathname}`}>

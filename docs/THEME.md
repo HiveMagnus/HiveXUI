@@ -136,8 +136,10 @@ renderer all come from it, so a new screen needs no other change. Link between p
 The top bar's `<h1>` is the last crumb of the terminal breadcrumb, and the page shows its display
 title in `PageHeader`. Do not add another title. A page owns its Refresh: the shell shows one only
 for routes marked `shellRefresh`, which read the shared store and have none of their own. The
-sidebar groups pages by product through `navProducts`; only the current product is open until
-someone opens another, and that choice is remembered in the browser. `Ctrl` or `Cmd` + `K` searches
+sidebar groups pages by product through `navProducts` and leads with what the product does; only
+the current product is open until someone opens another, and that choice is remembered in the
+browser. Pages that belong together share one sidebar entry: the others name it in `tabOf`, and the
+shell shows them as tabs above the page. `Ctrl` or `Cmd` + `K` searches
 every screen the session can see.
 
 ## Narrow screens

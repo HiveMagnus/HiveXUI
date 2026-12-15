@@ -209,18 +209,18 @@ test('the provider drawer says why a moved base URL needs the secret again, with
   // Nothing is asked while the provider stays on its server, even on another path.
   await drawer.getByLabel('Base URL').fill('https://router-a.example.com/api/v2');
   await expect(form.getByRole('status')).toHaveCount(0);
-  await expect(drawer.getByText('Leave blank to keep the current secret')).toBeVisible();
+  await expect(drawer.getByText('Leave blank to keep the current key')).toBeVisible();
   await drawer.getByLabel('Base URL').fill('https://elsewhere.example.net/v1');
   const notice = form.getByRole('status');
   await expect(notice).toContainText('The base URL now points to a different server (https://elsewhere.example.net)');
-  await expect(notice).toContainText('enter the auth secret again');
+  await expect(notice).toContainText('enter the API key again');
   await expect(notice).toContainText('"x-api-token"');
-  await expect(drawer.getByLabel('Auth Secret')).toHaveAttribute('aria-invalid', 'true');
+  await expect(drawer.getByLabel('API key')).toHaveAttribute('aria-invalid', 'true');
   await page.waitForTimeout(500);
   const results = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
   // Typing the secret and a real header value clears the notice.
-  await drawer.getByLabel('Auth Secret').fill('synthetic-secret');
+  await drawer.getByLabel('API key').fill('synthetic-secret');
   await drawer.getByLabel('Default Headers (JSON object)').fill('{"x-api-token":"synthetic-header","x-title":"Hive"}');
   await expect(form.getByRole('status')).toHaveCount(0);
 });

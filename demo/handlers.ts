@@ -78,6 +78,7 @@ const summary = (p: (typeof PROVIDERS)[number] | undefined) => ({ id: p!.id, slu
 const ALIASES = [
   { id: 'al_1', alias: 'default', providerId: 'prv_a', upstreamModel: 'model-large', enabled: true, description: 'General purpose', createdAt: T0, updatedAt: T1, provider: summary(PROVIDERS[0]) },
   { id: 'al_2', alias: 'local', providerId: 'prv_b', upstreamModel: 'local-7b', enabled: true, description: null, createdAt: T0, updatedAt: T1, provider: summary(PROVIDERS[1]) },
+  { id: 'al_3', alias: 'coding', providerId: 'prv_a', upstreamModel: 'model-large', enabled: true, description: 'Writing and reviewing code', createdAt: T0, updatedAt: T1, provider: summary(PROVIDERS[0]) },
 ];
 const ROUTE_RULES = [
   { id: 'rr_1', name: 'Prefer local', kind: 'PROVIDER_PREFERENCE', priority: 100, enabled: true,

@@ -34,7 +34,7 @@ export default function AnomaliesPage() {
           title="Anomalies"
           eyebrow="Fleet"
           icon={<Siren className="size-5" />}
-          description="Fleet-wide anomaly feed with correlation drill-down."
+          description="Unusual readings on your hosts. Open one to see what happened around it."
           actions={
             <>
               <Link href="/anomalies/remediation" className={buttonClass({ size: 'sm', className: 'no-underline' })}><Zap className="size-4" />Auto-remediation</Link>

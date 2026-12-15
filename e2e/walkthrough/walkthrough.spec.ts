@@ -39,7 +39,7 @@ test('every sidebar screen', async ({ page }, info) => {
   await openSidebar(page);
   const labels = await page.locator('#product-navigation nav .nav-item').evaluateAll((rows) =>
     rows.map((row) => {
-      const product = row.closest('.nav-product')?.querySelector('.nav-product__name')?.textContent ?? '';
+      const product = row.closest('.nav-product')?.querySelector('.nav-product__name small')?.textContent ?? row.closest('.nav-product')?.querySelector('.nav-product__name')?.textContent ?? '';
       return [product, row.querySelector('span')?.textContent ?? ''].filter(Boolean).join(' ');
     }),
   );
@@ -55,6 +55,16 @@ test('every sidebar screen', async ({ page }, info) => {
     const name = `${String(index + 1).padStart(2, '0')}-${slug(label)}.png`;
     await page.screenshot({ path: join(directory, name), fullPage: true });
     report.push(`${name}  ${new URL(page.url()).pathname}${new URL(page.url()).search}${errors.length > before ? '  PAGE ERROR: ' + errors.slice(before).join(' | ') : ''}`);
+    // Pages that share this sidebar row are tabs above it.
+    const related = await page.locator('.page-tabs a:not([aria-current])').evaluateAll((links) => links.map((link) => ({ text: link.textContent ?? '', href: link.getAttribute('href')! })));
+    for (const { text, href } of related) {
+      const tabErrors = errors.length;
+      await page.locator(`.page-tabs a[href="${href}"]`).click();
+      await settle(page);
+      const tab = `${String(index + 1).padStart(2, '0')}-${slug(`${label} ${text}`)}.png`;
+      await page.screenshot({ path: join(directory, tab), fullPage: true });
+      report.push(`${tab}  ${new URL(page.url()).pathname}${errors.length > tabErrors ? '  PAGE ERROR: ' + errors.slice(tabErrors).join(' | ') : ''}`);
+    }
   }
   await info.attach('screens', { body: report.join('\n'), contentType: 'text/plain' });
   await info.attach('unmocked', { body: [...new Set(unmocked)].join('\n'), contentType: 'text/plain' });

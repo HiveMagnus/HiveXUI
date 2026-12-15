@@ -36,8 +36,16 @@ for (const edition of ['ops', 'agents'] as const)
     await expect(rows(page).first()).toBeVisible();
     await openSidebar(page);
     const count = await rows(page).count();
-    expect(count).toBeGreaterThan(edition === 'ops' ? 40 : 10);
-    const found: string[] = [];
+        const found: string[] = [];
+    let opened = 0;
+    const check = async () => {
+      opened++;
+      const at = new URL(page.url()).pathname + new URL(page.url()).search;
+      for (const item of await unanswered(page)) found.push(`${at} unanswered ${item}`);
+      for (const text of await page.locator('#root [role="alert"]:visible').allInnerTexts()) if (text.trim()) found.push(`${at} alert: ${text.replace(/\s+/g, ' ').slice(0, 120)}`);
+      const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      for (const violation of axe.violations) found.push(`${at} axe ${violation.id}: ${violation.nodes[0]?.target.join(' ')}`);
+    };
     for (let index = 0; index < count; index++) {
       // Studio is fullscreen and has no sidebar: start again for the next row.
       if (!(await rows(page).first().isVisible())) await page.goto(ORIGIN[edition] + '/');
@@ -45,12 +53,15 @@ for (const edition of ['ops', 'agents'] as const)
       await openSidebar(page);
       await rows(page).nth(index).click();
       await settle(page);
-      const at = new URL(page.url()).pathname + new URL(page.url()).search;
-      for (const item of await unanswered(page)) found.push(`${at} unanswered ${item}`);
-      for (const text of await page.locator('#root [role="alert"]:visible').allInnerTexts()) if (text.trim()) found.push(`${at} alert: ${text.replace(/\s+/g, ' ').slice(0, 120)}`);
-      const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-      for (const violation of axe.violations) found.push(`${at} axe ${violation.id}: ${violation.nodes[0]?.target.join(' ')}`);
+      await check();
+      // Pages that share this sidebar row are tabs above it.
+      for (const href of await page.locator('.page-tabs a:not([aria-current])').evaluateAll((links) => links.map((link) => link.getAttribute('href')!))) {
+        await page.locator(`.page-tabs a[href="${href}"]`).click();
+        await settle(page);
+        await check();
+      }
     }
+    expect(opened).toBeGreaterThan(edition === 'ops' ? 60 : 14);
     expect([...new Set(found)]).toEqual([]);
     expect(problems).toEqual([]);
   });

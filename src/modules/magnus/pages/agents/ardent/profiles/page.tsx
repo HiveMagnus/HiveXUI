@@ -3,7 +3,7 @@ import { ArrowUpRight, BookOpen, Plus, Radio } from 'lucide-react';
 import { Badge, Button, EmptyState, PageHeader, LoadingRows, ResourceError, buttonClass } from '@ui';
 import { useMagnusResource } from '../../../../api/use-resource';
 import { FxPanel, PageItem } from '../../../../effects';
-import Link, { useRouter } from '../../../../navigation';
+import Link, { useRouter, useSearchParams } from '../../../../navigation';
 import { ADMIN_ONLY, RequireRole } from '../../../../session';
 import { listInstallations, listProfiles } from '../api';
 import { parseProfileRef, profileHref } from '../logic';
@@ -16,8 +16,10 @@ export default function ArdentProfilesPage() {
   });
   const router = useRouter();
   const data = inventory.data;
-  // Open by default on an empty fleet, where creating an agent is the only thing to do.
-  const [creating, setCreating] = useState<boolean | null>(null);
+  // Open by default on an empty fleet, where creating an agent is the only thing to do, and for a
+  // link that asks for it (the home page's New Agent).
+  const asked = useSearchParams().get('create') === '1';
+  const [creating, setCreating] = useState<boolean | null>(asked ? true : null);
   const showWizard = creating ?? (data !== undefined && data.profiles.length === 0);
   const unreachable = data?.installations.filter((item) => !item.reachable) ?? [];
   return (

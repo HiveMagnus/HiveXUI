@@ -39,7 +39,7 @@ export default function IncidentsPage() {
           title="Fleet incidents"
           eyebrow={<span className="text-danger">Evidence, not execution</span>}
           icon={<ShieldAlert className="size-5" />}
-          description="A redacted operating picture. Suggested remediation remains a dry run until explicitly confirmed elsewhere."
+          description="Problems across your hosts, with suggested fixes. Nothing runs until someone confirms it."
           actions={
             <>
               {productEnabled('cindertrace') ? <Link href="/security-fusion/cases" className={buttonClass({ size: 'sm' })}><ExternalLink className="size-4" />Correlated security cases</Link> : null}
