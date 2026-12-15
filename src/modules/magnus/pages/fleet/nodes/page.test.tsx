@@ -19,14 +19,14 @@ const enablePath = '/nodes/target/system-updates/enable';
 const enableLabel = 'Enable auto-updates on target';
 const affected = () => document.querySelector('[aria-label="Nodes that need automatic updates"]')!;
 
-async function load(role: string, respond?: () => unknown) {
+async function load(role: string, respond?: () => unknown, enrollmentRequired = false) {
   let posture = basePosture;
   const stub = stubApi(({ method, path }) => {
     if (path === '/console/session') return { success: true, data: { userId: 'alice', role, capabilities: { hermes: false, terminal: false, agentVersion: '1.1.1', magnusVersion: '1.1.1', securityConsoleUrl: null } } };
     if (path.startsWith('/nodes?')) return { success: true, data: [], meta: { total: 0, page: 1, pageSize: 100, hasMore: false } };
     if (path === summaryPath) {
       const nodes = [
-        node('target', posture),
+        { ...node('target', posture), systemUpdateEnrollmentRequired: enrollmentRequired },
         node('offline', { ...basePosture, automaticUpdates: 'disabled' }, 'OFFLINE'),
         node('current', enabledPosture),
         node('unsupported', { ...basePosture, supported: false, automaticUpdates: 'unsupported' }),
@@ -74,6 +74,14 @@ it('enables only the selected online node with one click and reconciles with the
   await click(button('Refresh'));
   expect(mounted.container.textContent).toContain('2 / 4 enabled');
   expect(affected().textContent).not.toContain('target');
+  await mounted.unmount();
+});
+
+it('explains the enrollment prerequisite without offering a mutation', async () => {
+  const { stub, mounted } = await load('ADMIN', undefined, true);
+  expect(affected().textContent).toContain('full Magnus node enrollment');
+  expect(button(enableLabel, affected())).toBeUndefined();
+  expect(stub.mutations()).toEqual([]);
   await mounted.unmount();
 });
 

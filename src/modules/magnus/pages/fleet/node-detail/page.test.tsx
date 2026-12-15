@@ -25,7 +25,7 @@ vi.mock('@xterm/addon-fit', () => ({ FitAddon: class { fit() {} } }));
 
 const AT = '2026-11-05T12:00:00.000Z';
 const NODE = {
-  id: 'node-1', name: 'node one', hostname: 'node-1.example.com', ipAddress: '192.0.2.10', port: 4100, status: 'ONLINE', os: 'linux', arch: 'x64', tags: '[]', metadata: '{}', roleId: null,
+  systemUpdateEnrollmentRequired: false, id: 'node-1', name: 'node one', hostname: 'node-1.example.com', ipAddress: '192.0.2.10', port: 4100, status: 'ONLINE', os: 'linux', arch: 'x64', tags: '[]', metadata: '{}', roleId: null,
   lastHeartbeatAt: AT, createdAt: AT, updatedAt: AT, role: null, upgradeReadiness: null,
   agent: { id: 'agent-1', nodeId: 'node-1', version: '1.1.1', status: 'RUNNING', pid: 1, startedAt: AT, lastCheckIn: AT, capabilities: '{}' },
 };
@@ -61,6 +61,19 @@ afterEach(() => {
   clearAccess();
   vi.unstubAllGlobals();
   document.body.innerHTML = '';
+});
+
+it('explains enrollment on node detail before offering an update', async () => {
+  const { mounted } = await load('ADMIN', false, { systemUpdateEnrollmentRequired: true }, {
+    ...HEALTH, systemUpdates: JSON.stringify({
+      supported: true, platform: 'ubuntu', automaticUpdates: 'partial', unattendedUpgradesInstalled: true,
+      periodicUpdateListsEnabled: true, periodicUnattendedUpgradeEnabled: true, fullUpgradePolicyEnabled: false,
+      timers: [], rebootRequired: false, rebootRequiredPackages: [],
+    }),
+  });
+  expect(mounted.container.textContent).toContain('full Magnus node enrollment');
+  expect(button('Enable automatic updates')).toBeUndefined();
+  await mounted.unmount();
 });
 
 describe('terminal controls on node detail', () => {

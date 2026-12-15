@@ -1,3 +1,4 @@
+import { enrollmentNotice } from '../shared/system-updates';
 import type { ReactNode } from 'react';
 import { z } from 'zod';
 import { Power, RefreshCcwDot } from 'lucide-react';
@@ -16,7 +17,7 @@ export function Row({ label, children, mono }: { label: ReactNode; children: Rea
   );
 }
 
-export function SystemUpdatesCard({ updates, canEnable, online, enabling, error, onEnable }: { updates: SystemUpdates | null; canEnable: boolean; online: boolean; enabling: boolean; error: string | null; onEnable: () => void }) {
+export function SystemUpdatesCard({ updates, canEnable, enrollmentRequired, online, enabling, error, onEnable }: { updates: SystemUpdates | null; canEnable: boolean; enrollmentRequired: boolean; online: boolean; enabling: boolean; error: string | null; onEnable: () => void }) {
   return (
     <FxPanel
       fxTone={updates?.rebootRequired ? 'danger' : 'accent'}
@@ -43,6 +44,7 @@ export function SystemUpdatesCard({ updates, canEnable, online, enabling, error,
             {updates.timers.map((timer) => <Row key={timer.name} label={timer.name} mono>{timer.state}</Row>)}
           </dl>
           {updates.supported && updates.automaticUpdates !== 'enabled' && canEnable ? (
+            enrollmentRequired ? <p className="m-0 text-sm text-text-muted">{enrollmentNotice}</p> :
             <Button size="sm" variant="primary" className="justify-self-start" disabled={!online} loading={enabling} icon={<RefreshCcwDot className="size-4" />} onClick={onEnable}>
               {enabling ? 'Enabling…' : 'Enable automatic updates'}
             </Button>

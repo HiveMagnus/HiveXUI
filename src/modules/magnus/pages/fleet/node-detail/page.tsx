@@ -248,7 +248,7 @@ export default function NodeDetailPage() {
             <ServiceChecksCard services={parseServices(health?.services)} />
           </div>
           <div className="page-stack min-w-0">
-            <SystemUpdatesCard updates={parseSystemUpdates(health?.systemUpdates)} canEnable={canWrite} online={online} enabling={enabling} error={updatesError} onEnable={() => setPending({ title: 'Enable automatic updates', message: `Enable unattended apt update and apt upgrade on "${node.name}"? Magnus will install unattended-upgrades and enable the apt timers.`, label: 'Enable updates', action: enableUpdates })} />
+            <SystemUpdatesCard updates={parseSystemUpdates(health?.systemUpdates)} canEnable={canWrite} enrollmentRequired={node.systemUpdateEnrollmentRequired === true} online={online} enabling={enabling} error={updatesError} onEnable={() => setPending({ title: 'Enable automatic updates', message: `Enable unattended apt update and apt upgrade on "${node.name}"? Magnus will install unattended-upgrades and enable the apt timers.`, label: 'Enable updates', action: enableUpdates })} />
             <WazuhCard wazuh={parseWazuh(health?.wazuh)} />
             <DiskCard disks={health?.disks} />
             <ForecastCard forecasts={forecastResource.data?.data.forecasts ?? []} />
