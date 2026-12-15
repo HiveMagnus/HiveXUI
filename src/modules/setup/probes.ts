@@ -91,7 +91,7 @@ const ardentPackages: Probe = async (context, signal) => {
 /**
  * `magnus.agent`: a Magnus node reports a running agent. The Registry's installation record and
  * Magnus's node list share no host name or address the browser may see, so HiveXUI cannot tell
- * which node is the Magnus host. Any online node with a running agent counts, and the detail says so.
+ * which node is the Magnus host. An online node alone is only partial evidence.
  */
 const magnusAgent: Probe = async (context, signal) => {
   if (!context.installed('magnus')) return { state: 'unknown', detail: 'Magnus is not part of this UI, so it cannot be checked here.' };
@@ -101,8 +101,8 @@ const magnusAgent: Probe = async (context, signal) => {
     if (answer.meta.page !== page) throw new Error('Magnus returned the wrong node page');
     const names = answer.data.filter((node) => node.status === 'ONLINE' && node.agent?.status === 'RUNNING').map((node) => node.name);
     if (names.length > 0) return {
-      state: 'done',
-      detail: `${names.length === 1 ? `${names[0]} reports` : `${names.length} nodes report`} a running agent. The UI cannot tell which node is the Magnus host, so any online node counts.`,
+      state: 'partial',
+      detail: `${names.length === 1 ? `${names[0]} reports` : `${names.length} nodes report`} a running agent. The UI cannot tell which node is the Magnus host, so run ./hive.sh magnus-agent status on Ops to verify.`,
     };
     if (!answer.meta.hasMore) return {
       state: 'not-done',
