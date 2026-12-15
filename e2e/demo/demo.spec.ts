@@ -55,6 +55,29 @@ for (const edition of ['ops', 'agents'] as const)
     expect(problems).toEqual([]);
   });
 
+/** Pages behind a click, which the sidebar does not list. */
+const DEEPER = {
+  ops: ['/fleet/nodes/node-9', '/fleet/anomalies/anm-1', '/fleet/ardent/profiles/node-1~lead', '/agents/node-1~lead', '/security-fusion/cases/case-1', '/studio/new', '/?page=hive&intent=improve'],
+  agents: ['/?page=memories&memoryTab=sessions&workspace=default', '/?page=traces&trace=tr_1'],
+} as const;
+for (const [edition, paths] of Object.entries(DEEPER)) {
+  test(`${edition}: pages behind a click load in full`, async ({ page }) => {
+    for (const path of paths) {
+      await page.goto((edition === 'ops' ? OPS_ORIGIN : AGENTS_ORIGIN) + path, { waitUntil: 'networkidle' });
+      await expect(page.getByRole('heading').first()).toBeVisible();
+      expect(await page.evaluate(() => (window as unknown as { hiveDemo: { unanswered: string[] } }).hiveDemo.unanswered), path).toEqual([]);
+      await expect(page.locator('[role=alert]:visible'), path).toHaveCount(0);
+    }
+  });
+}
+
+test('a side panel opens below the demo strip', async ({ page }) => {
+  await page.goto(OPS_ORIGIN + '/?page=agent-servers');
+  await page.getByRole('button', { name: 'Approve' }).click();
+  const [strip, title] = [await page.locator('.demo-banner').boundingBox(), await page.getByRole('heading', { name: 'Approve agents-lab' }).boundingBox()];
+  expect(title!.y).toBeGreaterThanOrEqual(strip!.y + strip!.height);
+});
+
 test('a visitor walks from Ops to the Agent server and back', async ({ page, context }) => {
   const problems = watch(page);
   await page.goto(OPS_ORIGIN + '/?page=agent-servers');

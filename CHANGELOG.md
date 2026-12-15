@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a click-through demo of the Ops and Agent server consoles that runs without a server (`npm run build:demo`, docs/DEMO.md). Product builds fail if they contain any of it.
+- Stop announcing a meter without a value to screen readers when no host has reported yet.
+
 ## [0.28.0] - 2026-12-15
 
 - Explain full enrollment requirements on Fleet and node detail before enabling automatic updates.

@@ -24,7 +24,7 @@ export function chatRoutes(now: () => number, send: (event: ChatEvent) => void, 
     send({ event: 'posted', data: { post: JSON.stringify(reply), channel_type: 'O', sender_name: `@${CHAT_AGENT.username}` }, broadcast: { channel_id: channel }, seq: count });
   }, 900);
   return [
-    ['POST', /^\/api\/chat\/api\/v4\/users\/ids$/, PEOPLE],
+    ['POST', /^\/api\/chat\/api\/v4\/users\/(ids|search)$/, PEOPLE],
     ['GET', /^\/api\/chat\/api\/v4\/users\/(cu[a-z0-9]+)$/, (match: RegExpMatchArray) => PEOPLE.find((user) => user.id === match[1]) ?? CHAT_ME],
     ['GET', /^\/api\/chat\/api\/v4\/channels\/([^/]+)\/posts(\?.*)?$/, (match: RegExpMatchArray, url: URL) => list(url.searchParams.has('before') ? [] : posts[match[1]!] ?? [])],
     ['GET', /^\/api\/chat\/api\/v4\/posts\/([^/]+)\/thread$/, (match: RegExpMatchArray) => list(Object.values(posts).flat().filter((post) => post.id === match[1] || post.root_id === match[1]))],

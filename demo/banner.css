@@ -25,6 +25,8 @@
 .demo-banner ~ #root .app-shell { min-height: calc(100vh - var(--demo-banner)); }
 .demo-banner ~ #root .sidebar { top: var(--demo-banner); height: calc(100vh - var(--demo-banner)); }
 .demo-banner ~ #root .topbar { top: var(--demo-banner); }
+/* Side panels and their backdrop open below the strip, so it never covers a panel's title. */
+body:has(.demo-banner) :is(.drawer, .scrim, .modal-center) { top: var(--demo-banner); }
 @media (max-width: 920px) {
   .demo-banner ~ #root .sidebar { z-index: 90; }
   .demo-banner p:first-child { white-space: nowrap; }

@@ -475,7 +475,7 @@ export const ROUTES: Route[] = [
   ['GET', /^\/api\/emberpath\/hive\/incidents$/, { data: [] }],
   // Oathweave: the resource principal its pages check before they load
   ['GET', /^\/api\/iam\/auth\/me$/, { user: { id: ADMIN.id, username: ADMIN.username, displayName: ADMIN.displayName, roles: ADMIN.roles, permissions: ADMIN.permissions } }],
-  ['GET', /^\/api\/iam\/health(\/live)?$/, { status: 'ok' }],
+  ['GET', /^\/api\/iam\/health(\/live)?$/, { status: 'healthy' }],
   ['GET', /^\/api\/iam\/users(\?.*)?$/, { users: IAM_USERS, total: IAM_USERS.length, page: 1, limit: 100 }],
   ['GET', /^\/api\/iam\/roles$/, { roles: IAM_ROLES }],
   // ChatterMost (native Mattermost-compatible API under /api/chat/api/v4, admin under /api/chat/admin)
@@ -678,7 +678,7 @@ const MOCK_ROUTES: Route[] = [
   studioRoute('GET', '\\/projects(\\?.*)?', { projects: [studio.summary(), studio.summary({ id: studio.OTHER_PROJECT_ID, name: 'Market scan' })] }),
   studioRoute('GET', `\\/projects\\/${studio.PROJECT_ID}`, studio.project()),
   studioRoute('GET', `\\/projects\\/${studio.PROJECT_ID}\\/snapshot`, studio.snapshot({ conversations: [studio.conversation()], summary: studio.summary({ access: { mode: 'members', role: 'owner' } } as never) })),
-  studioRoute('GET', `\\/conversations\\/[^/]+\\/messages(\\?.*)?`, { messages: [studio.message()] }),
+  studioRoute('GET', `\\/conversations\\/[^/]+\\/messages(\\?.*)?`, { messages: [studio.message()], next_after: null }),
   studioRoute('GET', '\\/agents(\\?.*)?', { agents: [studio.agent()] }),
   studioRoute('GET', '\\/templates(\\?.*)?', { templates: [studio.templateSummary()] }),
   studioRoute('GET', `\\/projects\\/${studio.PROJECT_ID}\\/deliverables`, { deliverables: [], imports: [] }),

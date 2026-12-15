@@ -27,7 +27,7 @@ export const NODES = Array.from({ length: 12 }, (_, i) => {
     nodeCredential: { state: 'active', origin: 'ENROLLMENT_TOKEN', boundAt: ago(DAY * 30), lastUsedAt: seen, keyFingerprint: String(i + 10).repeat(8), evidenceSigning: true, legacyUse: null },
     health: {
       timestamp: seen, cpuUsagePercent: id === LOW_MEMORY ? 71.5 : 8 + ((i * 17) % 43), cpuCores: i % 4 === 3 ? 4 : 8, memoryTotalBytes: 32 * GB, memoryUsedBytes: Math.round(32 * GB * memory / 100), memoryPercent: memory,
-      swapTotalBytes: 4 * GB, swapUsedBytes: id === LOW_MEMORY ? 3 * GB : 0, disks: JSON.stringify([{ mountPoint: '/', filesystem: 'ext4', totalBytes: 480 * GB, usedBytes: (90 + i * 21) * GB, availableBytes: (390 - i * 21) * GB, usagePercent: Math.round((90 + i * 21) / 4.8) }]),
+      swapTotalBytes: 4 * GB, swapUsedBytes: id === LOW_MEMORY ? 3 * GB : 0, disks: JSON.stringify([{ mountPoint: '/', filesystem: 'ext4', totalBytes: 480 * GB, usedBytes: (90 + i * 21) * GB, freeBytes: (390 - i * 21) * GB, usagePercent: Math.round((90 + i * 21) / 4.8) }]),
     },
   };
 });
@@ -95,7 +95,70 @@ const TIMELINE = ([
   ['notification', 'critical', 'node-12 went offline', 90, '/notifications', OFFLINE], ['log', 'critical', 'memory above its usual range', 124, '/anomalies', LOW_MEMORY], ['deploy', 'info', 'Agent rollout finished', 60 * 26, '/rollouts', null],
 ] as const).map(([type, severity, title, minutes, href, node]) => ({ type, severity, title, node, timestamp: ago(minutes), href }));
 
+// ---------------------------------------------------------------- one agent, one anomaly, one host's history
+/** The last `count` samples up to now, oldest first, wandering around `middle`. */
+const samples = (count: number, everyMinutes: number, middle: number) => Array.from({ length: count }, (_, i) => ({ at: ago((count - 1 - i) * everyMinutes), value: Math.round((middle + 4 * Math.sin(i / 3) + (i % 3)) * 10) / 10 }));
+const snapshot = (node: Node, at: string, cpu: number, memory: number) => ({
+  id: `hs-${node.id}-${at}`, nodeId: node.id, ...node.health, timestamp: at, cpuUsagePercent: cpu, memoryPercent: memory, cpuLoadAverage: JSON.stringify([1.2, 1.1, 0.9]), services: '[]', wazuh: '{}', systemUpdates: '{}', cockpitAvailable: false, source: 'agent',
+  network: JSON.stringify([{ name: 'eth0', rxBytes: 8 * GB, txBytes: 3 * GB, rxErrors: 0, txErrors: 0, ipAddress: node.ipAddress }]),
+});
+const MINUTES: Record<string, number> = { '1h': 60, '6h': 360, '24h': 1440, '7d': 7 * DAY, '30d': 30 * DAY };
+const task = (id: string, prompt: string, minutes: number) => ({ id, state: 'completed', prompt, result: 'Done.', error: null, backend: 'llamacpp', created_ms: NOW_MS - minutes * 60_000 });
+/** What each tab of an agent's page reads. */
+const PROFILE: Record<string, (id: string) => unknown> = {
+  status: () => ({ backend: 'llamacpp' }),
+  tasks: () => ({ tasks: [task('task-1', 'Summarize what changed in the release notes since Thursday.', 22), task('task-2', 'Check the chapter draft for claims without a source.', 190)] }),
+  config: (id) => ({ text: `[agent]\nname = "${id}"\n\n[providers]\nselected = "llamacpp"\n\n[providers.llamacpp]\nbase_url = "http://127.0.0.1:8080"\nmodel = "local-7b"\n`, revision: 'demo-1' }),
+  'identity/soul': (id) => ({ text: `# ${id}\n\nAnswer plainly. Cite a source for every claim.\n`, revision: 'demo-1' }),
+  'identity/identity': (id) => ({ text: `You are ${id}, an Ardent agent in the example installation.\n`, revision: 'demo-1' }),
+  providers: () => ({ selected: 'llamacpp', llamacpp: { state: 'ready', model: 'local-7b' }, codex: { state: 'not configured' } }),
+  channels: () => ({ web: { enabled: true, state: 'ready' }, chat: { enabled: true, state: 'connected' } }),
+  peers: () => ({ peers: [] }),
+  skills: () => ({ skills: [{ name: 'log-digest', description: 'Group repeated log lines and report what changed since yesterday.', hash: 'd'.repeat(64), enabled: true }, { name: 'citation-check', description: 'Check that every claim in a draft has a source.', hash: 'e'.repeat(64), enabled: true }] }),
+  'memory/status': (id) => ({ status: 'ready', agent_id: `ardent-${id}`, workspace_id: 'ardent-agents', retrieval: 'ready', storage: 'ready', reason: null }),
+};
+const DEEP: Route[] = [
+  ['GET', /^\/api\/magnus\/nodes\/(node-\d+)\/health\/timeseries(\?.*)?$/, (match: RegExpMatchArray, url: URL) => {
+    const node = findNode(match[1]);
+    if (!node) return missing;
+    const found = samples(48, (MINUTES[url.searchParams.get('period') ?? '1h'] ?? 60) / 48, url.searchParams.get('metric') === 'memory' ? node.health.memoryPercent - 4 : node.health.cpuUsagePercent);
+    const values = found.map((item) => item.value);
+    return ok({ timestamps: found.map((item) => item.at), values, min: Math.min(...values), max: Math.max(...values), avg: values.reduce((sum, value) => sum + value, 0) / values.length });
+  }],
+  ['GET', /^\/api\/magnus\/nodes\/(node-\d+)\/health\/history(\?.*)?$/, (match: RegExpMatchArray) => {
+    const node = findNode(match[1]);
+    if (!node) return missing;
+    const memory = samples(60, 2, node.health.memoryPercent - 4);
+    return ok(samples(60, 2, node.health.cpuUsagePercent).map((item, i) => snapshot(node, item.at, item.value, memory[i]!.value)).reverse());
+  }],
+  ['GET', /^\/api\/magnus\/hermes\/installations$/, ok([])],
+  ['GET', /^\/api\/magnus\/assistant\/conversations\?.*$/, ok({ conversations: [], total: 0 })],
+  ['GET', /^\/api\/magnus\/agents\/upgrade\/eligibility(\?.*)?$/, ok({
+    version: '4.7.0', serverVersion: '4.7.0', upgradesEnabled: true, disabledReason: null, prerelease: false, release: { verified: true, integrity: 'sha512-example', reason: null }, latestRun: null,
+    nodes: NODES.map((node) => ({ nodeId: node.id, name: node.name, version: '4.7.0', eligible: false, code: 'CURRENT', reason: 'Already on 4.7.0', upgrade: null, layout: 'versioned', managed: true, preflight: null })),
+  })],
+  ['GET', /^\/api\/magnus\/anomalies\/event\/(anm-\d)\/correlation$/, (match: RegExpMatchArray) => {
+    const found = ANOMALIES.find((item) => item.id === match[1]);
+    if (!found) return missing;
+    const related = ANOMALIES.filter((item) => item.nodeId === found.nodeId);
+    return ok({
+      anomaly: found,
+      group: { id: `group-${found.nodeId}`, timeWindow: { start: ago(130), end: ago(2) }, anomalies: related, affectedNodes: [found.nodeId], metrics: related.map((item) => item.metric), pattern: 'single-node pressure', relatedCommands: COMMANDS.filter((command) => command.nodeId === found.nodeId).map((command) => ({ id: command.id, nodeId: command.nodeId, command: commandText(command), status: command.status, createdAt: command.createdAt })) },
+      analysis: { blastRadius: 'single-node', suspectedTriggers: ['The nightly index rebuild is still running'], recommendedActions: ['Check what is using memory on this node', 'Move the index rebuild to a larger node'], summary: `${found.metric} on ${found.nodeId} has stayed above its usual range.` },
+    });
+  }],
+  ['GET', /^\/api\/magnus\/ardent\/installations\/(node-\d+)\/profiles\/([a-z]+)\/([a-z/]+)(\?.*)?$/, (match: RegExpMatchArray) => {
+    const known = ARDENT.some((item) => item.nodeId === match[1] && item.profiles.some((profile) => profile.id === match[2]));
+    const read = PROFILE[match[3]!];
+    return known && read ? ok(read(match[2]!)) : missing;
+  }],
+  ['GET', /^\/api\/ardentstudio\/v1\/projects\/hivemem-servers$/, { mode: 'linked', servers: [{ id: AGENT_SERVER }] }],
+  ['GET', /^\/api\/ardentstudio\/v1\/projects\/[^/]+\/tasks\?.*state=finished.*$/, { tasks: [] }],
+  ['GET', /^\/api\/iam\/installations\/[a-z-]+\/roles(\?.*)?$/, { accessMode: 'explicit', assignments: [], nextCursor: null }],
+];
+
 const FLEET: Route[] = [
+  ...DEEP,
   ['GET', /^\/api\/magnus\/console\/session$/, ok({ userId: 'usr_admin', role: 'ADMIN', capabilities: { hermes: true, terminal: false, agentVersion: '4.7.0', magnusVersion: '4.7.0', securityConsoleUrl: null } })],
   ['GET', /^\/api\/magnus\/stats\/overview$/, ok({
     nodes: { total: 12, online: 10, offline: 1, degraded: 1, provisioning: 0 }, commands: { total: 64, running: 1, pending: 0 }, cron: { total: 3, active: 2 }, health: { avgCpuPercent: 31.4, avgMemoryPercent: 52.1, reportingNodes: 11 }, codex: CODEX,

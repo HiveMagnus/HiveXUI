@@ -8,6 +8,7 @@ import { registryAgentServerListSchema, registryInventorySchema } from '@contrac
 import * as hivemem from '@contracts/hivemem.generated';
 import * as magnus from '@contracts/magnus/browser';
 import * as iam from '@contracts/oathweave-browser.generated';
+import { listMessagesResponseSchema, projectHiveMemServersResponseSchema } from '@contracts/ardentstudio.generated';
 import { findingSchema, recommendationSchema } from '@contracts/embermend.generated';
 import { codexInstallationsResponseSchema } from '@magnus/pages/agents/codex/schemas';
 import { hermesEffectiveStateResponseSchema } from '@magnus/pages/agents/hermes-drift/schemas';
@@ -35,6 +36,14 @@ const CONTRACTS: Array<[edition: 'ops' | 'agents', path: string, schema: z.ZodTy
   ['ops', '/api/magnus/nodes/node-9/credentials', magnus.nodeCredentialsResponseSchema],
   ['ops', '/api/magnus/nodes/system-updates/summary', magnus.systemUpdatesSummaryResponseSchema],
   ['ops', '/api/magnus/nodes/tailscale/summary', magnus.tailscaleSummaryResponseSchema],
+  ['ops', '/api/magnus/nodes/node-9/health/timeseries?metric=memory&period=1h', magnus.nodeHealthTimeseriesResponseSchema],
+  ['ops', '/api/magnus/nodes/node-9/health/history?limit=100', magnus.nodeHealthHistoryResponseSchema],
+  ['ops', '/api/magnus/assistant/conversations?type=heartbeat&status=all&pageSize=1', magnus.conversationListResponseSchema],
+  ['ops', '/api/magnus/hermes/installations', magnus.hermesInstallationsResponseSchema],
+  ['ops', '/api/magnus/anomalies/event/anm-1/correlation', magnus.anomalyCorrelationResponseSchema],
+  ['ops', '/api/ardentstudio/v1/projects/hivemem-servers', projectHiveMemServersResponseSchema],
+  ['ops', '/api/ardentstudio/v1/conversations/any/messages?after=0', listMessagesResponseSchema],
+  ['ops', '/api/iam/health', iam.IamHealthResponseSchema],
   ['ops', '/api/magnus/topology', topologyResponseSchema],
   ['ops', '/api/magnus/ops/dependency-health', magnus.dependencyHealthResponseSchema],
   ['ops', '/api/magnus/ops/timeline?limit=120', magnus.timelineResponseSchema],

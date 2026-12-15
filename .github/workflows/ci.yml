@@ -61,3 +61,5 @@ jobs:
           fi
       - name: Accessibility check against a mocked runtime
         run: npm run e2e:a11y
+      - name: Open every page of the click-through demo
+        run: npm run e2e:demo
