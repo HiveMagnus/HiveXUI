@@ -45,7 +45,7 @@ export function ReadinessPanel({ reload }: { reload: number }) {
         <Badge tone={readiness.assessmentReady ? 'success' : 'warning'}>Assessment: {readiness.assessmentReady ? 'ready' : 'not ready'}</Badge>
         <Badge tone={readiness.managedDispatch ? 'success' : 'warning'}>Managed dispatch: {readiness.managedDispatch ? 'available' : 'unavailable'}</Badge>
         <Badge>Eligible targets: {readiness.eligibleTargets}</Badge>
-        {readiness.capabilities ? <Badge>Embermend {readiness.capabilities.serviceVersion}</Badge> : null}
+        {readiness.capabilities ? <Badge>Magnus {readiness.capabilities.serviceVersion}</Badge> : null}
       </div>
       {readiness.blockers.map((code) => (
         <p key={code} className="mb-0">{BLOCKERS[code] ?? code}</p>

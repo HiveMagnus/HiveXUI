@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Explain full enrollment requirements on Fleet and node detail before enabling automatic updates.
+- Identify the Magnus version in Embermend readiness and test Nginx access as the runtime user during image builds.
 - Distinguish denied product sessions from unreachable services in installation readiness.
 - Require host verification in Setup when a running Magnus node could be a linked Agent.
 

@@ -24,7 +24,7 @@ beforeEach(() => {
       exceptions = [body];
       return Response.json({ id: body.id }, { status: 201 });
     }
-    if (path.endsWith('/readiness')) return Response.json({ status: 'degraded', serviceAvailable: true, assessmentReady: false, managedDispatch: false, eligibleTargets: 0, blockers: ['NO_FRESH_ENROLLED_ASSESSMENT_TARGET'], capabilities: null });
+    if (path.endsWith('/readiness')) return Response.json({ status: 'degraded', serviceAvailable: true, assessmentReady: false, managedDispatch: false, eligibleTargets: 0, blockers: ['NO_FRESH_ENROLLED_ASSESSMENT_TARGET'], capabilities: { protocol: 1, installationId: 'fixture', serviceVersion: '4.7.1', actions: [], targets: [], observedAt: new Date().toISOString() } });
     if (path.endsWith('/exceptions')) return Response.json(exceptions);
     if (path.endsWith('/profile-assignments')) return Response.json([{ id: 'assignment-1', scope, profileId: 'ubuntu-baseline', profileVersion: '1.2.0', targetIds: ['fixture-node'], impact: 'Read-only checks', supersedes: null }]);
     return Response.json({ error: 'NOT_FOUND' }, { status: 404 });
@@ -43,6 +43,7 @@ describe('Embermend readiness, accepted risk and profiles', () => {
     await settle(10);
     const group = document.querySelector('[aria-label="Embermend readiness"]')!;
     expect(group.textContent).toContain('Assessment: not ready');
+    expect(group.textContent).toContain('Magnus 4.7.1');
     expect(document.body.textContent).toContain('No enrolled Magnus target in your scope reported within the last two minutes');
   });
 

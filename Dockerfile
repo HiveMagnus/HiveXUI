@@ -14,8 +14,10 @@ RUN apk upgrade --no-cache \
     'openssl-4.0-libssl>=4.0.4-r0' 'openssl-4.0-libcrypto>=4.0.4-r0'
 COPY nginx-runtime.conf /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/conf.d/hivexui.conf
+RUN chmod 0644 /etc/nginx/nginx.conf /etc/nginx/conf.d/hivexui.conf
 COPY --from=build /build/dist /usr/share/nginx/html
 USER 101:101
+RUN nginx -e /dev/stderr -t && test -r /usr/share/nginx/html/index.html
 EXPOSE 8080
 ENTRYPOINT []
 STOPSIGNAL SIGQUIT
