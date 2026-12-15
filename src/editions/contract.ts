@@ -38,5 +38,6 @@ export interface EditionOverview {
   description: string;
   hero: boolean;
   intents: boolean;
-  Lead: ComponentType | null;
+  /** `onWaiting` reports how many things in the panel wait for this person's approval. */
+  Lead: ComponentType<{ onWaiting?: (count: number) => void }> | null;
 }

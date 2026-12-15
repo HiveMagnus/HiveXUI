@@ -25,7 +25,8 @@ This project was extracted from Hive with its migration history and client proto
 
 ## Modules
 
-The sidebar has one section per installed product, plus Hive and System.
+The sidebar has one section per installed product, named by what it does with the product's name
+beneath, plus Hive and System.
 
 | Section | Runtime key | What it covers |
 | --- | --- | --- |

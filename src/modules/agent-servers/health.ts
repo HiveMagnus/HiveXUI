@@ -51,7 +51,7 @@ export function useServerHealth(enabled: boolean, revision: unknown) {
     });
     return () => controller.abort();
   }, [enabled, revision]);
-  return (id: string) => {
+  const read = (id: string) => {
     const server = inventory?.servers.get(id);
     return {
       missing: inventory !== null && !server,
@@ -60,4 +60,6 @@ export function useServerHealth(enabled: boolean, revision: unknown) {
       state: syncHealth(server, inventory?.ops ?? null),
     };
   };
+  // The Ops release, so a page can name the one an Agent server should install.
+  return Object.assign(read, { release: inventory?.ops ?? null });
 }

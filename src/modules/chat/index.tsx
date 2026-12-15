@@ -191,6 +191,10 @@ function ConnectedChat() {
     [membersRevision, setMembersRevision] = useState(0);
   const [indicators, setIndicators] = useState<BotIndicator[]>([]);
   const [welcome, setWelcome] = useState(false);
+  // On a phone the messages come first; a wide screen has room for the whole rail.
+  const [railOpen, setRailOpen] = useState(() => !window.matchMedia?.("(max-width: 800px)").matches);
+  /** The message whose actions are open on a touch screen. */
+  const [actionsFor, setActionsFor] = useState("");
   // Unread and mention badges, shown only when the server keeps per-member counts.
   const [countsRead, setCountsRead] = useState(false);
   const [readState, setReadState] = useState<ReadStates>({}),
@@ -908,6 +912,8 @@ function ConnectedChat() {
   }
   function revealTool(id: string) {
     const tool = document.getElementById(id);
+    const rail = tool?.closest("details.chat-rail-more");
+    if (rail instanceof HTMLDetailsElement) rail.open = true;
     if (tool instanceof HTMLDetailsElement) tool.open = true;
     tool?.scrollIntoView({ block: "nearest" });
     (tool?.querySelector("summary") ?? tool)?.focus();
@@ -956,6 +962,7 @@ function ConnectedChat() {
       {confirmDialog}
       <aside className="chat-rail">
         <h2>ChatterMost</h2>
+        {teams.length > 1 ? (
         <label className="field">
           Team
           <select
@@ -969,6 +976,7 @@ function ConnectedChat() {
             ))}
           </select>
         </label>
+        ) : null}
         <nav aria-label="Chat channels">
           {channels.map((value) => {
             const read =
@@ -1011,6 +1019,12 @@ function ConnectedChat() {
             );
           })}
         </nav>
+        <details
+          className="chat-rail-more"
+          open={railOpen}
+          onToggle={(event) => setRailOpen(event.currentTarget.open)}
+        >
+        <summary>People, channels and profile</summary>
         <label className="field">
           Direct message
           <select
@@ -1068,6 +1082,7 @@ function ConnectedChat() {
             />
           </>
         )}
+        </details>
       </aside>
       <section className="chat-conversation">
         <header>
@@ -1086,7 +1101,9 @@ function ConnectedChat() {
           ) : null}
           <form onSubmit={(event) => void find(event)}>
             <input
+              type="search"
               aria-label="Search messages"
+              placeholder="Search messages"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -1218,22 +1235,14 @@ function ConnectedChat() {
                     {files[id]?.name || "Open attachment"}
                   </a>
                 ))}
-                <footer>
-                  <Button
-                    variant="ghost" size="sm"
-                    onClick={() => {
-                      navigate(post.channel_id, post.root_id || post.id);
-                    }}
-                  >
-                    Reply in thread
-                  </Button>
+                {reactions[post.id]?.length ? (
+                <footer className="chat-post-reactions">
                   {[
-                    ...new Set([
-                      "thumbsup",
-                      ...(reactions[post.id] ?? []).map(
+                    ...new Set(
+                      (reactions[post.id] ?? []).map(
                         (value) => value.emoji_name,
                       ),
-                    ]),
+                    ),
                   ].map((name) => {
                     const values = (reactions[post.id] ?? []).filter(
                       (value) => value.emoji_name === name,
@@ -1250,10 +1259,39 @@ function ConnectedChat() {
                         {standardEmoji[name] ||
                           emoji.find((value) => value.name === name)?.emoji ||
                           ":" + name + ":"}{" "}
-                        {values.length || "React"}
+                        {values.length}
                       </Button>
                     );
                   })}
+                </footer>
+                ) : null}
+                {/* Shown on hover or keyboard focus; where neither exists, the button opens them. */}
+                <Button
+                  variant="ghost" size="sm"
+                  className="chat-post-more"
+                  aria-expanded={actionsFor === post.id}
+                  onClick={() => setActionsFor((open) => (open === post.id ? "" : post.id))}
+                >
+                  {actionsFor === post.id ? "Hide actions" : "Actions"}
+                </Button>
+                <div
+                  className={actionsFor === post.id ? "chat-post-actions chat-post-actions--open" : "chat-post-actions"}
+                  role="group"
+                  aria-label="Message actions"
+                >
+                  <Button
+                    variant="ghost" size="sm"
+                    onClick={() => {
+                      navigate(post.channel_id, post.root_id || post.id);
+                    }}
+                  >
+                    Reply in thread
+                  </Button>
+                  {(reactions[post.id] ?? []).some((value) => value.emoji_name === "thumbsup") ? null : (
+                    <Button variant="ghost" size="sm" onClick={() => void react(post, "thumbsup")}>
+                      {standardEmoji.thumbsup} React
+                    </Button>
+                  )}
                   <label className="chat-reaction-picker">
                     Add reaction
                     <select
@@ -1304,7 +1342,7 @@ function ConnectedChat() {
                       <Button variant="ghost" size="sm" onClick={() => void remove(post)}>Delete</Button>
                     </>
                   ) : null}
-                </footer>
+                </div>
               </article>
             </li>
             );

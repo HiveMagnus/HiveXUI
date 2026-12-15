@@ -121,7 +121,7 @@ export function SettingsPage({ currentUser }: { currentUser: AdminUser | null })
     <>
       <PageHeader
         title="Settings"
-        description="Runtime configuration and full-config portability."
+        description="Emberpath settings, and export or import of its whole configuration."
       />
 
       <UpgradesPanel canUpgrade={can(currentUser, 'hive:upgrades:write')} />

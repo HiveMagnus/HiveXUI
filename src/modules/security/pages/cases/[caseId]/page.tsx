@@ -81,7 +81,7 @@ function CaseView({ detail, aliases, lab, comparison }: { detail: CaseDetail; al
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21.25rem]">
         <div className="page-stack">
           <section className="grid gap-3">
-          <h3 className="section-title">Evidence braid</h3>
+          <h3 className="section-title">Events in this case</h3>
           <EvidenceBraid events={detail.events} />
           </section>
           {lab ? <>

@@ -105,7 +105,7 @@ export function Signatures({ api }: { api: Api }) {
     <div className="grid gap-5">
       {header}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Publisher keys" value={overview.publisherKeys.length} sub={revokedKeys ? `${revokedKeys} revoked` : overview.requireSignedReleases ? 'Signed uploads required' : 'Unsigned uploads allowed'} tone={revokedKeys ? 'danger' : 'neutral'} footer={false} />
+        <StatCard label="Publisher keys" value={overview.publisherKeys.length} sub={revokedKeys ? `${revokedKeys} revoked` : overview.requireSignedReleases ? 'Signed uploads required' : 'Unsigned uploads allowed'} tone="neutral" footer={false} />
         <StatCard label="Releases needing attention" value={attention.length} sub={`of ${overview.releases.length}${overview.releasesTruncated ? '+' : ''} releases`} tone={attention.some((release) => STATUS[release.status].tone === 'danger') ? 'danger' : attention.length ? 'warning' : 'success'} footer={false} />
         <StatCard label="Revocation list" value={revocations ? `#${revocations.sequence}` : 'None'} sub={revocations ? (revocations.expired ? 'Expired' : revocations.expiresAt ? 'Expires ' + new Date(revocations.expiresAt).toLocaleDateString() : 'Does not expire') : overview.revocationKeys.length ? 'Publish one before hosts pin revocation keys' : 'No revocation key configured'} tone={revocations?.expired ? 'danger' : 'neutral'} footer={false} />
         <StatCard label="Transparency log" value={overview.log.size} sub="entries" footer={false} />

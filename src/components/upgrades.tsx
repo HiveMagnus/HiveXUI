@@ -65,9 +65,9 @@ function SuiteLifecyclePanel() {
   return (
     <Panel title="Hive lifecycle" eyebrow="Installation controller">
       <p>
-        Run these steps on the installation control host with its protected
-        configuration. Replace the release and backup placeholders with the
-        reviewed values.
+        Run these in the Hive folder on the machine where you installed Hive.
+        Use your own configuration file, and put the release or backup you
+        chose in place of the words in capitals.
       </p>
       <div className="flex gap-2 flex-wrap">
         {(["inspect", "upgrade", "recover"] as const).map((value) => (

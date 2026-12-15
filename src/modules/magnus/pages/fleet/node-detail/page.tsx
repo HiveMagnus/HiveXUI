@@ -210,7 +210,7 @@ export default function NodeDetailPage() {
       {node.status === 'PROVISIONING' ? <PageItem><Banner tone="info"><p className="m-0 flex items-center gap-3 text-sm text-info"><Loader2 aria-hidden="true" className="size-5 shrink-0 animate-spin" />Deploying agent… Status will update automatically.</p></Banner></PageItem> : null}
       {node.agent?.status === 'UPDATING' ? <PageItem><Banner tone="info"><p className="m-0 flex items-center gap-3 text-sm text-info"><Loader2 aria-hidden="true" className="size-5 shrink-0 animate-spin" />Agent upgrade in progress… Status will update automatically.</p></Banner></PageItem> : null}
 
-      {canWrite ? <QuickCommandBar nodeId={node.id} nodeStatus={node.status} ask={setPending} /> : null}
+      {canWrite ? <QuickCommandBar nodeId={node.id} nodeStatus={node.status} /> : null}
       <PageItem><GpuTelemetryCard telemetry={gpuResource.data?.data ?? null} /></PageItem>
       <PageItem><NodePersonalityCard node={node} /></PageItem>
 

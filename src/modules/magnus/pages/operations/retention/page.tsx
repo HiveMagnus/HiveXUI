@@ -18,7 +18,7 @@ export default function RetentionPage() {
           title="Retention"
           eyebrow="Operations"
           icon={<Database className="size-5" />}
-          description="Operational data volume, oldest rows and purge-policy visibility."
+          description="How much history Magnus keeps, and how old it is."
           actions={<Button size="sm" icon={<RefreshCw className="size-4" />} loading={retention.refreshing} onClick={() => void retention.refresh()}>Refresh</Button>}
         />
       </PageItem>

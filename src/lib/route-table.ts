@@ -35,6 +35,10 @@ export interface NavEntry {
   label: string;
   icon: NavIcon;
   path?: string;
+  /** The sidebar's name for an entry that stands for several pages. */
+  menu?: string;
+  /** The path of the entry this page is a tab of. The palette lists it; the sidebar does not. */
+  tabOf?: string;
   /** A sub-heading inside the product, for products with several sections. */
   section?: string;
 }

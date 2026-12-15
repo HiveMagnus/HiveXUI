@@ -75,6 +75,23 @@ export function emptyForm(): ProviderForm {
   };
 }
 
+/** A slug for a new provider's name: lower case, with hyphens for everything else. */
+export function slugFor(name: string): string {
+  return name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+/**
+ * A new provider needs a name, a kind, an address and perhaps a key. The slug follows the name, a
+ * key turns sign-in on and no key turns it off, and choosing another kind clears the default
+ * address so a key is never sent to a server nobody chose. `touched` holds what was set by hand.
+ */
+export function patchNewProvider(form: ProviderForm, changes: Partial<ProviderForm>, touched: ReadonlySet<keyof ProviderForm>): ProviderForm {
+  const next = { ...form, ...changes };
+  if (!touched.has('slug')) next.slug = slugFor(next.name);
+  if (!touched.has('authMode')) next.authMode = next.authSecret ? 'BEARER' : 'NONE';
+  if (changes.kind !== undefined && !touched.has('baseUrl')) next.baseUrl = ['OPENAI', 'OPENAI_GENERIC'].includes(changes.kind) ? emptyForm().baseUrl : '';
+  return next;
+}
+
 export function formFromProvider(provider: Provider): ProviderForm {
   return {
     slug: provider.slug,
@@ -146,7 +163,7 @@ function standInHeaders(defaultHeaders: string): string[] {
 export interface ProviderCredentialProblem {
   /** What the operator has to do, in plain words. */
   message: string;
-  /** The Auth Secret field is what needs attention. */
+  /** The API key field is what needs attention. */
   secret: boolean;
   /** Default headers that need a real value. */
   headers: string[];
@@ -177,7 +194,7 @@ export function providerCredentialProblem(editing: Provider | null, form: Provid
     return {secret: true, headers: hidden, message: `${moved} This provider signs in through OpenAI, so there is no secret to type again: use Authorize Codex, or delete the provider.`};
   }
   const steps = [
-    ...(secret ? ['enter the auth secret again (or set Auth Mode to NONE to remove it)'] : []),
+    ...(secret ? ['enter the API key again (or set Auth Mode to NONE to remove it)'] : []),
     ...(hidden.length > 0 ? [`replace ${providerRedactedValue} with the real value for ${quoteList(hidden)}, or remove ${hidden.length === 1 ? 'that header' : 'those headers'}`] : []),
   ];
   return {secret, headers: hidden, message: `${moved} To save, ${steps.join(', and ')}.`};

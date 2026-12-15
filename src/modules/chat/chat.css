@@ -18,6 +18,16 @@
     padding: var(--space-4);
     border-right: 1px solid var(--border);
   }
+  .chat-rail-more[open] {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .chat-rail-more > summary {
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
   .chat-rail nav {
     display: grid;
     gap: var(--space-1);
@@ -92,16 +102,54 @@
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
-  .chat-posts footer {
+  .chat-posts article {
+    position: relative;
+  }
+  .chat-post-reactions,
+  .chat-post-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
   }
-  /* These repeat under every message, so they stay quiet until pointed at. */
-  .chat-posts footer .btn:not(:hover, :focus-visible) {
-    border-color: var(--border);
-    color: var(--text-muted);
+  /* One row per message is a lot of buttons, so a message offers them when it is pointed at or
+     holds the keyboard focus. Without a pointer that hovers, its Actions button opens them. */
+  .chat-post-more {
+    display: none;
+  }
+  .chat-post-actions {
+    position: absolute;
+    z-index: 2;
+    top: calc(-1 * var(--space-2));
+    right: 0;
+    padding: var(--space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-panel);
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .chat-posts li:hover .chat-post-actions,
+  .chat-post-actions:focus-within {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .chat-post-more {
+      display: inline-flex;
+    }
+    .chat-post-actions {
+      position: static;
+      display: none;
+      border: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      opacity: 1;
+    }
+    .chat-post-actions--open {
+      display: flex;
+    }
   }
 
   .chat-posts a {
@@ -377,12 +425,42 @@
       max-width: min(18rem, 80vw);
       flex: none;
     }
+    /* The messages are what people open chat for: everything above them stays compact. */
+    .chat-rail {
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+    }
+    /* The top bar already says it; screen readers keep the heading. */
+    .chat-rail > h2 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
     .chat-conversation > header {
       flex-direction: column;
       align-items: stretch;
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+    }
+    .chat-conversation > header > div {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+    }
+    .chat-conversation > header form {
+      flex-wrap: nowrap;
     }
     .chat-conversation > header input {
       width: 100%;
+      min-width: 0;
+    }
+    .chat-conversation > header .btn {
+      flex: none;
+    }
+    .chat-conversation > .chat-tools {
+      padding-block: var(--space-2);
     }
     .chat-posts {
       max-height: 50vh;

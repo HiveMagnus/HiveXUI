@@ -1,5 +1,5 @@
 import { ProductLocation, remoteProduct } from '@lib/product-location';
-import { Panel } from '@ui';
+import { buttonClass, Panel } from '@ui';
 import { RecentWork } from '@edition/overview';
 import { crossLink, linkTo } from '../../lib/routes';
 import { productInstalled } from '../../lib/runtime';
@@ -17,12 +17,18 @@ export function StartByIntent({ admin, rows = [] }: { admin: boolean; rows?: rea
   const denied = (key:string) => rows.some(r=>r.key===key && r.state==='denied');
   const setup = linkTo('hive', 'setup', { intent: intent ?? 'run' });
   const hosts = crossLink('magnus', '/nodes');
+  const newAgent = managed && !denied('magnus') ? crossLink('magnus', '/ardent/profiles', { create: '1' }) : null;
   return <Panel title="What would you like to do?">
     <nav aria-label="Agent workflows" className="flex flex-wrap gap-4">
       {Object.entries(intentNames).map(([key, name]) =>
         <a key={key} aria-current={key === intent ? 'page' : undefined} href={linkTo('hive', 'hive', { intent: key })}>{name}</a>)}
     </nav>
-    {intent === 'build' ? <div>
+    {intent === 'build' ? <div className="grid gap-3">
+      {newAgent ? (admin
+        ? <><p>Create an agent on one of your Agent servers. You choose the server, a model and the agent's name, and it starts there.</p>
+          <p><a className={buttonClass({ variant: 'primary' })} href={newAgent}>New Agent</a></p></>
+        : <p>An administrator can create agents on your Agent servers under Magnus, Ardent profiles.</p>) : null}
+      <h4 className="mt-2">{newAgent ? 'Or try one on your own computer' : 'Try one on your own computer'}</h4>
       <p>Use Node.js and your tool-capable model endpoint to produce a cited upgrade brief. The starter creates a temporary Ardent profile.</p>
       <p>If you have no model endpoint yet, start a compatible model server. Check its model listing and copy the loaded model ID into the starter.</p>
       <a href={starter}>Open the editable starter</a>

@@ -68,7 +68,7 @@ export default function ApplicationOperationsPage() {
         <PageHeader
           title="Application operations"
           eyebrow="Fleet"
-          description="Observed readiness, advisory GPU capacity, scoped maintenance and read-only storage investigations."
+          description="Whether your applications are up, GPU capacity, maintenance windows and what is using disk space."
           actions={<Button size="sm" icon={<RefreshCw className="size-4" />} loading={applications.refreshing || windows.refreshing || capacity.refreshing} onClick={refreshAll}>Refresh</Button>}
         />
       </PageItem>

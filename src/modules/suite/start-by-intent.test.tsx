@@ -16,6 +16,16 @@ describe('first-run intents',()=>{
     expect(page).toContain('Open the editable starter');
     expect(page).toContain('model endpoint');
   });
+  it('leads with the New Agent button where Magnus is installed, and only for an administrator',()=>{
+    select('build');
+    expect(renderToStaticMarkup(<StartByIntent admin/>)).not.toContain('New Agent');
+    installed.add('magnus');
+    const page=renderToStaticMarkup(<StartByIntent admin/>);
+    expect(page).toContain('href="/fleet/ardent/profiles?create=1"');
+    expect(page.indexOf('New Agent')).toBeLessThan(page.indexOf('Open the editable starter'));
+    expect(renderToStaticMarkup(<StartByIntent admin={false}/>)).toContain('An administrator can create agents');
+    expect(renderToStaticMarkup(<StartByIntent admin rows={[{key:'magnus',name:'Magnus',state:'denied',message:'Forbidden'}]}/>)).not.toContain('create=1');
+  });
   it('preserves the run intent through setup for administrators and explains the required grant to other users',()=>{
     select('run');
     expect(renderToStaticMarkup(<StartByIntent admin/>)).toContain('intent=run');

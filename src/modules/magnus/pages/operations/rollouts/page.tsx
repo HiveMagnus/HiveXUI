@@ -58,7 +58,7 @@ export default function RolloutsPage() {
           title="Guided rollout workspace"
           eyebrow="Preflight → canary → waves → convergence"
           icon={<Rocket className="size-5" />}
-          description="Durable rollout IDs, explicit canaries, health gates and operator controls in one ledger."
+          description="Roll a change out host by host: start with a few, check their health, then continue, pause or cancel."
           actions={<IconButton label="Refresh rollouts" variant="default" icon={<RefreshCw className={cn('size-4', runs.refreshing && 'animate-spin')} />} onClick={() => void runs.refresh()} />}
         />
       </PageItem>
