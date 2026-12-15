@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import type {Provider} from '../lib/types';
 import {providerSchema, providerReadSchema, providerCapabilitySchema, providerRedactedValue, providerWriteErrorCodes} from '@contracts/emberpath-model-admin.generated';
-import {formFromProvider, hasStoredSecret, parseProviderModels, providerCredentialProblem, providerFormForWrite, providerModelForWrite, providerOrigin, providerSaveRefusal} from './provider-form';
+import {emptyForm, formFromProvider, hasStoredSecret, parseProviderModels, providerCredentialProblem, patchNewProvider, providerFormForWrite, providerModelForWrite, providerOrigin, providerSaveRefusal, slugFor} from './provider-form';
 
 const capabilities = providerCapabilitySchema.parse({streaming: true, tools: false, supportedRoutes: ['v1.responses'], tags: ['synthetic'],
   inputCostPerMillionTokens: 0, qualityScore: 87, maxContextWindow: 65536});
@@ -95,7 +95,7 @@ describe('stored credentials stay with the server they were entered for', () => 
     expect(problem).toMatchObject({secret: true, headers: ['x-api-token']});
     expect(problem?.message).toContain(`different server (${origin})`);
     expect(problem?.message).toContain('(https://provider.example.com)');
-    expect(problem?.message).toContain('enter the auth secret again');
+    expect(problem?.message).toContain('enter the API key again');
     expect(problem?.message).toContain('"x-api-token"');
     expect(problem?.message).not.toContain('masked-only');
   });
@@ -141,7 +141,7 @@ describe('stored credentials stay with the server they were entered for', () => 
   it('sends an OAuth-authorized Codex provider to Authorize Codex instead of asking for a secret', () => {
     const codex: Provider = {...readProvider(), kind: 'CODEX', baseUrl: 'https://chatgpt.example.com/backend-api/codex', hasAuthSecret: true, defaultHeaders: {version: 'hive-router'}, redactedDefaultHeaders: []};
     const problem = providerCredentialProblem(codex, {...formFromProvider(codex), baseUrl: 'https://other.example.net/codex'});
-    expect(problem?.message).toContain('Authorize Codex'); expect(problem?.message).not.toContain('enter the auth secret again');
+    expect(problem?.message).toContain('Authorize Codex'); expect(problem?.message).not.toContain('enter the API key again');
   });
 
   it('compares scheme, host and port only', () => {
@@ -159,4 +159,24 @@ describe('stored credentials stay with the server they were entered for', () => 
     const provider = hiddenProvider();
     expect(() => providerFormForWrite({...formFromProvider(provider), baseUrl: 'https://operator:synthetic@provider.example.com/v1'})).toThrow();
   });
+});
+
+describe('a new provider', () => {
+  const none = new Set<never>();
+  it('needs only a name, an address and perhaps a key', () => {
+    let form = patchNewProvider(emptyForm(), {name: 'Lab vLLM (Østre)', baseUrl: 'https://models.example.com/v1'}, none);
+    expect(providerFormForWrite(form)).toMatchObject({slug: 'lab-vllm-stre', authMode: 'NONE', baseUrl: 'https://models.example.com/v1'});
+    expect(providerFormForWrite(form)).not.toHaveProperty('authSecret');
+    form = patchNewProvider(form, {authSecret: 'synthetic'}, none);
+    expect(providerFormForWrite(form)).toMatchObject({authMode: 'BEARER', authSecret: 'synthetic'});
+  });
+  it('keeps what was set by hand', () => {
+    const form = patchNewProvider({...emptyForm(), slug: 'mine', authMode: 'API_KEY'}, {name: 'Other', authSecret: 'synthetic'}, new Set(['slug', 'authMode'] as const));
+    expect(form).toMatchObject({slug: 'mine', authMode: 'API_KEY'});
+  });
+  it('never leaves the OpenAI address under another kind, unless it was typed', () => {
+    expect(patchNewProvider(emptyForm(), {kind: 'ANTHROPIC'}, none).baseUrl).toBe('');
+    expect(patchNewProvider({...emptyForm(), baseUrl: 'https://models.example.com'}, {kind: 'VLLM'}, new Set(['baseUrl'] as const)).baseUrl).toBe('https://models.example.com');
+  });
+  it('makes a plain slug', () => expect(slugFor('  OpenAI — Primary! ')).toBe('openai-primary'));
 });

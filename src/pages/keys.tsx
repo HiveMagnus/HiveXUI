@@ -200,7 +200,7 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
     <>
       <PageHeader
         title="API Keys"
-        description="OpenAI-compatible API credentials that downstream services use to reach the router."
+        description="Keys your agents and apps use to send model requests through Emberpath."
         actions={<Button variant="primary" icon={<Icon.Plus className="btn-ico" />} disabled={!canWriteKeys} onClick={openCreate}>
           Issue Key
         </Button>}

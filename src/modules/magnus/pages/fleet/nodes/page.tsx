@@ -110,7 +110,7 @@ export default function NodesPage() {
                   </ul>
                 ) : null}
               </Figure>
-              <Figure label="Reboot debt" value={summary.rebootRequired} tone={summary.rebootRequired ? 'danger' : 'success'} icon={summary.rebootRequired ? <Power className="size-4" /> : undefined} />
+              <Figure label="Waiting for a reboot" value={summary.rebootRequired} tone={summary.rebootRequired ? 'danger' : 'success'} icon={summary.rebootRequired ? <Power className="size-4" /> : undefined} />
               <Figure label="Reporting" value={`${summary.reporting} / ${summary.total}`} />
             </div>
           </FxPanel>

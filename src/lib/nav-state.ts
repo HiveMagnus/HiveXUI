@@ -46,11 +46,11 @@ export function writeNavHidden(hidden: boolean): void {
 }
 
 /** The pages whose name, section or product contains every word of what a person typed. */
-export function filterNav<Item extends { label: string }>(entries: readonly { product: string; section: string; item: Item }[], query: string): { product: string; item: Item }[] {
+export function filterNav<Item extends { label: string }>(entries: readonly { product: string; purpose?: string | undefined; section: string; item: Item }[], query: string): { product: string; item: Item }[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  return entries.filter(({ product, section, item }) => {
-    const text = `${product} ${section} ${item.label}`.toLowerCase();
+  return entries.filter(({ product, purpose = '', section, item }) => {
+    const text = `${product} ${purpose} ${section} ${item.label}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }

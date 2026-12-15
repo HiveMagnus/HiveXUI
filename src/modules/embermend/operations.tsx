@@ -43,7 +43,7 @@ export function ReadinessPanel({ reload }: { reload: number }) {
     <Panel title="Readiness" eyebrow={readiness.status === 'ready' ? 'Ready' : 'Degraded'}>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Embermend readiness">
         <Badge tone={readiness.assessmentReady ? 'success' : 'warning'}>Assessment: {readiness.assessmentReady ? 'ready' : 'not ready'}</Badge>
-        <Badge tone={readiness.managedDispatch ? 'success' : 'warning'}>Managed dispatch: {readiness.managedDispatch ? 'available' : 'unavailable'}</Badge>
+        <Badge tone={readiness.managedDispatch ? 'success' : 'warning'}>Running fixes through Magnus: {readiness.managedDispatch ? 'available' : 'unavailable'}</Badge>
         <Badge>Eligible targets: {readiness.eligibleTargets}</Badge>
         {readiness.capabilities ? <Badge>Magnus {readiness.capabilities.serviceVersion}</Badge> : null}
       </div>

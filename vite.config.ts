@@ -6,7 +6,7 @@ import tailwind from '@tailwindcss/vite';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
-import { excludedModules } from './src/editions/boundary';
+import { demoModules, excludedModules } from './src/editions/boundary';
 import { parseEdition, type Brand, type Edition } from './src/editions/types';
 import { BRAND as agentsBrand } from './src/editions/agents/brand';
 import { BRAND as opsBrand } from './src/editions/ops/brand';
@@ -36,8 +36,43 @@ function editionBoundary(name: Edition): Plugin {
     apply: 'build',
     generateBundle(_options, bundle) {
       const modules = Object.values(bundle).flatMap((chunk) => (chunk.type === 'chunk' ? Object.keys(chunk.modules) : []));
-      const found = excludedModules(name, modules, import.meta.dirname);
+      // A demo's made-up data covers both servers; its screens are still only this edition's.
+      const found = excludedModules(name, modules, import.meta.dirname).filter((file) => !demo || !file.endsWith('/test-fixtures.ts'));
       if (found.length) this.error(`The ${name} edition must not bundle:\n${found.map((file) => `  - ${file}`).join('\n')}`);
+    },
+  };
+}
+
+/**
+ * The click-through demo (docs/DEMO.md): HIVEXUI_DEMO=1 builds the Ops or the Agents edition with
+ * demo/main.ts as its entry, which answers the console's calls with made-up data in the page.
+ */
+const demo = process.env.HIVEXUI_DEMO === '1';
+if (demo && edition === 'suite') throw new Error('The demo is of the ops or the agents edition: set HIVEXUI_EDITION.');
+function demoEntry(): Plugin {
+  return {
+    name: 'hivexui-demo',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) => {
+        if (!html.includes('/src/main.tsx')) throw new Error('index.html no longer names /src/main.tsx, which the demo replaces');
+        return html.replace('/src/main.tsx', '/demo/main.ts').replace('<title>%BRAND_HOME%</title>', '<title>%BRAND_HOME% demo</title>\n    <meta name="robots" content="noindex" />');
+      },
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: '_headers', source: readFileSync(resolve(import.meta.dirname, 'demo/_headers'), 'utf8') });
+    },
+  };
+}
+
+/** Fails a build people install when it holds the demo, its made-up data or a test fixture. */
+function noDemoCode(): Plugin {
+  return {
+    name: 'hivexui-no-demo-code',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const found = demoModules(Object.values(bundle).flatMap((chunk) => (chunk.type === 'chunk' ? Object.keys(chunk.modules) : [])), import.meta.dirname);
+      if (found.length) this.error(`Only a demo build may bundle:\n${found.map((file) => `  - ${file}`).join('\n')}`);
     },
   };
 }
@@ -62,7 +97,7 @@ function versionManifest(): Plugin {
 
 export default defineConfig({
   root: resolve(import.meta.dirname),
-  plugins: [react(), tailwind(), brandedHtml(BRANDS[edition]), versionManifest(), editionBoundary(edition)],
+  plugins: [react(), tailwind(), brandedHtml(BRANDS[edition]), versionManifest(), editionBoundary(edition), demo ? demoEntry() : noDemoCode()],
   resolve: {
     alias: {
       '@contracts': resolve(import.meta.dirname, './contracts'),

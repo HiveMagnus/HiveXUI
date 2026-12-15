@@ -35,7 +35,7 @@ export default function FleetReadinessPage() {
         <PageHeader
           title="Fleet readiness"
           eyebrow="Fleet"
-          description="Deploy eligibility, heartbeat freshness, Hermes posture and destructive-action gates, with the fleet timeline and data retention."
+          description="Which hosts are ready for a deployment, and what is holding the others back."
           actions={
             <>
               <Button size="sm" onClick={() => document.getElementById('fleet-timeline')?.scrollIntoView()}>Timeline</Button>

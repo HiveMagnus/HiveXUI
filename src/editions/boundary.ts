@@ -46,3 +46,13 @@ export function excludedModules(edition: Edition, moduleIds: Iterable<string>, r
   }
   return [...found].sort();
 }
+
+/** The bundled modules that belong to the click-through demo or the tests, as repository paths, sorted. */
+export function demoModules(moduleIds: Iterable<string>, root: string): string[] {
+  const found = new Set<string>();
+  for (const id of moduleIds) {
+    const file = relative(id, root);
+    if (file !== null && (file.startsWith('demo/') || file.startsWith('e2e/') || /(^|\/)(test-)?fixtures\.ts$/.test(file))) found.add(file);
+  }
+  return [...found].sort();
+}

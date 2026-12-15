@@ -15,7 +15,7 @@ export function TracesPage() {
     <>
       <PageHeader
         title="Traces"
-        description="Per-request routing evidence — provider selection, outcome, and timing."
+        description="Every model request: which provider answered, how it went and how long it took."
         actions={<Button variant="ghost" icon={<Icon.Refresh className="btn-ico" />} loading={refreshing} onClick={() => void refresh()}>
           Refresh
         </Button>}

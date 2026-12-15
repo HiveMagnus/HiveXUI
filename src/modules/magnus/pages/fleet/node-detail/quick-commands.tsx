@@ -1,12 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { Activity, AlertTriangle, CheckCircle2, Clock, Download, Loader2, Power, RefreshCw, Shield, Terminal, XCircle } from 'lucide-react';
+import { Activity, CheckCircle2, Clock, Loader2, Terminal, XCircle } from 'lucide-react';
 import { quickCommandResponseSchema } from '@contracts/magnus/browser';
 import { Button, Drawer } from '@ui';
 import { magnus, segment } from '../../../api/client';
 import { errorMessage } from '../../../api/errors';
 import { FxPanel, PageItem } from '../../../effects';
-import type { Ask } from './ask';
 
 interface QuickCommand {
   id: string;
@@ -14,23 +13,22 @@ interface QuickCommand {
   command: string;
   args: string[];
   icon: ReactNode;
-  variant: 'default' | 'danger' | 'primary';
-  confirm?: { title: string; message: string; label: string };
   timeoutSeconds: number;
 }
-const QUICK_COMMANDS: readonly QuickCommand[] = [
-  { id: 'apt-update', label: 'apt update', command: 'sudo', args: ['apt', 'update'], icon: <Download className="size-4" />, variant: 'default', timeoutSeconds: 120 },
-  { id: 'apt-upgrade', label: 'apt upgrade', command: 'sudo', args: ['apt', 'upgrade', '-y'], icon: <RefreshCw className="size-4" />, variant: 'default', confirm: { title: 'Run apt upgrade', message: 'This will upgrade all packages on the node. Continue?', label: 'Upgrade packages' }, timeoutSeconds: 300 },
-  { id: 'magnus-status', label: 'magnus status', command: 'systemctl', args: ['status', 'magnus-agent', '--no-pager'], icon: <Activity className="size-4" />, variant: 'primary', timeoutSeconds: 15 },
-  { id: 'magnus-update', label: 'magnus update', command: 'sudo', args: ['systemctl', 'restart', 'magnus-agent'], icon: <Shield className="size-4" />, variant: 'default', confirm: { title: 'Restart the Magnus agent', message: 'This will restart the Magnus agent. Continue?', label: 'Restart agent' }, timeoutSeconds: 30 },
-  { id: 'dmesg', label: 'dmesg', command: 'sudo', args: ['dmesg', '--time-format=reltime', '-T'], icon: <AlertTriangle className="size-4" />, variant: 'default', timeoutSeconds: 15 },
-  { id: 'reboot', label: 'Reboot', command: 'sudo', args: ['reboot'], icon: <Power className="size-4" />, variant: 'danger', confirm: { title: 'Reboot this node', message: 'Are you sure you want to REBOOT this node? It will go offline temporarily.', label: 'Reboot' }, timeoutSeconds: 10 },
+/**
+ * The finite read-only checks Magnus reviews and runs from a button (its completion registry), each
+ * with the exact arguments and timeout the server matches. It refuses every other quick command, so
+ * only these are offered: upgrades, restarts and reboots have their own pages or the terminal.
+ */
+export const QUICK_COMMANDS: readonly QuickCommand[] = [
+  { id: 'uptime', label: 'Uptime and load', command: '/usr/bin/uptime', args: [], icon: <Clock className="size-4" />, timeoutSeconds: 60 },
+  { id: 'magnus-status', label: 'Magnus agent status', command: 'systemctl', args: ['status', 'magnus-agent', '--no-pager'], icon: <Activity className="size-4" />, timeoutSeconds: 15 },
 ];
 
 type CommandResult = z.output<typeof quickCommandResponseSchema>['data'];
 
-/** Fixed commands with their output. A free command line is the terminal, which has its own gateway. */
-export function QuickCommandBar({ nodeId, nodeStatus, ask }: { nodeId: string; nodeStatus: string; ask: Ask }) {
+/** Read-only checks with their output. A free command line is the terminal, which has its own gateway. */
+export function QuickCommandBar({ nodeId, nodeStatus }: { nodeId: string; nodeStatus: string }) {
   const [active, setActive] = useState<QuickCommand | null>(null);
   const [open, setOpen] = useState(false);
   const [running, setRunning] = useState(false);
@@ -59,22 +57,21 @@ export function QuickCommandBar({ nodeId, nodeStatus, ask }: { nodeId: string; n
   return (
     <>
       <PageItem>
-        <FxPanel padding="sm" aria-label="Quick commands">
+        <FxPanel padding="sm" aria-label="Quick checks">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-2 flex items-center gap-2 text-sm font-semibold text-text-muted"><Terminal aria-hidden="true" className="size-4" />Quick commands</span>
+            <span className="mr-2 flex items-center gap-2 text-sm font-semibold text-text-muted"><Terminal aria-hidden="true" className="size-4" />Quick checks</span>
             {QUICK_COMMANDS.map((command) => (
               <Button
                 key={command.id}
-                variant={command.variant}
                 size="sm"
                 icon={command.icon}
                 disabled={disabled}
-                onClick={() => (command.confirm ? ask({ ...command.confirm, action: () => void run(command) }) : void run(command))}
+                onClick={() => void run(command)}
               >
                 {command.label}
               </Button>
             ))}
-            {disabled ? <span className="text-sm text-text-muted">Node must be ONLINE to run commands</span> : null}
+            {disabled ? <span className="text-sm text-text-muted">This host is {nodeStatus.toLowerCase()}. These checks run once it reports as online again.</span> : null}
           </div>
         </FxPanel>
       </PageItem>

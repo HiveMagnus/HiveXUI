@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { cn } from '../lib/cn';
-import { navSectionId, type ActiveNav, type NavGroup, type NavItem, type NavProduct, type ViewKey } from '../lib/navigation';
+import { navSectionId, sidebarItems, type ActiveNav, type NavGroup, type NavItem, type NavProduct, type ViewKey } from '../lib/navigation';
 import { filterNav, isNavOpen, readNavChoices, revealActive, toggleNavChoice, writeNavChoices, type NavChoices } from '../lib/nav-state';
 import { Icon } from './icons';
 
@@ -14,7 +14,7 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
   const navRef = useRef<HTMLElement>(null);
   const [choices, setChoices] = useState<NavChoices>(readNavChoices);
   const [query, setQuery] = useState('');
-  const entries = useMemo(() => products.flatMap((product) => product.sections.flatMap((group) => group.items.map((item) => ({ product: product.label, section: group.label, item })))), [products]);
+  const entries = useMemo(() => products.flatMap((product) => product.sections.flatMap((group) => group.items.map((item) => ({ product: product.label, purpose: product.purpose, section: group.label, item })))), [products]);
   const matches = useMemo(() => filterNav(entries, query), [entries, query]);
   const filtering = query.trim() !== '';
   const activeIds = useMemo(() => {
@@ -34,7 +34,10 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
   }, [activeKey]);
   const toggle = (id: string) => update(toggleNavChoice(choices, id, activeIds));
 
-  const current = active.item ? (active.item.path ?? active.item.key) : '';
+  // A page that is a tab of another lights that entry's row; the filter's flat list lights the page.
+  const page = active.item ? (active.item.path ?? active.item.key) : '';
+  const home = active.item?.tabOf;
+  const current = !filtering && home !== undefined && active.section?.items.some((item) => item.path === home) ? home : page;
   useLayoutEffect(() => {
     const nav = navRef.current;
     if (!nav) return;
@@ -62,7 +65,7 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
     buttons[next]?.focus();
   }
 
-  const row = (item: NavItem, extra?: string, hint?: string) => {
+  const row = (item: NavItem, extra?: string, hint?: string, label = filtering ? item.label : (item.menu ?? item.label)) => {
     const ItemIcon = Icon[item.icon];
     const count = counts[item.key];
     const isCurrent = (item.path ?? item.key) === current;
@@ -78,7 +81,7 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
         }}
       >
         <ItemIcon aria-hidden="true" />
-        <span>{item.label}</span>
+        <span>{label}</span>
         {hint ? <span className="nav-item__hint">{hint}</span> : null}
         {typeof count === 'number' && count > 0 ? <span className="nav-count">{count}</span> : null}
       </button>
@@ -96,7 +99,7 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
           <Icon.ChevronRight className="nav-chevron" aria-hidden="true" />
         </button>
         <div id={bodyId} className="nav-section__body" hidden={!open}>
-          {group.items.map((item) => row(item))}
+          {sidebarItems(group).map((item) => row(item))}
         </div>
       </div>
     );
@@ -138,7 +141,7 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
         if (only)
           return (
             <div key={product.id} className={cn('nav-group nav-product', isActive && 'nav-product--active')}>
-              {row(only, 'nav-item--product')}
+              {row(only, 'nav-item--product', product.purpose ? product.label : undefined, product.purpose ?? only.label)}
             </div>
           );
         const open = isNavOpen(choices, product.id, activeIds);
@@ -148,12 +151,12 @@ export function SidebarNav({ products, active, counts, onNavigate }: {
           <div key={product.id} className={cn('nav-group nav-product', isActive && 'nav-product--active')}>
             <button type="button" className="nav-product__head" aria-expanded={open} aria-controls={bodyId} onClick={() => toggle(product.id)}>
               <ProductIcon aria-hidden="true" />
-              <span className="nav-product__name">{product.label}</span>
+              <span className="nav-product__name">{product.purpose ?? product.label}{product.purpose ? <small>{product.label}</small> : null}</span>
               {isActive && !open ? <span className="nav-active-dot" aria-label="Current page is inside" role="img" /> : null}
               <Icon.ChevronRight className="nav-chevron" aria-hidden="true" />
             </button>
             <div id={bodyId} className="nav-product__body" hidden={!open}>
-              {product.sections.length > 1 ? product.sections.map((group) => section(product, group)) : product.sections[0]!.items.map((item) => row(item))}
+              {product.sections.length > 1 ? product.sections.map((group) => section(product, group)) : sidebarItems(product.sections[0]!).map((item) => row(item))}
             </div>
           </div>
         );

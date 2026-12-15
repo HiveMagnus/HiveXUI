@@ -1,6 +1,6 @@
 import { useServerHealth } from './health';
 import { useState } from 'react';
-import { Badge, Button, ConfirmDialog, DataTable, Drawer, Field, PageHeader, TextInput } from '@ui';
+import { Badge, Button, ConfirmDialog, CopyField, DataTable, Drawer, Field, PageHeader, TextInput } from '@ui';
 import { describeApiError } from '@lib/api-error';
 import { can } from '@lib/permissions';
 import type { ScreenProps } from '@lib/route-table';
@@ -18,6 +18,13 @@ const productLinks: Record<string, { label: string; view: string }> = {
   hiveskills: { label: 'HiveSkills', view: 'skills' },
   chattermost: { label: 'ChatterMost', view: 'chat' },
 };
+
+const GUIDE = 'https://github.com/HiveMagnus/Hive/blob/main/deployment/AGENT_SERVERS.md';
+/** The same release as this Ops server, when the Registry names a published one. */
+export const installCommand = (release: string | null): string =>
+  './hive.sh install --kind agents' + (release && /^\d+\.\d+\.\d+$/.test(release) ? ` --release ${release}` : '');
+/** Prints the link with its key fingerprint. `id` is validated by the directory's schema. */
+export const linkStatusCommand = (id: string): string => `./hive.sh link status --config ~/.config/hive/${id}/installation.json`;
 
 export function AgentServersPage({ currentUser }: ScreenProps) {
   const readable = can(currentUser, 'iam:clients:read');
@@ -87,9 +94,9 @@ export function AgentServersPage({ currentUser }: ScreenProps) {
             { key: 'origin', header: 'Origin', cell: server => server.status === 'active'
               ? <a href={server.origin} target="_blank" rel="noreferrer">{server.origin}</a> : server.origin },
             { key: 'status', header: 'Status', sort: (a, b) => a.status.localeCompare(b.status), cell: server => <Badge tone={server.status === 'active' ? 'success' : server.status === 'pending' ? 'warning' : 'neutral'}>{server.status}</Badge> },
-            { key: 'release', header: 'Release', cell: server => health(server.id).version },
-            { key: 'seen', header: 'Last seen', cell: server => health(server.id).lastSeen },
-            { key: 'health', header: 'Sync health', cell: server => <span title="Not seen recently means no Registry update in 24 hours.">{health(server.id).state}</span> },
+            { key: 'release', header: 'Release', cell: server => server.status === 'pending' ? '—' : health(server.id).version },
+            { key: 'seen', header: 'Last seen', cell: server => server.status === 'pending' ? '—' : health(server.id).lastSeen },
+            { key: 'health', header: 'Sync health', cell: server => server.status === 'pending' ? 'Waiting for approval' : <span title="Not seen recently means no Registry update in 24 hours.">{health(server.id).state}</span> },
             { key: 'products', header: 'Products', cell: server => <div className="flex flex-wrap gap-2">
               {server.products.map(product => {
                 const link = Object.hasOwn(productLinks, product) ? productLinks[product] : undefined;
@@ -118,15 +125,28 @@ export function AgentServersPage({ currentUser }: ScreenProps) {
           <Button onClick={() => {
             void navigator.clipboard?.writeText(join.token).then(() => setCopied(true), () => setCopied(false));
           }}>{copied ? 'Copied' : 'Copy join token'}</Button>
+          <h3>What to do next</h3>
+          <ol className="grid list-decimal gap-3 pl-5">
+            <li>On the Linux machine that will run your agents, download Hive:
+              <CopyField value="git clone https://github.com/HiveMagnus/Hive.git hive && cd hive" label="Copy download command" /></li>
+            <li>Start the installer:
+              <CopyField value={installCommand(health.release)} label="Copy install command" />
+              Paste the token when it asks for the <strong>One-time Ops join token</strong>. Never put the token in a command.</li>
+            <li>When the installer shows a fingerprint, come back to this page and choose <strong>Approve</strong>.</li>
+          </ol>
+          <p className="text-sm text-text-muted">You need the public CA certificate of this Ops server and an HTTPS name for the new machine. <a href={GUIDE} target="_blank" rel="noreferrer">Read the Agent server guide</a></p>
         </> : null}
       </Drawer>
       <Drawer open={selection?.action === 'approve'} title={`Approve ${selection?.server.id ?? ''}`}
         onClose={() => { if (!busy) setSelection(null); }}
         footer={<Button variant="primary" loading={busy} onClick={() => void change()}
           disabled={fingerprint.trim().toLowerCase() !== selection?.server.keyFingerprint}>Approve link</Button>}>
-        <p>Enter the fingerprint printed by the Agent server when it requested to join.</p>
+        <p>The fingerprint proves that this request came from your machine. Enter the one shown on the Agent server itself.</p>
+        <p>The installer prints it and waits. If that terminal is gone, run this in the Hive folder on the Agent server and read <code>keyFingerprint</code>:</p>
+        {selection ? <CopyField value={linkStatusCommand(selection.server.id)} label="Copy fingerprint command" /> : null}
+        <p className="text-sm text-text-muted">The path uses the installation name <code>{selection?.server.id}</code>. Change it if you saved the configuration somewhere else.</p>
         <Field label="Key fingerprint">
-          <TextInput value={fingerprint} onChange={setFingerprint} />
+          <TextInput value={fingerprint} onChange={setFingerprint} placeholder="0000:0000:0000:0000" autoComplete="off" spellCheck={false} />
         </Field>
         {fingerprint.trim() && selection?.action === 'approve' ? <p role="status">
           {fingerprint.trim().toLowerCase() === selection.server.keyFingerprint

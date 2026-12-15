@@ -24,3 +24,4 @@ backups
 **/*.log
 **/*.tsbuildinfo
 **/dist-editions
+**/dist-demo

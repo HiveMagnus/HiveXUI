@@ -25,7 +25,8 @@ This project was extracted from Hive with its migration history and client proto
 
 ## Modules
 
-The sidebar has one section per installed product, plus Hive and System.
+The sidebar has one section per installed product, named by what it does with the product's name
+beneath, plus Hive and System.
 
 | Section | Runtime key | What it covers |
 | --- | --- | --- |
@@ -316,6 +317,11 @@ public product entry announces `inventory.v1` (Hive Registry 1.4.0), with the fi
 `hivexui-registry` and prefix `/api/registry`, so `runtime.json` does not name it (an older UI would
 refuse the key after a rollback). An upgraded installation adds the client with
 `./hive.sh console-clients add`.
+
+## Click-through demo
+
+`npm run build:demo` builds both consoles with made-up data and no server behind them, for a static
+host. See [docs/DEMO.md](docs/DEMO.md).
 
 ## Credentials
 

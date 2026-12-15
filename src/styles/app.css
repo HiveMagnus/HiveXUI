@@ -243,6 +243,13 @@
   min-width: 0;
   flex: 1;
 }
+.nav-product__name small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  text-shadow: none;
+}
 .nav-chevron {
   width: 0.875rem !important;
   height: 0.875rem !important;
@@ -1673,6 +1680,10 @@ td .badge {
   text-transform: var(--control-case);
   text-decoration: none;
   transition: color 0.15s, border-color 0.15s;
+}
+/* The pages behind one sidebar row: the strip sits above the page's own heading. */
+.page-tabs {
+  margin-bottom: var(--space-4);
 }
 .tab:hover {
   color: var(--text-strong);
@@ -3186,4 +3197,15 @@ body:has(.trial-banner) .sidebar {
   display: grid;
   flex: 1;
   gap: 2px;
+}
+
+/* The provider form's settings most people never change. */
+.provider-advanced > summary {
+  color: var(--text-strong);
+  cursor: pointer;
+  font-weight: 600;
+}
+.provider-advanced[open] {
+  display: grid;
+  gap: var(--space-4);
 }

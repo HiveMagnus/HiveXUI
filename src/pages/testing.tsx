@@ -590,97 +590,25 @@ export function TestingPage({
 
   return (
     <>
-      <Panel title="Selection preview" eyebrow="No model calls">
-        <Field
-          label="Proposed configuration"
-          hint="JSON patch with objective, aliases, or rules. Alias and rule arrays replace their complete lists."
-        >
-          <TextArea rows={7} value={proposed} onChange={setProposed} />
-        </Field>
-        <Button
-          onClick={() => {
-            void adminApi.routingRevisions()
-              .then((value) => {
-                setBaseRevision(value.revision);
-                setProposed(JSON.stringify(value.config, null, 2));
-              })
-              .catch(() => toast.error('Configuration unavailable'));
-          }}
-        >
-          Load current configuration
-        </Button>
-        <Button
-          disabled={!canChangeRouting || !baseRevision || !proposedObject}
-          onClick={() => {
-            void adminApi.applyRoutingRevision(baseRevision, proposedObject)
-              .then((value) => {
-                setPreviousRevision(value.previousRevision);
-                setBaseRevision(value.revision);
-                toast.success('Routing configuration applied');
-              })
-              .catch((error: unknown) =>
-                toast.error(
-                  describeApiError(error, 'Apply failed'),
-                ),
-              );
-          }}
-        >
-          Apply configuration
-        </Button>
-        <Button
-          disabled={!canChangeRouting || !previousRevision}
-          onClick={() => {
-            void adminApi.rollbackRoutingRevision(previousRevision, baseRevision)
-              .then((value) => {
-                setBaseRevision(value.revision);
-                setProposed(JSON.stringify(value.config, null, 2));
-                setPreviousRevision('');
-                toast.success('Previous configuration restored');
-              })
-              .catch(() => toast.error('Rollback failed'));
-          }}
-        >
-          Restore previous configuration
-        </Button>
-        <Button
-          disabled={!proposedObject}
-          onClick={() => {
-            void adminApi.previewRouting({
-                ...proposedObject,
-                cases: TEST_CASES.map((sample) => ({modelAlias: sample.alias, prompt: sample.prompt})),
-              }).then((value) => {
-                setPreview(value);
-              })
-              .catch((error: unknown) =>
-                toast.error(
-                  describeApiError(error, 'Preview failed'),
-                ),
-              );
-          }}
-        >
-          Compare proposed selection
-        </Button>
-        {preview !== null && <JsonBlock value={preview} />}
-      </Panel>
       <PageHeader
         title="Testing"
-        description="Profile the routing engine against seeded categories and measure provider selection + latency."
+        description="Send sample prompts through your routes and see which provider answers each one, and how fast."
         actions={<Button
-          variant="ghost"
-          icon={<Icon.Refresh className="btn-ico" />}
+          variant="primary"
+          icon={<Icon.Activity className="btn-ico" />}
           loading={runningAll}
           onClick={() => void runAll()}
-          disabled={!canExecute || running !== null}
+          disabled={!canExecute || running !== null || availableCases.length === 0}
         >
-          Run all categories
+          Run all tests
         </Button>}
       />
 
       {availableCases.length === 0 ? (
-        <Panel title="Routing categories" eyebrow="No seeded categories found">
+        <Panel title="Nothing to test yet">
           <EmptyState
             icon={<Icon.Route width={34} height={34} />}
-            message="Add model aliases first, then return here to run routing tests."
+            message="Add a model alias named standard, dangerous, internet_data, hard or coding under Routing, then come back to test it."
           />
         </Panel>
       ) : (
@@ -698,13 +626,13 @@ export function TestingPage({
                 : expected.includes(result.selectedProvider.kind)
                   ? true
                   : false;
-            const statusTone: 'warning' | 'success' | 'danger' = result
+            const statusTone: 'neutral' | 'warning' | 'success' | 'danger' = result
               ? !result.success
                 ? 'danger'
                 : expectedRoutingMatch === false
                   ? 'warning'
                   : 'success'
-              : 'warning';
+              : 'neutral';
 
             return (
               <Panel
@@ -720,7 +648,7 @@ export function TestingPage({
                         ? result.success
                           ? 'executed'
                           : 'failed'
-                        : 'idle'}
+                        : 'not run'}
                     </Badge>
                     <Button
                       variant="ghost"
@@ -735,7 +663,7 @@ export function TestingPage({
                   </div>
                 }
               >
-                <Field label="Seeded behavior">
+                <Field label="What should happen">
                   <TextArea
                     value={formatRuleHint(category.alias)}
                     onChange={() => undefined}
@@ -852,6 +780,80 @@ export function TestingPage({
           })}
         </div>
       )}
+
+      <Panel title="Try a routing change" eyebrow="Advanced · no model calls">
+        <p>See which provider each sample prompt would go to under a different configuration, before you apply it.</p>
+        <Field
+          label="Proposed configuration"
+          hint="JSON patch with objective, aliases, or rules. Alias and rule arrays replace their complete lists."
+        >
+          <TextArea rows={7} value={proposed} onChange={setProposed} />
+        </Field>
+        <Button
+          onClick={() => {
+            void adminApi.routingRevisions()
+              .then((value) => {
+                setBaseRevision(value.revision);
+                setProposed(JSON.stringify(value.config, null, 2));
+              })
+              .catch(() => toast.error('Configuration unavailable'));
+          }}
+        >
+          Load current configuration
+        </Button>
+        <Button
+          disabled={!canChangeRouting || !baseRevision || !proposedObject}
+          onClick={() => {
+            void adminApi.applyRoutingRevision(baseRevision, proposedObject)
+              .then((value) => {
+                setPreviousRevision(value.previousRevision);
+                setBaseRevision(value.revision);
+                toast.success('Routing configuration applied');
+              })
+              .catch((error: unknown) =>
+                toast.error(
+                  describeApiError(error, 'Apply failed'),
+                ),
+              );
+          }}
+        >
+          Apply configuration
+        </Button>
+        <Button
+          disabled={!canChangeRouting || !previousRevision}
+          onClick={() => {
+            void adminApi.rollbackRoutingRevision(previousRevision, baseRevision)
+              .then((value) => {
+                setBaseRevision(value.revision);
+                setProposed(JSON.stringify(value.config, null, 2));
+                setPreviousRevision('');
+                toast.success('Previous configuration restored');
+              })
+              .catch(() => toast.error('Rollback failed'));
+          }}
+        >
+          Restore previous configuration
+        </Button>
+        <Button
+          disabled={!proposedObject}
+          onClick={() => {
+            void adminApi.previewRouting({
+                ...proposedObject,
+                cases: TEST_CASES.map((sample) => ({modelAlias: sample.alias, prompt: sample.prompt})),
+              }).then((value) => {
+                setPreview(value);
+              })
+              .catch((error: unknown) =>
+                toast.error(
+                  describeApiError(error, 'Preview failed'),
+                ),
+              );
+          }}
+        >
+          Compare proposed selection
+        </Button>
+        {preview !== null && <JsonBlock value={preview} />}
+      </Panel>
 
       <Drawer
         open={Boolean(selected)}
