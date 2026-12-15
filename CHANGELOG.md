@@ -14,6 +14,7 @@
 - Replace internal wording on the Emberpath, HiveMem, HiveSkills and Magnus pages, and show the Hive lifecycle commands only in Settings.
 - Add a click-through demo of the Ops and Agent server consoles that runs without a server (`npm run build:demo`, docs/DEMO.md). Product builds fail if they contain any of it.
 - Stop announcing a meter without a value to screen readers when no host has reported yet.
+- Show a fixed notice on every screen of a one-machine trial, when `runtime.json` carries `"trial": true`.
 
 ## [0.28.0] - 2026-12-15
 

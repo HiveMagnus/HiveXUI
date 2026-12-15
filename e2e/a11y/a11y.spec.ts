@@ -2,7 +2,7 @@
 // serious or critical WCAG 2.1 A/AA violation that axe finds on these pages.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { CREDENTIAL_NODES, FIXED_NOW, installMocks, MAGNUS_SESSION_V3, NODE_CREDENTIAL_SUMMARY_V3, UPGRADE_ELIGIBILITY_V3 } from './mock-runtime';
+import { CREDENTIAL_NODES, FIXED_NOW, installMocks, MAGNUS_SESSION_V3, NODE_CREDENTIAL_SUMMARY_V3, UPGRADE_ELIGIBILITY_V3, RUNTIME } from './mock-runtime';
 
 const PAGES = [
   { name: 'Emberpath routers', path: '/?page=routers' },
@@ -433,3 +433,24 @@ test('Agent 360 executions and the Ardent dependency report show their states, a
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
 });
+
+for (const width of [390, 1280])
+  test(`a one-machine trial says so without accessibility violations at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.clock.setFixedTime(FIXED_NOW);
+    await installMocks(page);
+    await page.route(/\/runtime\.json(\?.*)?$/, (route) => route.fulfill({ json: { ...RUNTIME, trial: true } }));
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const banner = page.getByRole('complementary', { name: 'Trial installation' });
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText('They are not isolated.');
+    // The shell makes room: the line never covers the end of the page or the sidebar.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const main = await page.locator('main').boundingBox();
+    const line = await banner.boundingBox();
+    expect(main!.y + main!.height).toBeLessThanOrEqual(line!.y + 1);
+    expect(await banner.locator('p').evaluate((p) => p.scrollWidth <= p.parentElement!.clientWidth && p.getBoundingClientRect().height <= p.parentElement!.clientHeight)).toBe(true);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `test-results/trial-${width}.png` });
+    expect(await scan(page)).toEqual([]);
+  });
