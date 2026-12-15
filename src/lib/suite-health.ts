@@ -1,7 +1,7 @@
 import { registryHealthSchema } from '@contracts/hive-registry/browser';
 import { REGISTRY_PREFIX } from './registry';
 import { browserIdentity, productInstalled } from './runtime';
-import { apiFetch, productPrefix, type Product } from './transport';
+import { apiFetch, HiveApiError, productPrefix, type Product } from './transport';
 import type { HiveStatus } from './types';
 export const readiness: ReadonlyArray<{
   product: Product;
@@ -115,7 +115,11 @@ export async function readSuiteHealth(
                 : setupMessage ?? 'Readiness check failed',
             latencyMs: Math.round(performance.now() - started),
           };
-        } catch {
+        } catch (error) {
+          // A product session can be refused before the health endpoint is called.
+          if (HiveApiError.is(error) && (error.status === 401 || error.status === 403)) {
+            return { ...service, state: 'denied' as const, message: 'This identity cannot inspect this product' };
+          }
           return {
             ...service,
             state: 'unavailable' as const,

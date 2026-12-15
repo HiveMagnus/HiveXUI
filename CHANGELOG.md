@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Distinguish denied product sessions from unreachable services in installation readiness.
+
 - Enable automatic updates on an eligible Magnus node directly from Fleet → Nodes.
 
 ## [0.27.0] - 2026-12-13
