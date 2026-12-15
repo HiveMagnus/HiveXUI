@@ -313,6 +313,11 @@ public product entry announces `inventory.v1` (Hive Registry 1.4.0), with the fi
 refuse the key after a rollback). An upgraded installation adds the client with
 `./hive.sh console-clients add`.
 
+## Click-through demo
+
+`npm run build:demo` builds both consoles with made-up data and no server behind them, for a static
+host. See [docs/DEMO.md](docs/DEMO.md).
+
 ## Credentials
 
 Access tokens live only in memory; replacement credentials use the server-owned SSO cookie. Chat
