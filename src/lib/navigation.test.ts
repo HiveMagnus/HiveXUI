@@ -62,7 +62,7 @@ describe('navigation model', () => {
       Hive: ['hive', 'incidents', 'inbox'],
       Oathweave: [...IDENTITY_PAGES, 'actors'],
       Emberpath: EMBERPATH_PAGES,
-      HiveMem: ['memories', 'workspaces'],
+      HiveMem: ['memories', 'workspaces', 'engineering-memory'],
       HiveSkills: ['skills', 'skills-signatures'],
       Cindertrace: Array(8).fill('security'),
       ChatterMost: ['chat'],
@@ -75,7 +75,7 @@ describe('navigation model', () => {
       Hive: ['hive', 'incidents', 'inbox'],
       Oathweave: [...IDENTITY_PAGES, 'actors'],
       Emberpath: EMBERPATH_PAGES,
-      HiveMem: ['memories', 'workspaces'],
+      HiveMem: ['memories', 'workspaces', 'engineering-memory'],
       System: ['docs', 'settings'],
     });
   });

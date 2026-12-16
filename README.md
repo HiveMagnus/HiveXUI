@@ -35,7 +35,7 @@ beneath, plus Hive and System.
 | Oathweave: Actors (Suite) | `oathweave`, `emberpath`, `hivemem` | Agent enrollment. Needs all three products, because each enrollment links all three |
 | Oathweave: Actors (Ops) | `oathweave` | Select an active Agent server to review explicit subject roles. Links open with your own access on that server. |
 | Emberpath | `emberpath` | Routers, providers, routing, testing, traces, API keys and audit log |
-| HiveMem | `hivemem` | Memories, memory operations and workspaces |
+| HiveMem | `hivemem` | Memories, memory operations, workspaces and opt-in engineering memory |
 | HiveSkills | `hiveskills` | Skills catalogue, immutable releases, assignments, agent targets, distribution receipts, deployment jobs and registry audit; Signatures: pinned publisher and revocation keys, each release's signature status, the signed revocation list and the transparency log head (registry administrators) |
 | Embermend | `embermend` | Recommendations, with their findings, evidence and jobs; readiness, accepted risk, assessment profiles, auto-remediation policies, schedules, source scans and the audit export |
 | Cindertrace | `cindertrace` | Security cases, entities, events, evidence, sources, policies, audit and approval controls, and the investigation lab when HiveXUI is a lab's UI (see Cindertrace sign-in below) |
@@ -395,6 +395,25 @@ Deep links use `?page=memories&memoryTab=sessions&workspace=default` (also `webh
 `conflicts`, `consolidation`, `queue`); optional `session` and `webhook` IDs reopen permitted
 records. Disabled operations explain the missing product permission. These workflows do not certify a
 production migration or enable cutover.
+
+### Engineering memory
+
+In the suite or Agents console, open **Agent memory → Engineering memory**. Select an
+enrolled project to review its source references, retention period, task checkpoints and
+lesson revisions. The opt-in preview supports synthetic projects. HiveMem must grant
+`engineering:read` explicitly and authorize the project and workspace. Ordinary memory
+search does not include these records.
+
+Reviewers can amend a pending convention, approve or reject a proposal, or withdraw an
+approved lesson. Proposing a replacement convention also requires write permission.
+It stays pending until reviewed. Repair corrections require new regression evidence
+from the local adapter. Administrators with explicit engineering admin permission can
+erase a lesson or forget a checkpoint. Each action checks the displayed project revision.
+After a conflict or an unconfirmed save, refresh the evidence before deciding again.
+
+Inspect the saved next step, blockers and outstanding approvals before selecting a task
+in the configured local adapter. The browser cannot validate the current Git worktree.
+The adapter checks for changed files and intervening commits before resuming.
 
 ### Chat
 

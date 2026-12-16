@@ -7,4 +7,6 @@ export const HIVEMEM = [
     component: screen(() => import('../../pages/memory-dashboard'), (module) => module.MemoriesScreen) },
   { id: 'workspaces', product: 'hivemem', title: 'Workspaces', group: 'HiveMem', icon: 'Library', gate: HIVEMEM_GATE,
     component: screen(() => import('../../modules/workspaces'), (module) => module.WorkspacesScreen) },
+  { id: 'engineering-memory', product: 'hivemem', title: 'Engineering memory', group: 'HiveMem', icon: 'Workflow', gate: HIVEMEM_GATE,
+    component: screen(() => import('../../modules/engineering-memory'), (module) => module.EngineeringMemoryScreen) },
 ] as const satisfies readonly ScreenRoute[];

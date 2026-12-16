@@ -22,7 +22,7 @@ describe('the edition route tables', () => {
       'hive', 'incidents', 'inbox', 'setup', 'software', 'magnus', 'studio', 'agents',
       'iam-overview', 'account', 'iam-users', 'iam-roles', 'iam-service-accounts', 'iam-clients', 'iam-sessions', 'iam-system-users', 'iam-security', 'iam-audit', 'actors',
       'routers', 'providers', 'routing', 'testing', 'traces', 'keys', 'audit',
-      'memories', 'workspaces', 'skills', 'skills-signatures', 'embermend', 'security', 'chat', 'docs', 'settings',
+      'memories', 'workspaces', 'engineering-memory', 'skills', 'skills-signatures', 'embermend', 'security', 'chat', 'docs', 'settings',
     ]);
   });
 
@@ -38,7 +38,7 @@ describe('the edition route tables', () => {
     expect(ids(AGENTS)).toEqual([
       'hive', 'inbox', 'setup', 'software', 'agents',
       'routers', 'providers', 'routing', 'testing', 'traces', 'keys', 'audit',
-      'memories', 'workspaces', 'skills', 'skills-signatures', 'chat', 'docs', 'settings',
+      'memories', 'workspaces', 'engineering-memory', 'skills', 'skills-signatures', 'chat', 'docs', 'settings',
     ]);
   });
 
