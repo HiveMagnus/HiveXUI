@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.29.0] - 2026-12-16
+
+- Review project evidence, task checkpoints and proposed lessons in Agents when HiveMem Engineering Memory is enabled. Access requires an explicit project grant.
+
 - Count Agent servers to approve and unread alerts in the home page's Need attention figure, and link to them. It said nothing was waiting while an Agent server waited for approval.
 - Offer New Agent from Build an agent on the home page, where Magnus is installed.
 - Show what to run next after creating an Agent server join token, and how to read the key fingerprint again before approving. The page still never shows the fingerprint it received.
