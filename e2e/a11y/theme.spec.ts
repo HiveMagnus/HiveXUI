@@ -2,6 +2,7 @@
 // bar's theme menu pins light or dark across a reload, and the switched page still passes axe.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settleLayout } from './ready';
 import { FIXED_NOW, installMocks } from './mock-runtime';
 
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
@@ -33,7 +34,7 @@ test('the theme follows the system, and the theme menu keeps a choice across a r
   await page.getByRole('menuitemradio', { name: other === 'light' ? 'Light' : 'Dark' }).click();
   expect(await theme(page)).toBe(other);
   await expect(page.getByRole('button', { name: `Theme: ${other === 'light' ? 'Light' : 'Dark'}` })).toBeFocused();
-  await page.waitForTimeout(300);
+  await settleLayout(page);
   expect(await blocking(page)).toEqual([]);
 
   await page.reload({ waitUntil: 'networkidle' });

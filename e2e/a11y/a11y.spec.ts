@@ -1,10 +1,13 @@
 // Accessibility check of the built app against a mocked runtime (no backends needed). Fails on any
 // serious or critical WCAG 2.1 A/AA violation that axe finds on these pages.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { settleLayout } from './ready';
+import { expect, test, type Page } from '@playwright/test';
 import { CREDENTIAL_NODES, FIXED_NOW, installMocks, MAGNUS_SESSION_V3, NODE_CREDENTIAL_SUMMARY_V3, UPGRADE_ELIGIBILITY_V3, RUNTIME } from './mock-runtime';
 
-const PAGES = [
+// The desktop scan can also verify the page's initial state. Phone runs
+// retain their own layout and navigation-drawer checks.
+const PAGES: { name: string; path: string; check?: (page: Page) => Promise<void> }[] = [
   { name: 'Emberpath routers', path: '/?page=routers' },
   { name: 'Emberpath providers', path: '/?page=providers' },
   { name: 'Emberpath routing', path: '/?page=routing' },
@@ -16,10 +19,10 @@ const PAGES = [
   { name: 'HiveSkills signatures', path: '/?page=skills-signatures' },
   { name: 'Engineering memory', path: '/?page=engineering-memory' },
   { name: 'HiveMem workspaces', path: '/?page=workspaces' },
-  { name: 'Installation overview', path: '/' },
+  { name: 'Installation overview', path: '/', check: checkProser },
   { name: 'Inbox', path: '/?page=inbox' },
-  { name: 'Setup checklist', path: '/?page=setup' },
-  { name: 'Installed software', path: '/?page=software' },
+  // Setup has its own scan below, before navigating away to exercise the nudge.
+  { name: 'Installed software', path: '/?page=software', check: checkSoftware },
   { name: 'Cindertrace overview', path: '/security-fusion' },
   { name: 'Cindertrace cases', path: '/security-fusion/cases' },
   { name: 'Cindertrace case', path: '/security-fusion/cases/case-1' },
@@ -36,9 +39,9 @@ const PAGES = [
   { name: 'Agent 360 memories', path: '/agents/node-1~lead?tab=memories' },
   { name: 'Agent 360 projects', path: '/agents/node-1~lead?tab=projects' },
   { name: 'Agent 360 cases', path: '/agents/node-1~lead?tab=cases' },
-  { name: 'Agent 360 executions', path: '/agents/node-1~lead?tab=executions' },
+  { name: 'Agent 360 executions', path: '/agents/node-1~lead?tab=executions', check: checkExecutions },
   { name: 'Agent 360 traffic', path: '/agents/node-1~lead?tab=traffic' },
-  { name: 'Magnus Ardent overview and agent dependencies', path: '/fleet/ardent' },
+  { name: 'Magnus Ardent overview and agent dependencies', path: '/fleet/ardent', check: checkDependencies },
   { name: 'Agent 360 skills', path: '/agents/node-1~lead?tab=skills' },
   { name: 'Embermend', path: '/?page=embermend' },
   { name: 'Memories and memory operations', path: '/?page=memories' },
@@ -52,7 +55,8 @@ const PAGES = [
 /** Pages checked again at a phone's width, where the sidebar becomes a drawer. */
 const NARROW = ['Engineering memory', 'Installation overview', 'Emberpath providers', 'Oathweave users', 'Embermend', 'Chat conversation', 'Cindertrace cases', 'Magnus fleet timeline', 'Magnus captured skills', 'Agent 360 overview'];
 
-async function scan(page: import('@playwright/test').Page) {
+async function scan(page: Page) {
+  await settleLayout(page);
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   return results.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
@@ -67,7 +71,6 @@ test.describe('at 390 px', () => {
       await installMocks(page);
       await page.goto(path, { waitUntil: 'networkidle' });
       await expect(page.locator('main h2').first()).toBeVisible();
-      await page.waitForTimeout(500);
       expect(await scan(page)).toEqual([]);
       // The page itself never scrolls sideways; wide content scrolls inside its own frame.
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
@@ -93,7 +96,6 @@ for (const { name, path, ready } of STUDIO_PAGES)
     await installMocks(page);
     await page.goto(path, { waitUntil: 'networkidle' });
     await expect(page.locator('#studio-main')).toContainText(ready);
-    await page.waitForTimeout(500);
     expect(await scan(page)).toEqual([]);
   });
 
@@ -113,7 +115,7 @@ test('memory operations have no serious or critical accessibility violations', a
   await installMocks(page);
   await page.goto('/?page=memories', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Open memory operations' }).click();
-  await page.waitForTimeout(500);
+  await expect(page.getByRole('region', { name: 'Memory operations' })).toBeVisible();
   expect(await scan(page)).toEqual([]);
 });
 
@@ -127,19 +129,14 @@ test('the Embermend policy, profile, schedule and scan forms have no serious or 
   for (const summary of ['Define or revise a policy', 'Publish a profile version', 'Assign a profile to targets', 'Configure a schedule', 'Scan a repository revision']) await page.getByText(summary, { exact: true }).click();
   await page.getByRole('combobox', { name: 'Source binding' }).selectOption('binding-1');
   await expect(page.getByRole('button', { name: 'Export audit records' })).toBeVisible();
-  await page.waitForTimeout(500);
   expect(await scan(page)).toEqual([]);
 });
 
-test('the overview shows the Proser card the Registry lists, with its status and link out', async ({ page }) => {
-  await page.clock.setFixedTime(FIXED_NOW);
-  await installMocks(page);
-  await page.goto('/', { waitUntil: 'networkidle' });
+async function checkProser(page: Page) {
   const card = page.getByRole('region', { name: 'Proser' });
   await expect(card.getByText('these are not ready: workers')).toBeVisible();
   await expect(card.getByRole('link', { name: 'Open Proser' })).toHaveAttribute('href', 'https://proser.example.com');
-  expect(await scan(page)).toEqual([]);
-});
+}
 
 test('the sign-in screen has no serious or critical accessibility violations', async ({ page }) => {
   await page.clock.setFixedTime(FIXED_NOW);
@@ -151,19 +148,14 @@ test('the sign-in screen has no serious or critical accessibility violations', a
   expect(await scan(page)).toEqual([]);
 });
 
-for (const { name, path } of PAGES)
+for (const { name, path, check } of PAGES)
   test(`${name} has no serious or critical accessibility violations`, async ({ page }) => {
     await page.clock.setFixedTime(FIXED_NOW);
     await installMocks(page);
     await page.goto(path, { waitUntil: 'networkidle' });
     await expect(page.locator('main h2').first()).toBeVisible();
-    // Let lazy modules and entry transitions settle before scanning.
-    await page.waitForTimeout(500);
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-    const blocking = results.violations
-      .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-      .map((violation) => ({ rule: violation.id, impact: violation.impact, help: violation.help, targets: violation.nodes.map((node) => node.target.join(' ')).slice(0, 5) }));
-    expect(blocking).toEqual([]);
+    await check?.(page);
+    expect(await scan(page)).toEqual([]);
   });
 
 test('the keyboard opens an audit row and skips to the page content', async ({ page }) => {
@@ -217,7 +209,7 @@ test('the provider drawer says why a moved base URL needs the secret again, with
   await expect(notice).toContainText('enter the API key again');
   await expect(notice).toContainText('"x-api-token"');
   await expect(drawer.getByLabel('API key')).toHaveAttribute('aria-invalid', 'true');
-  await page.waitForTimeout(500);
+  await settleLayout(page);
   const results = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
   // Typing the secret and a real header value clears the notice.
@@ -233,7 +225,7 @@ test('the Magnus agent upgrade drawer has no serious or critical accessibility v
   const drawer = page.getByRole('dialog', { name: 'Upgrade agents' });
   await expect(drawer).toBeVisible();
   await expect(drawer.getByText('1 agent requires a manual major-version upgrade')).toBeVisible();
-  await page.waitForTimeout(500);
+  await settleLayout(page);
   const results = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
 });
@@ -247,7 +239,7 @@ test('Allow major upgrade, its confirmation and the agents it holds back have no
   const drawer = page.getByRole('dialog', { name: 'Upgrade agents' });
   await expect(drawer.getByText('2 agents are on another major version than 3.0.2')).toBeVisible();
   const axe = async () => {
-    await page.waitForTimeout(500);
+    await settleLayout(page);
     const results = await new AxeBuilder({ page }).include('[role="dialog"], [role="alertdialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
   };
@@ -273,7 +265,7 @@ test('the Magnus node credentials panel and its approval have no serious or crit
   await expect(panel).toContainText('Not ready for enforce: 3 things block it');
   await expect(panel).toContainText('Nodes whose keys were revoked');
   await expect(page.getByRole('region', { name: 'Fleet nodes' }).getByText('awaiting approval')).toBeVisible();
-  await page.waitForTimeout(500);
+  await settleLayout(page);
   const scan = await new AxeBuilder({ page }).include('#node-credentials').include('[aria-label="Fleet nodes"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
   await panel.getByRole('button', { name: 'Approve the key for node-2' }).click();
@@ -303,7 +295,7 @@ test('the Magnus 3.0.0 deprecation warning and server key rotation have no serio
   await expect(panel.getByRole('list', { name: 'Server key rotation status' })).toContainText('0 of 1 keyed node');
   await panel.getByText('Rotate the server key', { exact: true }).click();
   await expect(panel).toContainText('magnus-server node-auth server-key promote --force --grace-hours 168');
-  await page.waitForTimeout(500);
+  await settleLayout(page);
   const scan = await new AxeBuilder({ page }).include('#node-credentials').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
 });
@@ -317,7 +309,7 @@ test('the Magnus node key list and its revoke dialog have no serious or critical
   await expect(keys).toBeVisible();
   await expect(keys).toContainText('9999999988888888');
   await expect(keys).toContainText('revoked');
-  await page.waitForTimeout(500);
+  await settleLayout(page);
   const scan = await new AxeBuilder({ page }).include('[aria-label="Keys of this node"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
   let sent = 0;
@@ -348,7 +340,7 @@ test('the inbox drawer has no serious or critical accessibility violations', asy
   await expect(drawer).toBeVisible();
   await expect(drawer.getByText("Couldn't reach HiveSkills.")).toBeVisible();
   await expect(drawer.getByRole('link', { name: 'Case opened: repeated sign-in failures' })).toBeVisible();
-  await page.waitForTimeout(500);
+  await settleLayout(page);
   const results = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
   // Following an event's link closes the drawer and opens its page.
@@ -376,7 +368,7 @@ test('the command palette with record results has no serious or critical accessi
   // Oathweave's client list is not served: a quiet note, not an error.
   await expect(results.getByText("Couldn't search Oathweave")).toBeVisible();
   await expect(palette.getByRole('status')).toHaveText(/^\d+ results$/);
-  await page.waitForTimeout(300);
+  await settleLayout(page);
   const scan = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
   // A record opens through the route table: the Cindertrace case.
@@ -401,9 +393,8 @@ test('the setup checklist and its header nudge show what is pending, and pass ax
   await expect(steps.filter({ hasText: 'Add the HiveXUI browser clients' }).getByText(/^Couldn't check:/)).toBeVisible();
   await expect(steps.filter({ hasText: 'A step from a newer controller' }).getByText('Pending', { exact: true })).toBeVisible();
   await expect(page.getByText('Docs: deployment/FULL.md#installing-the-agent')).toBeVisible();
-  await page.waitForTimeout(300);
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  expect(results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
+  await expect(page.locator('main h2').first()).toBeVisible();
+  expect(await scan(page)).toEqual([]);
   // The nudge stays in the header on every page, and leads back to the checklist.
   const products = page.getByRole('navigation', { name: 'Products' });
   await products.getByRole('button', { name: 'Hive', exact: true }).click();
@@ -414,26 +405,20 @@ test('the setup checklist and its header nudge show what is pending, and pass ax
   await expect(page.getByRole('heading', { level: 2, name: 'Setup' })).toBeVisible();
 });
 
-test('installed software needs suite sign-in, so a legacy recovery console says it is not available', async ({ page }) => {
-  await installMocks(page);
-  await page.goto('/?page=software', { waitUntil: 'networkidle' });
+async function checkSoftware(page: Page) {
   await expect(page.getByText('Installed software is not available here')).toBeVisible();
-});
+}
 
-test('Agent 360 executions and the Ardent dependency report show their states, and pass axe', async ({ page }) => {
-  await page.clock.setFixedTime(FIXED_NOW);
-  await installMocks(page);
-  await page.goto('/agents/node-1~lead?tab=executions', { waitUntil: 'networkidle' });
+async function checkExecutions(page: Page) {
   await expect(page.getByText('Needs decision (effect unknown)')).toBeVisible();
   await expect(page.getByText('Recovering', { exact: true })).toBeVisible();
-  await page.goto('/fleet/ardent', { waitUntil: 'networkidle' });
+}
+
+async function checkDependencies(page: Page) {
   const report = page.getByRole('list', { name: 'Agent dependencies' });
   await expect(report.getByText('Awaiting configuration')).toBeVisible();
   await expect(report.getByText('Unsupported')).toBeVisible();
-  await page.waitForTimeout(500);
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  expect(results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
-});
+}
 
 for (const width of [390, 1280])
   test(`a one-machine trial says so without accessibility violations at ${width} px`, async ({ page }) => {
@@ -451,7 +436,7 @@ for (const width of [390, 1280])
     const line = await banner.boundingBox();
     expect(main!.y + main!.height).toBeLessThanOrEqual(line!.y + 1);
     expect(await banner.locator('p').evaluate((p) => p.scrollWidth <= p.parentElement!.clientWidth && p.getBoundingClientRect().height <= p.parentElement!.clientHeight)).toBe(true);
-    await page.waitForTimeout(500);
+    await settleLayout(page);
     await page.screenshot({ path: `test-results/trial-${width}.png` });
     expect(await scan(page)).toEqual([]);
   });

@@ -95,6 +95,24 @@ function versionManifest(): Plugin {
   };
 }
 
+// Only share workers for stateless Node tests. Keep new files, browser DOM
+// fixtures and suites that patch globals or mock modules isolated by default.
+const pureTests = [
+  'src/lib/chat-compose/{composer,mentions}.test.ts',
+  'src/modules/chat/{conversation-state,location,unread}.test.ts',
+  'src/modules/magnus/pages/agents/ardent/{hivemem-credential,logic,yaml-settings,profile/skill-catalog-logic,profiles/new-agent-logic}.test.ts',
+  'src/modules/magnus/pages/agents/{codex/logic,skill-captures/model}.test.ts',
+  'src/modules/magnus/pages/fleet/{anomalies,application-operations,node-credentials,readiness}/model.test.ts',
+  'src/modules/magnus/pages/fleet/{fleet-map/layout,fleet-timeline/timeline,node-detail/charts,nodes/agent-upgrade-view,shared/severity,shared/sweep}.test.ts',
+  ...['audit', 'commands', 'cron', 'files', 'incidents', 'logs', 'retention', 'rollouts', 'webhooks']
+    .map(area => `src/modules/magnus/pages/operations/${area}/${area}.test.ts`),
+  'src/modules/magnus/pages/operations/cron/managed-model.test.ts',
+  'src/modules/magnus/pages/provisioning/{library,roles,skills}/logic.test.ts',
+  'src/modules/{setup/checklist,software/compare}.test.ts',
+  'src/modules/studio/{agents/logic,gallery/definition-deploy-logic,gallery/diff,lab/logic,review/logic,team/model}.test.ts',
+  'src/modules/studio/room/{addressing,layout-map,room-presence,scene/geometry}.test.ts',
+];
+
 export default defineConfig({
   root: resolve(import.meta.dirname),
   plugins: [react(), tailwind(), brandedHtml(BRANDS[edition]), versionManifest(), editionBoundary(edition), demo ? demoEntry() : noDemoCode()],
@@ -121,7 +139,10 @@ export default defineConfig({
   },
   test: {
     // e2e/ holds the Playwright end-to-end specs (npm run e2e), not unit tests.
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    projects: [
+      { extends: true, test: { name: 'logic', include: pureTests, isolate: false } },
+      { extends: true, test: { name: 'isolated', exclude: [...configDefaults.exclude, 'e2e/**', ...pureTests] } },
+    ],
   },
   server: {
     port: 5174,

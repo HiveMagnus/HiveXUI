@@ -3,6 +3,7 @@
 import { defineConfig } from '@playwright/test';
 
 const PORT = 4317;
+const preview = `npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`;
 
 export default defineConfig({
   testDir: 'e2e/a11y',
@@ -11,7 +12,7 @@ export default defineConfig({
   timeout: 60_000,
   reporter: [['list']],
   webServer: {
-    command: `npx vite build --logLevel warn && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: process.env.HIVEXUI_A11Y_PREBUILT === '1' ? preview : `npx vite build --logLevel warn && ${preview}`,
     url: `http://127.0.0.1:${PORT}/`,
     timeout: 240_000,
     reuseExistingServer: false,

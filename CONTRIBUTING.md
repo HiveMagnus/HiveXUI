@@ -31,6 +31,18 @@ npm run check:private
 npm run e2e:a11y         # needs a Playwright Chromium: npx playwright install chromium
 ```
 
+The standalone accessibility command builds the UI. CI sets
+`HIVEXUI_A11Y_PREBUILT=1` only after building the suite in the same job.
+Keep edition output in `dist-editions/` so Playwright serves the verified suite.
+Image pull requests use the regular CI job for verification. Tags and manual
+image builds still run their own verification gate.
+
+Vitest isolates new files by default. The explicit `pureTests` list in
+`vite.config.ts` shares workers for stateless logic. Remove a file from that
+list if it starts using DOM fixtures, module mocks or global state. To check
+for order dependence, run `npx vitest run --project logic --maxWorkers=1
+--sequence.shuffle --sequence.seed=17` with several seeds.
+
 - Keep TypeScript strict and follow the style of the surrounding code.
 - Add or update tests for behaviour changes.
 - Never commit `.env` files, keys, certificates, databases, or other credentials, or details of
