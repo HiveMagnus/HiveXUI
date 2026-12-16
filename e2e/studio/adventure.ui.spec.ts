@@ -51,7 +51,7 @@ test.afterAll(async () => { await context?.close(); });
 test('console: the Studio section opens the fullscreen page and ✕ returns to the console', async () => {
   await signInPage(page, '/');
   const nav = page.getByRole('navigation', { name: 'Products' });
-  await nav.getByRole('button', { name: 'Studio', exact: true }).click();
+  await nav.getByRole('button', { name: 'Team projects Studio', exact: true }).click();
   await shot(page, '01-console-studio-section');
   await nav.getByRole('button', { name: 'Projects', exact: true }).click();
   await expect(page).toHaveURL(/\/studio$/);
