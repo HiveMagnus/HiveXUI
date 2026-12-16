@@ -36,7 +36,7 @@ export function RoutersPage({ onNavigate }: { onNavigate: (view: string) => void
       <PageHeader
         eyebrow="Emberpath · routing"
         title="Routers"
-        description="Provider fleet, route policy, health, and trace evidence in one operations page."
+        description="Your model providers, how requests are routed to them, and how they are doing."
         actions={app ? (
           <Badge tone={app.status === 'online' ? 'success' : app.status === 'degraded' ? 'warning' : 'danger'} dot>
             {app.status}
@@ -48,7 +48,7 @@ export function RoutersPage({ onNavigate }: { onNavigate: (view: string) => void
         <div className="hero-row">
           <Radar blips={blips} value={data.providers.length} unit="providers" label={`Provider radar: ${healthy} healthy of ${data.providers.length}`} />
           <Gauge value={totals.traces > 0 ? successRate : null} label="Requests succeeded" higherIsBetter size={150} sublabel={`${compactNumber(totals.traces)} traces`} />
-          <Gauge value={data.providers.length ? (healthy / data.providers.length) * 100 : null} label="Providers healthy" higherIsBetter display={data.providers.length ? `${healthy}/${data.providers.length}` : undefined} size={150} />
+          <Gauge value={data.providers.length ? (healthy / data.providers.length) * 100 : null} label="Providers healthy" tone={!data.providers.length ? 'neutral' : healthy === data.providers.length ? 'success' : healthy ? 'warning' : 'danger'} display={data.providers.length ? `${healthy}/${data.providers.length}` : undefined} size={150} />
           <div className="hero-trend">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="stat-label">Traces, this session</span>
@@ -64,7 +64,7 @@ export function RoutersPage({ onNavigate }: { onNavigate: (view: string) => void
 
       <div className="stats-grid">
         <StatCard label="Providers" value={data.providers.length} sub={`${enabledProviders} enabled / ${healthy} healthy`} tone="accent" icon={<Icon.Server />} footer={<Sparkline values={series(samples, 'providers')} tone="accent" width={240} height={30} stretch live={false} emptyLabel="" />} />
-        <StatCard label="Route Rules" value={data.routeRules.length} sub={`${data.heuristics.length} heuristics`} tone="signal" icon={<Icon.Workflow />} footer={<Sparkline values={series(samples, 'rules')} tone="signal" width={240} height={30} stretch live={false} emptyLabel="" />} />
+        <StatCard label="Route rules" value={data.routeRules.length} sub={`${data.heuristics.length} heuristics`} tone="neutral" icon={<Icon.Workflow />} footer={<Sparkline values={series(samples, 'rules')} tone="neutral" width={240} height={30} stretch live={false} emptyLabel="" />} />
         <StatCard label="Traces" value={compactNumber(totals.traces)} sub={`${successRate}% succeeded`} tone="accent" icon={<Icon.Activity />} footer={<Sparkline values={series(samples, 'traces')} tone="accent" width={240} height={30} stretch live={false} emptyLabel="" />} />
         <StatCard label="Failures" value={compactNumber(totals.failures)} sub={`${totals.failovers} failovers`} tone={totals.failures > 0 ? 'danger' : 'success'} icon={<Icon.Alert />} footer={<Sparkline values={series(samples, 'failures')} tone={totals.failures > 0 ? 'danger' : 'success'} width={240} height={30} stretch live={false} emptyLabel="" />} />
       </div>

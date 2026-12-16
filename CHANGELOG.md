@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Count Agent servers to approve and unread alerts in the home page's Need attention figure, and link to them. It said nothing was waiting while an Agent server waited for approval.
+- Offer New Agent from Build an agent on the home page, where Magnus is installed.
+- Show what to run next after creating an Agent server join token, and how to read the key fingerprint again before approving. The page still never shows the fingerprint it received.
+- Offer only the two quick checks Magnus runs on a host: uptime, and the Magnus agent's status. Magnus refused the other buttons (apt, restart, dmesg, reboot).
+- Group related Magnus pages behind one sidebar entry with tabs, from 34 entries to 16, and name each product by what it does. Every address stays the same, and the search and filter still list every page.
+- Ask for a name, kind, address and key when adding a model provider. Everything else is under Advanced settings with working defaults.
+- Put the messages first in chat on a phone, and show a message's actions when it is pointed at, focused or opened with its Actions button.
+- Use warning colors only for something wrong: slow answers, some providers down.
+- Open the Testing page with its title and tests, and the configuration editor after them.
+- Replace internal wording on the Emberpath, HiveMem, HiveSkills and Magnus pages, and show the Hive lifecycle commands only in Settings.
+- Add a click-through demo of the Ops and Agent server consoles that runs without a server (`npm run build:demo`, docs/DEMO.md). Product builds fail if they contain any of it.
+- Stop announcing a meter without a value to screen readers when no host has reported yet.
+- Show a fixed notice on every screen of a one-machine trial, when `runtime.json` carries `"trial": true`.
+
 ## [0.28.0] - 2026-12-15
 
 - Explain full enrollment requirements on Fleet and node detail before enabling automatic updates.

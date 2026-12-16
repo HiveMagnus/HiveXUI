@@ -13,7 +13,7 @@ export function AuditPage() {
     <>
       <PageHeader
         title="Routing audit"
-        description="Every administrative mutation, attributed and timestamped."
+        description="Every change an administrator made, with who made it and when."
         actions={<Button variant="ghost" icon={<Icon.Refresh className="btn-ico" />} loading={refreshing} onClick={() => void refresh()}>
           Refresh
         </Button>}

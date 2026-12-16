@@ -1,0 +1,118 @@
+@layer components {
+  .eng-memory {
+    display: grid;
+    min-width: 0;
+    gap: 1rem;
+    overflow-wrap: anywhere;
+  }
+  .eng-memory .eng-project {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .eng-project .field {
+    flex: 1 1 20rem;
+    max-width: 30rem;
+    min-width: 0;
+  }
+  .eng-project p,
+  .eng-memory dt {
+    color: var(--text-muted);
+  }
+  .eng-layout {
+    display: grid;
+    grid-template-columns: minmax(16rem, 1fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  .eng-inspector .panel {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .eng-memory details > summary {
+    color: var(--accent);
+    cursor: pointer;
+    padding: 0.35rem 0;
+  }
+  .eng-memory details[open] > :not(summary) {
+    margin-top: 0.6rem;
+  }
+  .eng-memory .eng-warning {
+    color: var(--warning);
+  }
+  .eng-list {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 1rem;
+  }
+  .eng-list h4 {
+    margin-bottom: 0.35rem;
+  }
+  .eng-record {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.65rem;
+    border-left: 3px solid transparent;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .eng-memory .eng-record code {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .eng-record:hover {
+    background: var(--surface-hover);
+  }
+  .eng-record[aria-pressed='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .eng-memory .eng-fields {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.55rem 1rem;
+  }
+  .eng-fields > div {
+    display: contents;
+  }
+  .eng-memory .eng-evidence {
+    padding-left: 1rem;
+    border-left: 2px solid var(--accent);
+  }
+  .eng-memory .eng-evidence strong {
+    display: block;
+    margin-top: 0.4rem;
+  }
+  .eng-memory code {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .eng-layout > .panel {
+    max-height: 64vh;
+    overflow-y: auto;
+  }
+  @media (max-width: 58rem) {
+    .eng-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .eng-layout > .panel {
+      max-height: 35vh;
+    }
+    .eng-memory .eng-fields {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.25rem;
+    }
+    .eng-memory dd {
+      margin: 0 0 0.5rem;
+    }
+  }
+}

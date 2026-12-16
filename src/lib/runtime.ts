@@ -39,6 +39,9 @@ export const runtimeSchema = z
     // strict, and so is every UI image older than this field, which rejects a runtime.json that has
     // it. A suite installation that carried `edition` could not roll back to an earlier image.
     edition: z.enum(EDITIONS).optional(),
+    // A one-machine trial, written only by `hive.sh trial`. Only `true`: any other installation
+    // leaves it out, because older images refuse a key they do not know.
+    trial: z.literal(true).optional(),
     products: z.partialRecord(product, prefix),
     enrollmentInstallationId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/).optional(),
     // Accepted and ignored for one release: Magnus now lives at /fleet, and older controllers
@@ -122,6 +125,9 @@ let identity: ReturnType<typeof createBrowserAuth> | undefined;
 let identityConfig: { clients: Partial<Record<Product, string>> } | undefined;
 let local = false;
 let recoveryOffered = false;
+let trial = false;
+/** Whether this console belongs to a trial that runs both servers on one machine. */
+export const isTrial = () => trial;
 let signInMissing = false;
 /**
  * The runtime configures neither Oathweave browser sign-in nor Cindertrace's local sign-in (a
@@ -241,6 +247,7 @@ export async function initializeRuntime(): Promise<void> {
   const config = runtimeSchema.parse(await response.json());
   if (config.edition !== undefined && config.edition !== BRAND.edition) throw new EditionMismatch(config.edition);
   if (config.mode === 'local' && !editionHas('cindertrace')) throw new LocalSignInUnsupported();
+  trial = config.trial === true;
   const cindertrace = config.products.cindertrace;
   // The recovery sign-in is local sign-in too, so an edition without Cindertrace never offers it.
   recoveryOffered = config.mode === 'suite' && !!cindertrace && editionHas('cindertrace');

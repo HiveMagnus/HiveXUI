@@ -145,7 +145,7 @@ export default function WorkspacesModule({
     <section className="workspaces-module">
       <PageHeader
         title="Workspaces"
-        description="Manage memory boundaries, membership and policy in HiveMem."
+        description="Workspaces keep memories apart. Choose who can read each one and how long it keeps them."
         actions={<Button
           disabled={busy}
           onClick={() => void action(refresh, 'Workspace list refreshed.')}

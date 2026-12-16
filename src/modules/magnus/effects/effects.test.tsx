@@ -32,6 +32,12 @@ describe('the effects', () => {
     expect(renderToStaticMarkup(<Sparkline values={[1]} emptyLabel="no data" />)).toContain('no data');
     expect(renderToStaticMarkup(<Sparkline values={[1, 2, 3]} />)).toContain('polyline');
   });
+  it('give a meter a value only once there is one to state', () => {
+    expect(renderToStaticMarkup(<FxMeter value={40} label="Coverage" />)).toContain('role="meter" aria-label="Coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"');
+    const empty = renderToStaticMarkup(<FxMeter value={null} label="Coverage" />);
+    expect(empty).not.toContain('role="meter"');
+    expect(empty).toContain('aria-label="Coverage: nothing reported yet"');
+  });
   it('light a meter past the warning level, or when asked', () => {
     expect(renderToStaticMarkup(<FxMeter value={95} label="x" />)).toContain('fx-meter-hot');
     expect(renderToStaticMarkup(<FxMeter value={10} label="x" />)).not.toContain('fx-meter-hot');

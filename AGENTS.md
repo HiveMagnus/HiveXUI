@@ -25,9 +25,10 @@ Read `AGENTS.local.md` when present; never copy it into tracked content. Activat
 | `src/modules/<area>/` | One module per product or suite feature: `magnus` (fleet pages, see its PORTING.md), `studio`, `chat`, `skills`, `security`, `embermend`, `inbox`, `setup`, `agents` (Agent 360), `account`, `workspaces`, `memory-operations`, `suite` |
 | `src/pages/`, `src/components/` | Shared pages (Oathweave, Emberpath, HiveMem, incidents, docs) and components |
 | `contracts/` | Vendored, browser-safe product contracts, each with provenance (`npm run check:contracts`) |
-| `e2e/` | Playwright: `a11y/` (mocked, CI) and `studio/` with the real-stack harness in `stack/` |
+| `demo/` | The click-through demo and its made-up data, also the a11y suite's mocked answers. Never in a product build |
+| `e2e/` | Playwright: `a11y/` (mocked, CI), `demo/` (the click-through demo, CI) and `studio/` with the real-stack harness in `stack/` |
 | `scripts/` | Contract checks and importers, license collection, privacy and secret scans |
-| `docs/` | `STUDIO.md` (Studio routes and workflows), `THEME.md` (tokens and components) |
+| `docs/` | `STUDIO.md` (Studio routes and workflows), `THEME.md` (tokens and components), `DEMO.md` (the click-through demo) |
 
 ## Build and checks
 
@@ -42,6 +43,7 @@ npm run check:contracts
 npm run scan:secrets
 npm run check:private
 npm run e2e:a11y         # needs a Playwright Chromium: npx playwright install chromium
+npm run e2e:demo         # builds the click-through demo and opens every page of it
 ```
 
 `npm run e2e` runs the Studio scenarios against a real stack built from sibling checkouts (Docker

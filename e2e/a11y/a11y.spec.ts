@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { settleLayout } from './ready';
 import { expect, test, type Page } from '@playwright/test';
-import { CREDENTIAL_NODES, FIXED_NOW, installMocks, MAGNUS_SESSION_V3, NODE_CREDENTIAL_SUMMARY_V3, UPGRADE_ELIGIBILITY_V3 } from './mock-runtime';
+import { CREDENTIAL_NODES, FIXED_NOW, installMocks, MAGNUS_SESSION_V3, NODE_CREDENTIAL_SUMMARY_V3, UPGRADE_ELIGIBILITY_V3, RUNTIME } from './mock-runtime';
 
 // The desktop scan can also verify the page's initial state. Phone runs
 // retain their own layout and navigation-drawer checks.
@@ -17,6 +17,7 @@ const PAGES: { name: string; path: string; check?: (page: Page) => Promise<void>
   { name: 'ChatterMost administration', path: '/?page=chat&chatAdmin=users' },
   { name: 'HiveSkills', path: '/?page=skills' },
   { name: 'HiveSkills signatures', path: '/?page=skills-signatures' },
+  { name: 'Engineering memory', path: '/?page=engineering-memory' },
   { name: 'HiveMem workspaces', path: '/?page=workspaces' },
   { name: 'Installation overview', path: '/', check: checkProser },
   { name: 'Inbox', path: '/?page=inbox' },
@@ -52,7 +53,7 @@ const PAGES: { name: string; path: string; check?: (page: Page) => Promise<void>
   { name: 'Emberpath testing', path: '/?page=testing' },
 ];
 /** Pages checked again at a phone's width, where the sidebar becomes a drawer. */
-const NARROW = ['Installation overview', 'Emberpath providers', 'Oathweave users', 'Embermend', 'Chat conversation', 'Cindertrace cases', 'Magnus fleet timeline', 'Magnus captured skills', 'Agent 360 overview'];
+const NARROW = ['Engineering memory', 'Installation overview', 'Emberpath providers', 'Oathweave users', 'Embermend', 'Chat conversation', 'Cindertrace cases', 'Magnus fleet timeline', 'Magnus captured skills', 'Agent 360 overview'];
 
 async function scan(page: Page) {
   await settleLayout(page);
@@ -201,18 +202,18 @@ test('the provider drawer says why a moved base URL needs the secret again, with
   // Nothing is asked while the provider stays on its server, even on another path.
   await drawer.getByLabel('Base URL').fill('https://router-a.example.com/api/v2');
   await expect(form.getByRole('status')).toHaveCount(0);
-  await expect(drawer.getByText('Leave blank to keep the current secret')).toBeVisible();
+  await expect(drawer.getByText('Leave blank to keep the current key')).toBeVisible();
   await drawer.getByLabel('Base URL').fill('https://elsewhere.example.net/v1');
   const notice = form.getByRole('status');
   await expect(notice).toContainText('The base URL now points to a different server (https://elsewhere.example.net)');
-  await expect(notice).toContainText('enter the auth secret again');
+  await expect(notice).toContainText('enter the API key again');
   await expect(notice).toContainText('"x-api-token"');
-  await expect(drawer.getByLabel('Auth Secret')).toHaveAttribute('aria-invalid', 'true');
+  await expect(drawer.getByLabel('API key')).toHaveAttribute('aria-invalid', 'true');
   await settleLayout(page);
   const results = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
   // Typing the secret and a real header value clears the notice.
-  await drawer.getByLabel('Auth Secret').fill('synthetic-secret');
+  await drawer.getByLabel('API key').fill('synthetic-secret');
   await drawer.getByLabel('Default Headers (JSON object)').fill('{"x-api-token":"synthetic-header","x-title":"Hive"}');
   await expect(form.getByRole('status')).toHaveCount(0);
 });
@@ -418,3 +419,24 @@ async function checkDependencies(page: Page) {
   await expect(report.getByText('Awaiting configuration')).toBeVisible();
   await expect(report.getByText('Unsupported')).toBeVisible();
 }
+
+for (const width of [390, 1280])
+  test(`a one-machine trial says so without accessibility violations at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.clock.setFixedTime(FIXED_NOW);
+    await installMocks(page);
+    await page.route(/\/runtime\.json(\?.*)?$/, (route) => route.fulfill({ json: { ...RUNTIME, trial: true } }));
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const banner = page.getByRole('complementary', { name: 'Trial installation' });
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText('They are not isolated.');
+    // The shell makes room: the line never covers the end of the page or the sidebar.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const main = await page.locator('main').boundingBox();
+    const line = await banner.boundingBox();
+    expect(main!.y + main!.height).toBeLessThanOrEqual(line!.y + 1);
+    expect(await banner.locator('p').evaluate((p) => p.scrollWidth <= p.parentElement!.clientWidth && p.getBoundingClientRect().height <= p.parentElement!.clientHeight)).toBe(true);
+    await settleLayout(page);
+    await page.screenshot({ path: `test-results/trial-${width}.png` });
+    expect(await scan(page)).toEqual([]);
+  });

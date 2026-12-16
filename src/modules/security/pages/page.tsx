@@ -61,7 +61,7 @@ function OverviewView({ data, lab }: { data: Overview; lab: boolean }): React.Re
       <Panel as="div" className="grid-bg" aria-label="Security posture">
         <div className="hero-row">
           <Radar blips={blips} value={open} unit="open cases" label={`Case radar: ${open} open cases, ${counts.critical ?? 0} critical`} />
-          <Gauge value={sources.length ? (healthySources / sources.length) * 100 : null} label="Sources healthy" higherIsBetter display={sources.length ? `${healthySources}/${sources.length}` : undefined} size={150} />
+          <Gauge value={sources.length ? (healthySources / sources.length) * 100 : null} label="Sources healthy" tone={!sources.length ? 'neutral' : healthySources === sources.length ? 'success' : healthySources ? 'warning' : 'danger'} display={sources.length ? `${healthySources}/${sources.length}` : undefined} size={150} />
           <Gauge value={confidence} label="Mean confidence" tone={confidence === null ? "neutral" : "accent"} size={150} />
           <div className="hero-trend">
             <span className="stat-label">Posture</span>

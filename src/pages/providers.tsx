@@ -4,10 +4,10 @@ import { useStore } from '../lib/store';
 import { useToast } from '../components/toast';
 import { can } from '../lib/permissions';
 import type { AdminUser, CodexOAuthCheck, CodexOAuthStart, CodexOAuthStatus, Provider } from '../lib/types';
-import { AUTH_MODES, PROVIDER_KINDS } from '../lib/constants';
+import { AUTH_MODES, PROVIDER_KIND_LABEL, PROVIDER_KINDS } from '../lib/constants';
 import { relativeTime } from '../lib/format';
 import { safeExternalUrl } from '../lib/external-url';
-import { emptyForm, formFromProvider, hasStoredSecret, providerCredentialProblem, providerFormForWrite, providerSaveRefusal, type ProviderForm } from './provider-form';
+import { emptyForm, formFromProvider, hasStoredSecret, patchNewProvider, providerCredentialProblem, providerFormForWrite, providerSaveRefusal, type ProviderForm } from './provider-form';
 import { providerRedactedValue } from '@contracts/emberpath-model-admin.generated';
 import {
   Badge,
@@ -54,14 +54,26 @@ export function ProvidersPage({ currentUser }: { currentUser: AdminUser | null }
   const [discovering, setDiscovering] = useState(false);
   const [discovery, setDiscovery] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const patch = (changes: Partial<ProviderForm>) => setForm((current) => ({ ...current, ...changes }));
+  const [advanced, setAdvanced] = useState(false);
+  // What someone set by hand on a new provider, which the form then leaves alone.
+  const [touched, setTouched] = useState<ReadonlySet<keyof ProviderForm>>(new Set());
+  const patch = (changes: Partial<ProviderForm>) => {
+    if (editing) return setForm((current) => ({ ...current, ...changes }));
+    const next = new Set([...touched, ...(Object.keys(changes) as (keyof ProviderForm)[])]);
+    setTouched(next);
+    setForm((current) => patchNewProvider(current, changes, next));
+  };
   // Stored credentials stay with the server they were entered for; see provider-form.ts.
   const credentialProblem = drawerOpen ? providerCredentialProblem(editing, form) : null;
   const hiddenHeaders = editing?.redactedDefaultHeaders ?? [];
+  const hiddenHeaderProblem = (credentialProblem?.headers.length ?? 0) > 0;
 
   function openCreate() {
     setEditing(null);
-    setForm(emptyForm());
+    setDiscovery(null);
+    setTouched(new Set());
+    setAdvanced(false);
+    setForm({ ...emptyForm(), authMode: 'NONE' });
     setDrawerOpen(true);
   }
 
@@ -70,6 +82,7 @@ export function ProvidersPage({ currentUser }: { currentUser: AdminUser | null }
     try {
       const next = formFromProvider(provider);
       setEditing(provider);
+      setAdvanced(false);
       setForm(next);
       setDrawerOpen(true);
     } catch (error) {
@@ -112,11 +125,13 @@ export function ProvidersPage({ currentUser }: { currentUser: AdminUser | null }
         toast.success('Provider updated', form.name);
       } else {
         await adminApi.createProvider(body);
-        toast.success('Provider created', form.name);
+        toast.success('Provider added', 'Open it and choose Discover models to load its model list.');
       }
       setDrawerOpen(false);
       await refresh();
     } catch (caught) {
+      // A value the form refuses may sit in the advanced settings: show them.
+      if (!(caught instanceof ApiError)) setAdvanced(true);
       const message =
         caught instanceof ApiError ? providerSaveRefusal(caught.code) ?? caught.message : describeApiError(caught, 'Could not save provider');
       toast.error('Save failed', message);
@@ -230,20 +245,20 @@ export function ProvidersPage({ currentUser }: { currentUser: AdminUser | null }
     <>
       <PageHeader
         title="Providers"
-        description="Upstream registry · failover groups · health posture."
+        description="The model services Emberpath can send requests to, and whether each one is answering."
         actions={<div className="inline-actions">
           <Button variant="ghost" icon={<Icon.Key className="btn-ico" />} onClick={() => setCodexOpen(true)}>
             Authorize Codex
           </Button>
         <Button variant="primary" icon={<Icon.Plus className="btn-ico" />} disabled={!canWriteProviders} onClick={openCreate}>
-            Add Provider
+            Add provider
           </Button>
         </div>}
       />
 
       <Panel title="Registered Providers" eyebrow={`${data.providers.length} total`}>
         {data.providers.length === 0 ? (
-          <EmptyState icon={<Icon.Server width={34} height={34} />} message="No providers yet — register your first upstream." />
+          <EmptyState icon={<Icon.Server width={34} height={34} />} message="No providers yet. Add the model service your agents should use." />
         ) : (
           <DataTable<Provider>
             label="Registered providers"
@@ -288,7 +303,7 @@ export function ProvidersPage({ currentUser }: { currentUser: AdminUser | null }
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         eyebrow={editing ? 'Edit provider' : 'New provider'}
-        title={editing ? editing.name : 'Register Upstream'}
+        title={editing ? editing.name : 'Add a provider'}
         footer={
           <>
             {editing ? (
@@ -300,31 +315,22 @@ export function ProvidersPage({ currentUser }: { currentUser: AdminUser | null }
               Cancel
             </Button>
             <Button variant="primary" onClick={handleSave} loading={saving} disabled={!canWriteProviders} icon={<Icon.Check className="btn-ico" />}>
-              {editing ? 'Save changes' : 'Create provider'}
+              {editing ? 'Save changes' : 'Add provider'}
             </Button>
           </>
         }
       >
         <div className="field-grid">
-          <Field label="Slug" hint="Unique identifier">
-            <TextInput value={form.slug} onChange={(v) => patch({ slug: v })} placeholder="openai-primary" />
-          </Field>
           <Field label="Name">
             <TextInput value={form.name} onChange={(v) => patch({ name: v })} placeholder="OpenAI Primary" />
           </Field>
           <Field label="Kind">
-            <Select value={form.kind} onChange={(v) => patch({ kind: v })} options={PROVIDER_KINDS.map((k) => ({ value: k, label: k }))} />
-          </Field>
-          <Field label="Base URL">
-            <TextInput value={form.baseUrl} onChange={(v) => patch({ baseUrl: v })} placeholder="https://api.openai.com/v1" />
-          </Field>
-          <Field label="Auth Mode">
-            <Select value={form.authMode} onChange={(v) => patch({ authMode: v })} options={AUTH_MODES.map((m) => ({ value: m, label: m }))} />
-          </Field>
-          <Field label="Auth Header">
-            <TextInput value={form.authHeaderName} onChange={(v) => patch({ authHeaderName: v })} />
+            <Select value={form.kind} onChange={(v) => patch({ kind: v })} options={PROVIDER_KINDS.map((k) => ({ value: k, label: PROVIDER_KIND_LABEL[k] }))} />
           </Field>
         </div>
+        <Field label="Base URL" hint="The address of the provider's API, usually ending in /v1">
+          <TextInput value={form.baseUrl} onChange={(v) => patch({ baseUrl: v })} placeholder="https://models.example.com/v1" />
+        </Field>
 
         {credentialProblem ? (
           <p role="status" className="warning-banner">
@@ -334,15 +340,15 @@ export function ProvidersPage({ currentUser }: { currentUser: AdminUser | null }
         ) : null}
 
         <Field
-          label="Auth Secret"
+          label="API key"
           hint={
             credentialProblem?.secret
               ? 'Needed again: the base URL points to a different server'
               : editing
                 ? hasStoredSecret(editing)
-                  ? 'Leave blank to keep the current secret'
-                  : 'No secret is stored'
-                : 'Stored encrypted at rest'
+                  ? 'Leave blank to keep the current key'
+                  : 'No key is stored'
+                : 'Stored encrypted. Leave blank if the server needs no key'
           }
         >
           <TextInput
@@ -354,46 +360,58 @@ export function ProvidersPage({ currentUser }: { currentUser: AdminUser | null }
           />
         </Field>
 
-        <div className="field-grid">
-          <Field label="Timeout (ms)">
-            <TextInput value={form.timeoutMs} onChange={(v) => patch({ timeoutMs: v })} inputMode="numeric" />
+        <details className="provider-advanced" open={advanced || hiddenHeaderProblem} onToggle={(event) => setAdvanced(event.currentTarget.open)}>
+          <summary>Advanced settings</summary>
+          <p className="text-sm text-text-muted">The defaults work for most providers.</p>
+          <div className="field-grid">
+            <Field label="Slug" hint={editing ? 'Unique identifier' : 'Unique identifier. Follows the name until you change it'}>
+              <TextInput value={form.slug} onChange={(v) => patch({ slug: v })} placeholder="openai-primary" />
+            </Field>
+            <Field label="Auth Mode" hint="How the key is sent">
+              <Select value={form.authMode} onChange={(v) => patch({ authMode: v })} options={AUTH_MODES.map((m) => ({ value: m, label: m }))} />
+            </Field>
+            <Field label="Auth Header">
+              <TextInput value={form.authHeaderName} onChange={(v) => patch({ authHeaderName: v })} />
+            </Field>
+            <Field label="Timeout (ms)">
+              <TextInput value={form.timeoutMs} onChange={(v) => patch({ timeoutMs: v })} inputMode="numeric" />
+            </Field>
+            <Field label="Max Retries">
+              <TextInput value={form.maxRetries} onChange={(v) => patch({ maxRetries: v })} inputMode="numeric" />
+            </Field>
+            <Field label="Concurrency">
+              <TextInput value={form.concurrency} onChange={(v) => patch({ concurrency: v })} inputMode="numeric" />
+            </Field>
+            <Field label="Priority" hint="Lower wins">
+              <TextInput value={form.priority} onChange={(v) => patch({ priority: v })} inputMode="numeric" />
+            </Field>
+            <Field label="Weight">
+              <TextInput value={form.weight} onChange={(v) => patch({ weight: v })} inputMode="numeric" />
+            </Field>
+            <Field label="Failover Group" hint="Optional">
+              <TextInput value={form.failoverGroup} onChange={(v) => patch({ failoverGroup: v })} placeholder="frontier" />
+            </Field>
+          </div>
+          <Field
+            label="Default Headers (JSON object)"
+            {...(hiddenHeaders.length > 0
+              ? { hint: `Emberpath does not show stored values that may be credentials. Leave ${providerRedactedValue} in place to keep a stored value, or type a new one.` }
+              : {})}
+          >
+            <TextArea
+              value={form.defaultHeaders}
+              onChange={(v) => patch({ defaultHeaders: v })}
+              spellCheck={false}
+              aria-invalid={credentialProblem && credentialProblem.headers.length > 0 ? true : undefined}
+            />
           </Field>
-          <Field label="Max Retries">
-            <TextInput value={form.maxRetries} onChange={(v) => patch({ maxRetries: v })} inputMode="numeric" />
+          <Field label="Capabilities (JSON object)">
+            <TextArea value={form.capabilities} onChange={(v) => patch({ capabilities: v })} spellCheck={false} />
           </Field>
-          <Field label="Concurrency">
-            <TextInput value={form.concurrency} onChange={(v) => patch({ concurrency: v })} inputMode="numeric" />
+          <Field label="Models (JSON array)" hint='e.g. [{"model":"gpt-4o","enabled":true}]. After saving, Discover models can fill this in.'>
+            <TextArea value={form.models} onChange={(v) => patch({ models: v })} spellCheck={false} />
           </Field>
-          <Field label="Priority" hint="Lower wins">
-            <TextInput value={form.priority} onChange={(v) => patch({ priority: v })} inputMode="numeric" />
-          </Field>
-          <Field label="Weight">
-            <TextInput value={form.weight} onChange={(v) => patch({ weight: v })} inputMode="numeric" />
-          </Field>
-          <Field label="Failover Group" hint="Optional">
-            <TextInput value={form.failoverGroup} onChange={(v) => patch({ failoverGroup: v })} placeholder="frontier" />
-          </Field>
-        </div>
-
-        <Field
-          label="Default Headers (JSON object)"
-          {...(hiddenHeaders.length > 0
-            ? { hint: `Emberpath does not show stored values that may be credentials. Leave ${providerRedactedValue} in place to keep a stored value, or type a new one.` }
-            : {})}
-        >
-          <TextArea
-            value={form.defaultHeaders}
-            onChange={(v) => patch({ defaultHeaders: v })}
-            spellCheck={false}
-            aria-invalid={credentialProblem && credentialProblem.headers.length > 0 ? true : undefined}
-          />
-        </Field>
-        <Field label="Capabilities (JSON object)">
-          <TextArea value={form.capabilities} onChange={(v) => patch({ capabilities: v })} spellCheck={false} />
-        </Field>
-        <Field label="Models (JSON array)" hint='e.g. [{"model":"gpt-4o","enabled":true}]'>
-          <TextArea value={form.models} onChange={(v) => patch({ models: v })} spellCheck={false} />
-        </Field>
+        </details>
         {editing ? (
           <div className="grid gap-2">
             <div className="inline-actions">

@@ -20,7 +20,7 @@ export const EDITION_EXCLUDES: Readonly<Record<Edition, readonly string[]>> = {
   // The pages of the products that run on Agent servers: Emberpath, HiveMem, HiveSkills, ChatterMost.
   ops: [
     'src/pages/actors', 'src/pages/routers', 'src/pages/providers', 'src/pages/provider-form', 'src/pages/routing', 'src/pages/testing', 'src/pages/traces', 'src/pages/keys', 'src/pages/audit',
-    'src/pages/memory-dashboard', 'src/modules/workspaces/', 'src/modules/memory-operations/',
+    'src/pages/memory-dashboard', 'src/modules/workspaces/', 'src/modules/memory-operations/', 'src/modules/engineering-memory/',
     'src/modules/skills/',
     'src/modules/chat/',
   ],
@@ -43,6 +43,16 @@ export function excludedModules(edition: Edition, moduleIds: Iterable<string>, r
   for (const id of moduleIds) {
     const file = relative(id, root);
     if (file !== null && rules.some((rule) => covers(rule, file)) && !EDITION_EXCEPTIONS[edition].includes(file)) found.add(file);
+  }
+  return [...found].sort();
+}
+
+/** The bundled modules that belong to the click-through demo or the tests, as repository paths, sorted. */
+export function demoModules(moduleIds: Iterable<string>, root: string): string[] {
+  const found = new Set<string>();
+  for (const id of moduleIds) {
+    const file = relative(id, root);
+    if (file !== null && (file.startsWith('demo/') || file.startsWith('e2e/') || /(^|\/)(test-)?fixtures\.ts$/.test(file))) found.add(file);
   }
   return [...found].sort();
 }

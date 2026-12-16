@@ -5,6 +5,7 @@
 node_modules
 dist/
 dist-editions/
+dist-demo/
 build/
 .vite/
 .next/

@@ -25,6 +25,10 @@ export interface NavItem {
   gate?: ScreenRoute['gate'];
   /** A page of a product that owns a path prefix, in the route's own address space. */
   path?: string;
+  /** The sidebar's name for an entry that stands for several pages. */
+  menu?: string;
+  /** The path of the entry this page is a tab of: it has no sidebar row of its own. */
+  tabOf?: string;
 }
 export interface NavGroup {
   label: string;
@@ -36,6 +40,8 @@ export interface NavGroup {
 export interface NavProduct {
   id: string;
   label: string;
+  /** What the product does, in plain words. The sidebar leads with it. */
+  purpose?: string;
   icon: NavIcon;
   sections: readonly NavGroup[];
 }
@@ -54,6 +60,18 @@ const PRODUCT_ICON: Readonly<Record<string, NavIcon>> = {
   System: 'Settings',
 };
 
+const PRODUCT_PURPOSE: Readonly<Record<string, string>> = {
+  Magnus: 'Hosts and agents',
+  Studio: 'Team projects',
+  Oathweave: 'Sign-in and users',
+  Emberpath: 'Model routing',
+  HiveMem: 'Agent memory',
+  HiveSkills: 'Agent skills',
+  Cindertrace: 'Security monitoring',
+  Embermend: 'Security fixes',
+  ChatterMost: 'Team chat',
+};
+
 /** The sidebar sections of a set of routes, in table order. */
 function groupsOf(routes: readonly ScreenRoute[], magnus: MagnusNavContext | undefined, installed?: ProductCheck): NavGroup[] {
   const groups: Array<{ label: string; product?: string; items: NavItem[] }> = [];
@@ -65,7 +83,7 @@ function groupsOf(routes: readonly ScreenRoute[], magnus: MagnusNavContext | und
       const product = entry.section ? route.group : undefined;
       let group = groups.find((candidate) => candidate.label === label && candidate.product === product);
       if (!group) groups.push((group = { label, ...(product ? { product } : {}), items: [] }));
-      group.items.push({ key: route.id as ViewKey, label: entry.label, icon: entry.icon, ...(route.gate ? { gate: route.gate } : {}), ...(entry.path !== undefined ? { path: entry.path } : {}) });
+      group.items.push({ key: route.id as ViewKey, label: entry.label, icon: entry.icon, ...(route.gate ? { gate: route.gate } : {}), ...(entry.path !== undefined ? { path: entry.path } : {}), ...(entry.menu ? { menu: entry.menu } : {}), ...(entry.tabOf !== undefined ? { tabOf: entry.tabOf } : {}) });
     }
   }
   return groups;
@@ -92,6 +110,7 @@ export function navProducts(groups: readonly NavGroup[]): NavProduct[] {
   return [...products].map(([label, sections]) => ({
     id: label.toLowerCase(),
     label,
+    ...(PRODUCT_PURPOSE[label] ? { purpose: PRODUCT_PURPOSE[label] } : {}),
     icon: PRODUCT_ICON[label] ?? 'Hexagon',
     sections,
   }));
@@ -140,6 +159,16 @@ export function findActiveNav(products: readonly NavProduct[], view: ViewKey, na
       for (const item of section.items)
         if (item.key === view && (item.path === undefined || item.path === navPath)) return { product, section, item };
   return {};
+}
+
+/** The sidebar rows of a section: every page but the ones that are tabs of another entry there. */
+export const sidebarItems = (section: NavGroup): NavItem[] => section.items.filter((item) => item.tabOf === undefined || !section.items.some((entry) => entry.path === item.tabOf));
+/** The pages that share the active entry's sidebar row, itself first. Empty when it stands alone. */
+export function pageTabs({ section, item }: ActiveNav): NavItem[] {
+  if (!section || item?.path === undefined) return [];
+  const home = item.tabOf ?? item.path;
+  const pages = section.items.filter((entry) => entry.path === home || entry.tabOf === home);
+  return pages.length > 1 ? pages : [];
 }
 
 /** Where a page of the shell is: its route, its route-relative path and the entry that holds it. */
@@ -221,7 +250,8 @@ export function paletteScreens(products: readonly NavProduct[]): PaletteScreen[]
   for (const product of products)
     for (const section of product.sections)
       for (const item of section.items) {
-        const where = product.sections.length > 1 ? `${product.label} · ${section.label}` : product.label;
+        const name = product.purpose ? `${product.label} · ${product.purpose}` : product.label;
+        const where = product.sections.length > 1 ? `${name} · ${section.label}` : name;
         screens.push({ id: item.path ?? item.key, label: item.label, where, icon: item.icon, view: item.key, ...(item.path !== undefined ? { path: item.path } : {}) });
       }
   return screens;

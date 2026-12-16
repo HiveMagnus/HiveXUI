@@ -240,7 +240,7 @@ function Registry({ currentUser }: { currentUser: AdminUser | null }) {
     <div className="skills-module">
       <PageHeader
         title="Skills and assignments"
-        description="Versioned archives, release channels and scoped agent distribution."
+        description="Skills your agents can install, and which agents get which version."
         actions={<Button onClick={() => { browserIdentity()?.retryConsent(); void run(refresh); }} loading={busy}>
           Refresh
         </Button>}

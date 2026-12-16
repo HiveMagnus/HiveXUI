@@ -243,7 +243,7 @@ export function MemoryDashboardPage({ currentUser, profile = null }: { currentUs
       {confirmDialog}
       <PageHeader
         title="Memories"
-        description="Native HiveMem operations inside the unified console."
+        description="Read, search, correct and delete what your agents remember."
         actions={<div className="panel-actions">
           {app ? (
             <Badge tone={app.status === 'online' ? 'success' : app.status === 'degraded' ? 'warning' : 'danger'} dot>
@@ -279,7 +279,7 @@ export function MemoryDashboardPage({ currentUser, profile = null }: { currentUs
       </div>
 
       <div className="page-grid page-grid--2">
-        <Panel title="Search And Create" eyebrow="native operations">
+        <Panel title="Search and create">
           <div className="form-grid form-grid--compact">
             <Field label="Search">
               <TextInput value={query} onChange={setQuery} placeholder="memory text, tag, or entity" />
@@ -343,7 +343,7 @@ export function MemoryDashboardPage({ currentUser, profile = null }: { currentUs
           )}
         </Panel>
 
-        <Panel title="Queue" eyebrow="run, retry, cancel">
+        <Panel title="Queue">
           <div className="kv-list" aria-label="Worker status">
             <div className="kv-row"><span>Worker</span><span>{text(worker.state, 'unavailable')}</span></div>
             <div className="kv-row"><span>Heartbeat</span><span>{typeof worker.heartbeat === 'string' ? relativeTime(worker.heartbeat) : 'not reported'}</span></div>
@@ -384,7 +384,7 @@ export function MemoryDashboardPage({ currentUser, profile = null }: { currentUs
           )}
         </Panel>
 
-        <Panel title="Webhooks" eyebrow="delivery wiring">
+        <Panel title="Webhooks">
           {webhookRows.length ? (
             <div className="stack-list stack-list--compact">
               {webhookRows.slice(0, 6).map((webhook, index) => (
@@ -404,7 +404,7 @@ export function MemoryDashboardPage({ currentUser, profile = null }: { currentUs
       </div>
 
       <div className="page-grid page-grid--2">
-        <Panel title="Memory Detail" eyebrow={latestMemory ? memoryId(latestMemory) || 'selected record' : 'raw service payload'}>
+        <Panel title="Memory detail" {...(latestMemory ? { eyebrow: memoryId(latestMemory) || 'selected record' } : {})}>
           {latestMemory ? (
             <>
               <Field label="Content">
@@ -416,18 +416,18 @@ export function MemoryDashboardPage({ currentUser, profile = null }: { currentUs
               </div>
               <JsonBlock value={latestMemory} />
             </>
-          ) : <JsonBlock value={data ?? { loading }} />}
+          ) : <EmptyState message="Choose a memory from the list to read, correct or delete it." />}
         </Panel>
 
-        <Panel title="Graph And Conflicts" eyebrow="selected memory">
+        <Panel title="Related memories and conflicts" eyebrow="For the selected memory">
           <p className="panel-eyebrow">Graph</p>
-          <JsonBlock value={graph ?? { message: 'Select a memory to load graph neighborhood.' }} />
+          {graph ? <JsonBlock value={graph} /> : <p className="muted">Choose a memory to see what it is linked to.</p>}
           <p className="panel-eyebrow mt-4">Conflicts</p>
-          <JsonBlock value={conflicts ?? { message: 'Select a memory to detect conflicts.' }} />
+          {conflicts ? <JsonBlock value={conflicts} /> : <p className="muted">Choose a memory to check it for conflicts.</p>}
         </Panel>
       </div>
 
-      <Panel title="Recent Sessions" eyebrow="Memory history">
+      <Panel title="Recent sessions">
         {data?.sessions.length ? (
           <div className="stack-list stack-list--compact">
             {data.sessions.slice(0, 5).map((session, index) => (

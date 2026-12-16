@@ -2,10 +2,10 @@
   "schema": 1,
   "product": "hivemem",
   "contractVersion": 1,
-  "productVersion": "1.5.0",
+  "productVersion": "1.19.0",
   "repository": "https://github.com/HiveMagnus/HiveMem",
-  "revision": "13281b0a0019484d2b639320207612c06ec8b26f",
+  "revision": "0a064961a6ab5a4e3f43f31af216747e4379fcdb",
   "source": "docs/openapi.json",
-  "sha256": "5ce9a8b6c0ed61abe2aaebaf50a06d082d8ace3ffaff4f02d7c09cbd8bd7a03a",
+  "sha256": "5c39487e5a55da176a164170790c4dce78885188a9901bbfd6647bff5fe2efd4",
   "license": "Apache-2.0"
 }

@@ -25,7 +25,8 @@ This project was extracted from Hive with its migration history and client proto
 
 ## Modules
 
-The sidebar has one section per installed product, plus Hive and System.
+The sidebar has one section per installed product, named by what it does with the product's name
+beneath, plus Hive and System.
 
 | Section | Runtime key | What it covers |
 | --- | --- | --- |
@@ -34,7 +35,7 @@ The sidebar has one section per installed product, plus Hive and System.
 | Oathweave: Actors (Suite) | `oathweave`, `emberpath`, `hivemem` | Agent enrollment. Needs all three products, because each enrollment links all three |
 | Oathweave: Actors (Ops) | `oathweave` | Select an active Agent server to review explicit subject roles. Links open with your own access on that server. |
 | Emberpath | `emberpath` | Routers, providers, routing, testing, traces, API keys and audit log |
-| HiveMem | `hivemem` | Memories, memory operations and workspaces |
+| HiveMem | `hivemem` | Memories, memory operations, workspaces and opt-in engineering memory |
 | HiveSkills | `hiveskills` | Skills catalogue, immutable releases, assignments, agent targets, distribution receipts, deployment jobs and registry audit; Signatures: pinned publisher and revocation keys, each release's signature status, the signed revocation list and the transparency log head (registry administrators) |
 | Embermend | `embermend` | Recommendations, with their findings, evidence and jobs; readiness, accepted risk, assessment profiles, auto-remediation policies, schedules, source scans and the audit export |
 | Cindertrace | `cindertrace` | Security cases, entities, events, evidence, sources, policies, audit and approval controls, and the investigation lab when HiveXUI is a lab's UI (see Cindertrace sign-in below) |
@@ -167,6 +168,10 @@ Write `"edition"` only for an `ops` or `agents` installation. A `suite` installa
 strictly and refuses to start on a key it does not know, so a suite installation that carried
 `"edition"` could not roll back to an earlier image. The Ops and Agents images have no earlier
 version to roll back to.
+
+An optional `"trial": true` marks a trial that runs both servers on one machine. Every screen, sign-in
+included, then says that they share the machine and are not isolated. Leave it out everywhere else:
+an image older than this field refuses to start with it.
 
 The Agents edition does not support local mode (`"mode": "local"`): local sign-in is Cindertrace's,
 and Cindertrace is on the Ops server. An Agents UI given a local `runtime.json` refuses to start and
@@ -313,6 +318,11 @@ public product entry announces `inventory.v1` (Hive Registry 1.4.0), with the fi
 refuse the key after a rollback). An upgraded installation adds the client with
 `./hive.sh console-clients add`.
 
+## Click-through demo
+
+`npm run build:demo` builds both consoles with made-up data and no server behind them, for a static
+host. See [docs/DEMO.md](docs/DEMO.md).
+
 ## Credentials
 
 Access tokens live only in memory; replacement credentials use the server-owned SSO cookie. Chat
@@ -385,6 +395,25 @@ Deep links use `?page=memories&memoryTab=sessions&workspace=default` (also `webh
 `conflicts`, `consolidation`, `queue`); optional `session` and `webhook` IDs reopen permitted
 records. Disabled operations explain the missing product permission. These workflows do not certify a
 production migration or enable cutover.
+
+### Engineering memory
+
+In the suite or Agents console, open **Agent memory → Engineering memory**. Select an
+enrolled project to review its source references, retention period, task checkpoints and
+lesson revisions. The opt-in preview supports synthetic projects. HiveMem must grant
+`engineering:read` explicitly and authorize the project and workspace. Ordinary memory
+search does not include these records.
+
+Reviewers can amend a pending convention, approve or reject a proposal, or withdraw an
+approved lesson. Proposing a replacement convention also requires write permission.
+It stays pending until reviewed. Repair corrections require new regression evidence
+from the local adapter. Administrators with explicit engineering admin permission can
+erase a lesson or forget a checkpoint. Each action checks the displayed project revision.
+After a conflict or an unconfirmed save, refresh the evidence before deciding again.
+
+Inspect the saved next step, blockers and outstanding approvals before selecting a task
+in the configured local adapter. The browser cannot validate the current Git worktree.
+The adapter checks for changed files and intervening commits before resuming.
 
 ### Chat
 

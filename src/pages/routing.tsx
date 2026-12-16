@@ -46,7 +46,7 @@ export function RoutingPage({ currentUser }: { currentUser: AdminUser | null }) 
     <>
       <PageHeader
         title="Routing"
-        description="Aliases, deterministic rules, and scoring heuristics that shape every request."
+        description="Model names your agents use, and the rules that decide which provider answers."
       />
 
       <div className="tabs">

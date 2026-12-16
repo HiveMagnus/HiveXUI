@@ -4,7 +4,7 @@ import type { Product } from '../lib/transport';
 import { BRAND as agentsBrand } from './agents/brand';
 import * as agentsProducts from './agents/products';
 import { ROUTES as AGENTS } from './agents/routes';
-import { EDITION_EXCLUDES, excludedModules } from './boundary';
+import { demoModules, EDITION_EXCLUDES, excludedModules } from './boundary';
 import { BRAND as opsBrand } from './ops/brand';
 import * as opsProducts from './ops/products';
 import { ROUTES as OPS } from './ops/routes';
@@ -22,7 +22,7 @@ describe('the edition route tables', () => {
       'hive', 'incidents', 'inbox', 'setup', 'software', 'magnus', 'studio', 'agents',
       'iam-overview', 'account', 'iam-users', 'iam-roles', 'iam-service-accounts', 'iam-clients', 'iam-sessions', 'iam-system-users', 'iam-security', 'iam-audit', 'actors',
       'routers', 'providers', 'routing', 'testing', 'traces', 'keys', 'audit',
-      'memories', 'workspaces', 'skills', 'skills-signatures', 'embermend', 'security', 'chat', 'docs', 'settings',
+      'memories', 'workspaces', 'engineering-memory', 'skills', 'skills-signatures', 'embermend', 'security', 'chat', 'docs', 'settings',
     ]);
   });
 
@@ -38,7 +38,7 @@ describe('the edition route tables', () => {
     expect(ids(AGENTS)).toEqual([
       'hive', 'inbox', 'setup', 'software', 'agents',
       'routers', 'providers', 'routing', 'testing', 'traces', 'keys', 'audit',
-      'memories', 'workspaces', 'skills', 'skills-signatures', 'chat', 'docs', 'settings',
+      'memories', 'workspaces', 'engineering-memory', 'skills', 'skills-signatures', 'chat', 'docs', 'settings',
     ]);
   });
 
@@ -147,6 +147,10 @@ describe('the build setting', () => {
 });
 
 describe('the bundle boundary', () => {
+  it('finds demo and test code, which no product build may hold', () => {
+    const files = ['demo/main.ts', 'e2e/a11y/mock-runtime.ts', 'src/modules/studio/test-fixtures.ts', 'src/app.tsx', 'node_modules/demo/index.js'].map((file) => `/repo/${file}`);
+    expect(demoModules(files, '/repo')).toEqual(['demo/main.ts', 'e2e/a11y/mock-runtime.ts', 'src/modules/studio/test-fixtures.ts']);
+  });
   const root = '/work/hivexui';
   const modules = [
     `${root}/src/modules/magnus/index.tsx`, `${root}/src/modules/studio/paths.ts`, `${root}/src/modules/chat/index.tsx?v=1`, `${root}/src/modules/skills/api.ts`,

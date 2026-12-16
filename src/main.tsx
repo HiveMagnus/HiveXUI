@@ -10,6 +10,7 @@ import ReactDOM from 'react-dom/client';
 import { App } from './app';
 import { IdentityPrompts } from './components/identity-prompts';
 import { ToastProvider } from './components/toast';
+import { TrialBanner } from './components/trial-banner';
 import { UpdateBanner } from './components/update-banner';
 import { BRAND } from '@edition/brand';
 import { StartRefused, initializeRuntime } from './lib/runtime';
@@ -44,6 +45,7 @@ ReactDOM.createRoot(root).render(
     <ToastProvider>
       <IdentityPrompts />
       <App />
+      <TrialBanner />
       <UpdateBanner />
     </ToastProvider>
   </React.StrictMode>,
