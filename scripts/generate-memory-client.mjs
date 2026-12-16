@@ -16,6 +16,7 @@ const names = [
   'MemoryQueueJobSummary', 'MemoryQueueJob', 'MemoryQueueStatus', 'WorkspaceSettings', 'DreamSchedule',
   'SessionContextRequest', 'SessionChatRequest', 'SessionContextResult', 'SessionChatResult',
   'MemoryProfile', 'Session', 'SessionCreate', 'SessionUpdate', 'Webhook', 'WebhookWrite', 'WebhookTest', 'WebhookTestResult', 'WebhookDelivery', 'WebhookDeliveries', 'GraphNode', 'GraphEdge', 'Graph', 'MemoryOperation', 'ConflictResolve', 'ConsolidationRequest',
+  'EngineeringRead', 'EngineeringWrite', 'EngineeringProjects', 'EngineeringResult',
   'Workspace',
   'WorkspaceMember',
   'WorkspacePolicy',
@@ -36,6 +37,7 @@ function schema(node) {
   if (node.const !== undefined)
     return `z.literal(${JSON.stringify(node.const)})`;
   if (node.enum) return `z.enum(${JSON.stringify(node.enum)})`;
+  if (node.oneOf) return `z.xor([${node.oneOf.map(schema).join(',')}])`;
   if (node.anyOf) return `z.union([${node.anyOf.map(schema).join(',')}])`;
   if (Array.isArray(node.type))
     return `z.union([${node.type.map((type) => schema({ ...node, type })).join(',')}])`;

@@ -14,6 +14,7 @@ const PAGES = [
   { name: 'ChatterMost administration', path: '/?page=chat&chatAdmin=users' },
   { name: 'HiveSkills', path: '/?page=skills' },
   { name: 'HiveSkills signatures', path: '/?page=skills-signatures' },
+  { name: 'Engineering memory', path: '/?page=engineering-memory' },
   { name: 'HiveMem workspaces', path: '/?page=workspaces' },
   { name: 'Installation overview', path: '/' },
   { name: 'Inbox', path: '/?page=inbox' },
@@ -49,7 +50,7 @@ const PAGES = [
   { name: 'Emberpath testing', path: '/?page=testing' },
 ];
 /** Pages checked again at a phone's width, where the sidebar becomes a drawer. */
-const NARROW = ['Installation overview', 'Emberpath providers', 'Oathweave users', 'Embermend', 'Chat conversation', 'Cindertrace cases', 'Magnus fleet timeline', 'Magnus captured skills', 'Agent 360 overview'];
+const NARROW = ['Engineering memory', 'Installation overview', 'Emberpath providers', 'Oathweave users', 'Embermend', 'Chat conversation', 'Cindertrace cases', 'Magnus fleet timeline', 'Magnus captured skills', 'Agent 360 overview'];
 
 async function scan(page: import('@playwright/test').Page) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

@@ -5,6 +5,7 @@
 // (e2e/a11y/mock-runtime.ts) and the click-through demo answers fetch with it (demo/backend.ts).
 // No product build may hold it: vite.config.ts fails one that does.
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { engineeringProject } from './engineering';
 import * as studio from '../src/modules/studio/test-fixtures';
 
 /** A request as the handlers see it: its method and, when asked, its JSON body. */
@@ -142,7 +143,7 @@ const SKILLS = [
   { slug: 'translate', name: 'Translate', description: 'Translate text between languages.', homepage: 'https://example.com/translate', enabled: true, createdAt: T0, updatedAt: T1 },
 ];
 
-const PROFILE = { agent_id: 'agent-admin', display_name: 'Admin Operator', role: 'admin', scopes: ['admin:all'], workspace_ids: null };
+const PROFILE = { agent_id: 'agent-admin', display_name: 'Admin Operator', role: 'admin', scopes: ['admin:all', 'engineering:read'], workspace_ids: null };
 const workspace = (id: string, title: string, owner: string) => ({
   workspace_id: id, title, description: 'Shared notes for the team', created_at: T0, updated_at: T1, deleted_at: null, owner_agent_id: owner, metadata: {},
   members: [{ agent_id: owner, role: 'owner', scopes: ['memories:write'], added_by: null, created_at: T0, updated_at: T1 },
@@ -517,6 +518,11 @@ export const ROUTES: Route[] = [
   }],
   ['GET', /^\/api\/skills\/admin\/skills\/[^/]+\/releases$/, () => [{ skillSlug: 'summarize', version: '1.2.0', sha256: 'a'.repeat(64), notes: 'Initial release', minHermesVersion: null, maxHermesVersion: null, createdAt: T1 }]],
   // HiveMem
+  ['GET', /^\/api\/memory\/engineering\/projects$/, () => {
+    const { workspace_id, project, expires } = engineeringProject(Date.now());
+    return { projects: [{ workspace_id, project, expires }] };
+  }],
+  ['POST', /^\/api\/memory\/engineering\/read$/, () => engineeringProject(Date.now())],
   ['GET', /^\/api\/memory\/profile$/, PROFILE],
   ['GET', /^\/api\/memory\/workspaces\?.*$/, WORKSPACES],
   // Magnus
