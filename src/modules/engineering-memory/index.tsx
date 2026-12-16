@@ -32,6 +32,7 @@ export function EngineeringMemory({ profile }: { profile: MemoryProfile }) {
   const [projects, setProjects] = useState<EngineeringProjects['projects']>();
   const [index, setIndex] = useState(0);
   const [message, setMessage] = useState('');
+  const [unavailable, setUnavailable] = useState(false);
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -43,7 +44,9 @@ export function EngineeringMemory({ profile }: { profile: MemoryProfile }) {
         if (active) setProjects(rows);
       })
       .catch((error: unknown) => {
-        if (active) setMessage(problem(error, false));
+        if (!active) return;
+        if (error instanceof HiveApiError && error.status === 404) setUnavailable(true);
+        else setMessage(problem(error, false));
       });
     return () => {
       active = false;
@@ -51,6 +54,7 @@ export function EngineeringMemory({ profile }: { profile: MemoryProfile }) {
   }, [authorized, reload]);
   function refresh() {
     setMessage('');
+    setUnavailable(false);
     setProjects(undefined);
     setIndex(0);
     setReload((n) => n + 1);
@@ -75,6 +79,12 @@ export function EngineeringMemory({ profile }: { profile: MemoryProfile }) {
           framed
           title="Engineering access required"
           message="Ask the project owner for explicit engineering read access. Ordinary memory access does not include engineering records."
+        />
+      ) : unavailable ? (
+        <EmptyState
+          framed
+          title="Engineering memory unavailable"
+          message="This optional feature requires an enabled HiveMem server and an explicit project grant. Check both, then refresh projects."
         />
       ) : message ? (
         <p role="alert" className="error-banner">

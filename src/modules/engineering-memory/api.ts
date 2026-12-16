@@ -69,7 +69,10 @@ export const api = {
       operation: crypto.randomUUID(),
     });
     const ack = validate(await memoryRequest('/engineering/write', 'POST', body), view, repository);
-    if (!['ok', 'replay'].includes(ack.outcome) || ack.sequence <= sequence) {
+    // A fresh operation commits one revision. A replay can observe intervening commits.
+    const advanced =
+      ack.outcome === 'ok' ? ack.sequence === sequence + 1 : ack.outcome === 'replay' && ack.sequence > sequence;
+    if (!advanced || ack.facts.length || ack.tasks.length || ack.lessons.length || ack.choices !== undefined) {
       throw new HiveContractError('No revision was confirmed.', true);
     }
     return ack;
