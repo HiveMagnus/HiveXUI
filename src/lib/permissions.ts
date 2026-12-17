@@ -7,10 +7,6 @@ export function can(user: AdminUser | null, permission: string): boolean {
   return granted.includes(`${domain}:*`) || granted.some((entry) => entry.endsWith(':*') && permission.startsWith(entry.slice(0, -1)));
 }
 
-export function canAny(user: AdminUser | null, permissions: string[]): boolean {
-  return permissions.some((permission) => can(user, permission));
-}
-
 /** Role names that make a person an administrator of the installation, compared case-insensitively. */
 const ADMINISTRATOR_ROLES = new Set(['admin', 'super_admin', 'suite_admin']);
 

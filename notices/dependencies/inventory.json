@@ -946,7 +946,7 @@
   },
   {
     "name": "vite",
-    "version": "7.3.7",
+    "version": "7.3.8",
     "license": "MIT",
     "file": "vite.LICENSE",
     "sha256": "a77a1c089806b39ad339535bdf3677f636c91d96693e8ad7b11fe733f650ea64"

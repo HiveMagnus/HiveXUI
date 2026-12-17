@@ -3,7 +3,7 @@
   "product": "magnus-browser",
   "version": 1,
   "repository": "https://github.com/HiveMagnus/Magnus",
-  "revision": "a9d745ce6d3e57302d33109ccfe048b756929f96",
+  "revision": "ea92ed91cc01482ab1f5f22cb35722cd5bced74b",
   "files": [
     {
       "path": "browser.ts",

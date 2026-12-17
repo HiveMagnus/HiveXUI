@@ -11,7 +11,7 @@ import { crossLink } from '../../../../lib/routes';
 import { traceOutcome } from '../../../agents/trace-outcome';
 import type { StudioFile, Task } from '../../api/endpoints';
 import { downloadOriginal } from '../../review/api';
-import { saveBlob } from '../../../magnus/pages/agents/ardent/api';
+import { saveBlob } from '@lib/download';
 import type { ArdentAttempt } from '../../api/execution';
 import { setStudioQuery, StudioLink, useStudioSearch } from '../../link';
 import type { ProjectStore } from '../../state/project-store';

@@ -3,7 +3,7 @@
 // address, and says why.
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { button, click, mount, settle, stubBrowser, type, type Mounted } from './modules/magnus/test-dom';
+import { mount, settle, stubBrowser, type Mounted } from './modules/magnus/test-dom';
 import { resetSessionEvents, sessionEnded } from './lib/session-events';
 
 const { me, endChatSession } = vi.hoisted(() => ({ me: vi.fn(), endChatSession: vi.fn(async () => {}) }));

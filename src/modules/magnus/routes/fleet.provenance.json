@@ -64,7 +64,7 @@
     {
       "source": "apps/dashboard/src/app/nodes/nodes-client.tsx",
       "sha256": "b8f45ff678ed4a593b1f53ff4667a45f7b12d49708cc21122daeb46972dbbb6a",
-      "revision": "a9d745ce6d3e57302d33109ccfe048b756929f96"
+      "revision": "ea92ed91cc01482ab1f5f22cb35722cd5bced74b"
     },
     {
       "source": "apps/dashboard/src/app/nodes/page.tsx",
@@ -73,7 +73,7 @@
     {
       "source": "apps/dashboard/src/app/nodes/runtime-panel.tsx",
       "sha256": "7ca91e8082b25e7fe491871a0c6a5027bfb627acc8e84a286d8de07a46ca8ac2",
-      "revision": "a9d745ce6d3e57302d33109ccfe048b756929f96"
+      "revision": "ea92ed91cc01482ab1f5f22cb35722cd5bced74b"
     },
     {
       "source": "apps/dashboard/src/app/not-found.tsx",

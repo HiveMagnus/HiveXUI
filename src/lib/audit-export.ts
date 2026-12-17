@@ -1,5 +1,6 @@
 // Saves a product's HiveAuditRecord v1 export as JSON Lines, read page by page, oldest first.
 // HiveSkills and Embermend serve the same page shape: `{ data, nextCursor }`.
+import { saveBlob } from './download';
 
 /** One export page as the products serve it; each record is already checked by the caller. */
 export interface AuditPage {
@@ -34,10 +35,5 @@ export async function exportAuditRecords(
 }
 
 function saveText(text: string, name: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/x-ndjson' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveBlob(new Blob([text], { type: 'application/x-ndjson' }), name);
 }

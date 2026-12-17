@@ -27,7 +27,6 @@ export const useReducedMotion = (): boolean => useSyncExternalStore(subscribe, p
  * `low` also stops every looping effect.
  */
 export type FxLevel = 'low' | 'normal' | 'full';
-export const FX_LEVELS: readonly FxLevel[] = ['normal', 'full', 'low'];
 export const fxLevel = (): FxLevel => {
   const value = typeof document === 'undefined' ? undefined : document.documentElement.dataset.fx;
   return value === 'low' || value === 'full' ? value : 'normal';
@@ -41,12 +40,6 @@ export function setFxLevel(level: FxLevel): void {
     // Storage blocked: it still applies to this page view.
   }
 }
-function subscribeLevel(onChange: () => void): () => void {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-fx'] });
-  return () => observer.disconnect();
-}
-export const useFxLevel = (): FxLevel => useSyncExternalStore(subscribeLevel, fxLevel, () => 'normal');
 
 export function applyStoredFxLevel(): void {
   try {
