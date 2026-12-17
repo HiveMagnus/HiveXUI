@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { adminApi, ApiError } from '../lib/api';
+import { adminApi } from '../lib/api';
 import { useStore } from '../lib/store';
 import { useToast } from '../components/toast';
 import { can } from '../lib/permissions';

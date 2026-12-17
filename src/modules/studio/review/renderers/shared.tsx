@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 import { Download } from 'lucide-react';
 import { Button } from '@ui';
-import { saveBlob } from '../../../magnus/pages/agents/ardent/api';
+import { saveBlob } from '@lib/download';
 import type { CommentAnchor, ReviewComment, Revision } from '../api';
 import type { Content } from '../content';
 

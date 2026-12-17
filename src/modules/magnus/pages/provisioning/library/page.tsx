@@ -12,7 +12,8 @@ import { useMagnusResource } from '../../../api/use-resource';
 import { FxPanel, PageItem } from '../../../effects';
 import { ADMIN_ONLY, useMagnusSession, WRITE_ROLES } from '../../../session';
 import { CategoryDrawer, DeployDrawer, FileDrawer, FileViewerDrawer, readUpload, type LibraryFile } from './drawers';
-import { CRONJOB_MIME, displayNameOf, fileBlob, formatBytes, isCategoryColor, isDeployable, mimeLabel, saveBlob, SKILL_MIME, uploadMimeType } from './logic';
+import { saveBlob } from '@lib/download';
+import { CRONJOB_MIME, displayNameOf, fileBlob, formatBytes, isCategoryColor, isDeployable, mimeLabel, SKILL_MIME, uploadMimeType } from './logic';
 import { categoryListResponseSchema, libraryDeletedResponseSchema, libraryMovedResponseSchema, type LibraryCategory } from './schemas';
 
 type FileRow = z.output<typeof libraryFilesListResponseSchema>['data'][number];

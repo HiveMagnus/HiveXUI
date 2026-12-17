@@ -78,11 +78,3 @@ export function fileBlob(content: string, mimeType: string): Blob {
 /** An image's source. Only an image data URL or base64 content can reach the element. */
 export const imageSource = (content: string, mimeType: string): string => (content.startsWith('data:image/') ? content : `data:${mimeType};base64,${content}`);
 
-export function saveBlob(blob: Blob, name: string): void {
-  const href = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = href;
-  link.download = name;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(href), 1000);
-}

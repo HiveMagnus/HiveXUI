@@ -1,6 +1,7 @@
 import { Episode } from './episode';
 import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Panel, TableFrame } from '@ui';
+import { saveBlob } from '@lib/download';
 import { cognitionAdmissionSchema, cognitionEventsSchema } from '@contracts/ardentstudio.generated';
 import { useMagnusResource } from '../../magnus/api/use-resource';
 import { studio } from '../api/client';
@@ -145,12 +146,7 @@ export function Evidence({ agentRef, run, updated }: { agentRef: string; run: st
     <Loaded resource={report} title="Study evidence is unavailable">
       {(data) => {
         function download() {
-          const url = URL.createObjectURL(new Blob([JSON.stringify({ schema: 'lucent-evidence/1', ...data }, null, 2)], { type: 'application/json' }));
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = 'lucent-' + run + '.json';
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          saveBlob(new Blob([JSON.stringify({ schema: 'lucent-evidence/1', ...data }, null, 2)], { type: 'application/json' }), 'lucent-' + run + '.json');
         }
         return (
           <Panel title="Evidence inspector" actions={<Badge>{data.state}</Badge>}>

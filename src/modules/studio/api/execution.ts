@@ -15,7 +15,6 @@ import {
   snapshotResponseSchema,
   taskLineageResponseSchema,
   taskRecoveryDecisionResponseSchema,
-  taskRecoveryResponseSchema,
   taskSchema,
   workflowRunResponseSchema,
   type recoveryActionSchema,
@@ -25,7 +24,6 @@ import {
 import { executionRefsSchema } from '../../../lib/execution';
 import { segment, studio, StudioApiError } from './client';
 
-export { RECOVERY_ACTIONS } from '@contracts/ardentstudio.generated';
 export type RecoveryAction = z.output<typeof recoveryActionSchema>;
 export type TaskRecovery = z.output<typeof taskRecoverySchema>;
 
@@ -46,23 +44,8 @@ export const studioRevisionRequestSchema = revisionRequestResponseSchema.extend(
 
 /** Whether this Studio reports execution ancestry and recovery: 0.5.0 sends both on every task (null when there is nothing). */
 export const executionReported = (task: StudioTask): boolean => task.recovery !== undefined || task.execution !== undefined;
-export const rootRefOf = (task: StudioTask): string | null => task.execution?.root ?? null;
 
 // ── Recovery routes ──
-
-export type RecoveryAnswer = z.output<typeof taskRecoveryResponseSchema>;
-/**
- * The task's recovery, read now through Magnus (source live) or as last recorded (stored), with
- * whether decisions can be sent. Null from a Studio without recovery (404).
- */
-export async function getTaskRecovery(taskId: string, signal?: AbortSignal): Promise<RecoveryAnswer | null> {
-  try {
-    return await studio.get(`/tasks/${segment(taskId)}/recovery`, taskRecoveryResponseSchema, { signal });
-  } catch (error) {
-    if (error instanceof StudioApiError && error.notFound) return null;
-    throw error;
-  }
-}
 
 export interface RecoveryDecision {
   action: RecoveryAction;
@@ -205,7 +188,6 @@ export async function listWorkflowRuns(projectId: string, signal?: AbortSignal):
     throw error;
   }
 }
-export const getWorkflowRun = (projectId: string, runId: string, signal?: AbortSignal) => studio.get(project(projectId, `/workflow-runs/${segment(runId)}`), workflowRunResponseSchema, { signal });
 export const workflowNodeAction = (projectId: string, runId: string, nodeKey: string, action: WorkflowAction, idempotencyKey: string) =>
   studio.post(project(projectId, `/workflow-runs/${segment(runId)}/nodes/${segment(nodeKey)}/actions`), workflowRunResponseSchema, { body: { action }, idempotencyKey });
 
@@ -213,7 +195,6 @@ export const workflowNodeAction = (projectId: string, runId: string, nodeKey: st
 
 /** Renditions are absent from a Studio before 0.5.0; transfer progress from its imports. */
 export const studioRevisionSchema = deliverableRevisionSchema.extend({ renditions: deliverableRevisionSchema.shape.renditions.optional() });
-export type StudioRendition = NonNullable<z.output<typeof studioRevisionSchema>['renditions']>[number];
 export const studioDeliverableSchema = deliverableSchema.extend({ revisions: z.array(studioRevisionSchema) });
 const imports = artifactImportSchema.shape;
 export const studioImportSchema = artifactImportSchema.extend({

@@ -10,7 +10,6 @@ import { announceSignOut } from './session-events';
 import { readConsoleHealth } from './suite-health';
 import { EnrollmentInventorySchema, EnrollmentResultSchema, EnrollmentRequestSchema, LegacyEnrollmentReceiptSchema, EnrollmentInstallationsSchema, EnrollmentLifecycleRequestSchema, BrowserResourceUserResponseSchema } from '@contracts/oathweave-browser.generated';
 import type {
-  AdminUser,
   HiveStatus,
   HiveActor,
   HiveActorCreateRequest,

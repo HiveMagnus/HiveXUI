@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, FileCheck2 } from 'lucide-react';
 import { selectRendition, type Rendition } from '@hivemagnus/hive-common/artifact';
 import { Badge, Button } from '@ui';
-import { saveBlob } from '../../magnus/pages/agents/ardent/api';
+import { saveBlob } from '@lib/download';
 import { errorMessage } from '../../magnus/api/errors';
 import { formatBytes } from '../projects/logic';
 import { reviewHistoryHref } from '../routes';
