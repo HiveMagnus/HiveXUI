@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useSecurityRefresh } from "@security/lib/page-data";
 import { Button, Panel } from '@ui';
 import { describeApiError } from '@lib/api-error';
+import { pollWhileShown } from '@lib/visible-poll';
 
 interface ExistingAction {
   id: string;
@@ -29,8 +30,7 @@ export function ContainmentPanel({
   const refresh = useSecurityRefresh();
   useEffect(() => {
     if (!actions.some(action => ['dispatch_pending','executing','verifying','release_pending','releasing'].includes(action.status))) return;
-    const timer = setInterval(refresh, 3000);
-    return () => clearInterval(timer);
+    return pollWhileShown(refresh, 3000);
   }, [actions, refresh]);
   const [nodeId, setNodeId] = useState("");
   const [serviceName, setServiceName] = useState("");
