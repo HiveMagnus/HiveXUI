@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Update the Vite development server to 7.3.8 for GHSA-p4f5-76q4-ffq7.
+
 ## [0.29.0] - 2026-12-16
 
 - Review project evidence, task checkpoints and proposed lessons in Agents when HiveMem Engineering Memory is enabled. Access requires an explicit project grant.
