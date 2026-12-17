@@ -79,22 +79,6 @@ export interface ShelfItem {
   label: string;
 }
 
-/** Visible text for each state when no task gives it more detail. */
-export const STATE_TEXT: Record<AgentState, string> = {
-  offline: 'Offline',
-  available: 'Available',
-  queued: 'Queued',
-  working: 'Working',
-  speaking: 'Replying…',
-  asking: 'Asking a question',
-  waiting: 'Waiting',
-  reviewing: 'Reviewing',
-  delivering: 'Delivered',
-  paused: 'Paused',
-  blocked: 'Blocked',
-  unknown: 'Unknown',
-};
-
 function hash(value: string): number {
   let h = 2166136261;
   for (let index = 0; index < value.length; index += 1) {

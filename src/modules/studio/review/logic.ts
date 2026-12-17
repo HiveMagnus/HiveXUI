@@ -30,7 +30,6 @@ export const STATUS: Record<Revision['review_status'], { label: string; tone: To
 };
 
 export const latestRevision = (deliverable: Deliverable): Revision | undefined => deliverable.revisions.reduce<Revision | undefined>((latest, item) => (!latest || item.revision > latest.revision ? item : latest), undefined);
-export const finalRevision = (deliverable: Deliverable): Revision | undefined => deliverable.revisions.find((item) => item.id === deliverable.final_revision_id);
 const agentOf = (revision: Revision): string | null => {
   const ref = revision.ardent?.agent_ref;
   return typeof ref === 'string' ? ref : null;

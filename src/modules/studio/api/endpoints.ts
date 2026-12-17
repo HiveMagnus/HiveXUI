@@ -10,8 +10,6 @@ import {
   conversationResponseSchema,
   decisionResponseSchema,
   layoutResponseSchema,
-  listConversationsResponseSchema,
-  listDecisionsResponseSchema,
   listMessagesResponseSchema,
   messageSchema,
   deleteFileResponseSchema,
@@ -22,7 +20,6 @@ import {
   fileResponseSchema,
   linkResponseSchema,
   listAgentsResponseSchema,
-  listLinksResponseSchema,
   listTeamProposalsResponseSchema,
   listFilesResponseSchema,
   listProjectsResponseSchema,
@@ -59,9 +56,7 @@ export type Project = z.infer<typeof projectResponseSchema>;
 export type ProjectSummary = z.infer<typeof listProjectsResponseSchema>['projects'][number];
 export type StudioFile = z.infer<typeof fileResponseSchema>;
 export type ReferenceLink = z.infer<typeof linkResponseSchema>;
-export type KnowledgeSync = StudioFile['knowledge'];
 export type TeamProposalRecord = z.infer<typeof teamProposalResponseSchema>;
-export type TeamProposal = NonNullable<TeamProposalRecord['proposal']>;
 /** The snapshot, with the recovery and ancestry Studio 0.5.0 adds to its tasks. */
 export type Snapshot = z.infer<typeof studioSnapshotSchema>;
 export type TeamState = z.infer<typeof teamStateSchema>;
@@ -139,7 +134,6 @@ export const deleteFile = (fileId: string, idempotencyKey?: Key) => studio.delet
 export const reindexProject = (id: string, idempotencyKey?: Key) => studio.post(project(id, '/reindex'), reindexProjectResponseSchema, { idempotencyKey });
 
 // Reference links
-export const listLinks = (id: string, signal?: Signal) => studio.get(project(id, '/links'), listLinksResponseSchema, { signal }).then((result) => result.links);
 /** 409 LINK_EXISTS when the project already holds this URL. */
 export const createLink = (id: string, body: CreateLink, idempotencyKey?: Key) => studio.post(project(id, '/links'), linkResponseSchema, { body, idempotencyKey });
 export const updateLink = (linkId: string, body: UpdateLink, idempotencyKey?: Key) => studio.patch(`/links/${segment(linkId)}`, linkResponseSchema, { body, idempotencyKey });
@@ -189,9 +183,7 @@ export const saveTeamAsTemplate = (id: string, body: SaveAsTemplate, idempotency
   studio.post(project(id, '/team/save-as-template'), templateDetailSchema, { body, idempotencyKey });
 
 // Room
-export const getLayout = (id: string, signal?: Signal) => studio.get(project(id, '/layout'), layoutResponseSchema, { signal }).then((result) => result.layout);
 export const putLayout = (id: string, body: PutLayout, idempotencyKey?: Key) => studio.put(project(id, '/layout'), layoutResponseSchema, { body, idempotencyKey }).then((result) => result.layout);
-export const listConversations = (id: string, signal?: Signal) => studio.get(project(id, '/conversations'), listConversationsResponseSchema, { signal }).then((result) => result.conversations);
 export const createConversation = (id: string, body: CreateConversation, idempotencyKey?: Key) => studio.post(project(id, '/conversations'), conversationResponseSchema, { body, idempotencyKey });
 export const stopConversation = (conversationId: string, idempotencyKey?: Key) => studio.post(`/conversations/${segment(conversationId)}/stop`, conversationResponseSchema, { idempotencyKey });
 export const listMessages = (conversationId: string, after: number, signal?: Signal) =>
@@ -203,7 +195,6 @@ export const requestFollowUp = (messageId: string, note: string, idempotencyKey?
   studio.post(`/messages/${segment(messageId)}/follow-up`, studioPostMessageSchema, { body: { body_md: note }, idempotencyKey });
 
 // Decisions
-export const listDecisions = (id: string, signal?: Signal) => studio.get(project(id, '/decisions'), listDecisionsResponseSchema, { signal }).then((result) => result.decisions);
 export const createDecision = (id: string, body: CreateDecision, idempotencyKey?: Key) => studio.post(project(id, '/decisions'), decisionResponseSchema, { body, idempotencyKey });
 
 // Tasks
