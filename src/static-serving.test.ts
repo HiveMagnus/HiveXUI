@@ -85,7 +85,9 @@ describe('static serving', () => {
   });
 
   it('runs on an nginx that understands add_header_inherit', () => {
-    expect(dockerfile).toMatch(/^FROM cgr\.dev\/chainguard\/wolfi-base@sha256:[a-f0-9]{64}$/m);
+    // Hive's copy of Chainguard's wolfi-base keeps the upstream digest; cgr.dev's rate limit failed a release build.
+    expect(dockerfile).toMatch(/^FROM ghcr\.io\/hivemagnus\/wolfi-base@sha256:[a-f0-9]{64}$/m);
+    expect(dockerfile).not.toContain('cgr.dev/');
     const version = /nginx-mainline>=(\d+)\.(\d+)\.(\d+)-r\d+/.exec(dockerfile);
     expect(version, 'minimum nginx package version').not.toBeNull();
     const [major, minor, patch] = version!.slice(1).map(Number) as [number, number, number];

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build the image on `ghcr.io/hivemagnus/wolfi-base`, Hive's copy of Chainguard's Wolfi base with the same digest, instead of pulling from cgr.dev, whose rate limit failed the 0.30.0 release build until a re-run. The base image is the same.
+
 ## [0.30.0] - 2026-12-17
 
 - Show agent runtime advisory matches on the Nodes page, including Node.js and Zstandard versions, report freshness and remediation. Agents whose Magnus server does not report runtimes are listed as unknown.
