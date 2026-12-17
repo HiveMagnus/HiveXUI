@@ -1,6 +1,6 @@
 import type { AgentRuntimeAssessment } from '@contracts/magnus/browser';
 
-type RuntimeRow = { id: string; name: string; observedAt: string | null; runtime?: AgentRuntimeAssessment };
+type RuntimeRow = { id: string; name: string; observedAt: string | null; runtime?: AgentRuntimeAssessment | undefined };
 
 export function RuntimePanel({ nodes, unavailable = false }: { nodes: RuntimeRow[]; unavailable?: boolean }) {
   if (!nodes.length) return null;
