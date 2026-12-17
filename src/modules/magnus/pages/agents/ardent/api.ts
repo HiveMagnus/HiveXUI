@@ -69,15 +69,6 @@ export const magnusProfileClient = (nodeId: string, profileId: string): ArdentPr
   read: (resource, schema, signal) => readResource(nodeId, profileId, resource, schema, signal),
 });
 
-export function saveBlob(blob: Blob, name: string): void {
-  const href = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = href;
-  link.download = name;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(href), 1000);
-}
-
 /** Artifacts are bytes, so this is the one read that does not go through a JSON schema. */
 export async function fetchArtifact(nodeId: string, profileId: string, artifactId: string, expectedBytes: number): Promise<Blob> {
   const response = await apiFetch(apiPath(`${base(nodeId, profileId)}/artifacts/${segment(artifactId)}`));

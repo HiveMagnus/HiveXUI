@@ -4,7 +4,7 @@ import { Button, Field, Select, TextInput } from '@ui';
 import { blindGradeSavedSchema, blindGradesResponseSchema, evaluationCasesSchema, experimentListSchema, experimentResponseSchema, type experimentRequestSchema } from '@contracts/ardentstudio.generated';
 import { errorMessage } from '../../magnus/api/errors';
 import { useMagnusResource } from '../../magnus/api/use-resource';
-import { saveBlob } from '../../magnus/pages/agents/ardent/api';
+import { saveBlob } from '@lib/download';
 import { idempotencyKey, segment, studio } from '../api/client';
 import { listTemplates, type Snapshot, type TemplateSummary } from '../api/endpoints';
 
