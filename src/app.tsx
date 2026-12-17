@@ -63,7 +63,7 @@ import { SignOutFailed, useSignOut } from './components/sign-out';
 import { ThemeMenu } from './components/theme-menu';
 import { initials } from './lib/format';
 import { RelativeTime } from './components/relative-time';
-import { Button, buttonClass } from '@ui';
+import { Button } from '@ui';
 import { useToast } from './components/toast';
 import { SkipLink } from './components/skip-link';
 import { useDocumentTitle } from './lib/document-title';

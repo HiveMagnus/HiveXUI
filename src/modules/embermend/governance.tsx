@@ -469,7 +469,6 @@ export function ProfileForms({ access, assignments, onChanged }: { access: Ember
 // ---------------------------------------------------------------------------------------------
 // Scans
 
-const scanEntities = z.array(entitySchema);
 interface ScanDraft {
   bindingId: string;
   commit: string;

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { exceptionSchema, profileAssignmentSchema, readinessSchema, type CampaignReport, campaignReportSchema, type Finding } from '@contracts/embermend.generated';
 import { Badge, Button, Field, Panel, TextArea, TextInput, useConfirm } from '../../components/ui';
 import { describeApiError } from '@lib/api-error';
+import { saveBlob } from '@lib/download';
 import { embermendRequest, holds, type EmbermendAccess } from './api';
 import { ProfileForms } from './governance';
 
@@ -242,10 +243,5 @@ export async function downloadCampaignReport(campaignId: string, save: (report: 
 }
 
 function saveJson(report: CampaignReport, name: string): void {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveBlob(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }), name);
 }

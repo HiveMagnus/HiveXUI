@@ -3,7 +3,7 @@ import { Archive, Check, CircleCheckBig, Download, FileWarning, Package, X } fro
 import { Button, Drawer, Field, TextArea, LoadingRows, ResourceError } from '@ui';
 import { errorMessage } from '../../magnus/api/errors';
 import { useMagnusResource } from '../../magnus/api/use-resource';
-import { saveBlob } from '../../magnus/pages/agents/ardent/api';
+import { saveBlob } from '@lib/download';
 import { idempotencyKey } from '../api/client';
 import { when } from '../agents/shared';
 import { createExport, decide, fetchBlob, listExports, markFinal, type DecisionKind, type Deliverable, type ExportRecord, type ReviewComment, type Revision } from './api';

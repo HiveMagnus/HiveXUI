@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { adminApi, ApiError } from '../lib/api';
+import { adminApi } from '../lib/api';
+import { saveBlob } from '../lib/download';
 import { useStore } from '../lib/store';
 import { useToast } from '../components/toast';
 import { Button, EmptyState, Field, JsonBlock, Panel, TextArea, PageHeader, DataTable, sortBy } from '../components/ui';
@@ -63,13 +64,7 @@ export function SettingsPage({ currentUser }: { currentUser: AdminUser | null })
     setExporting(true);
     try {
       const config = await adminApi.exportConfig();
-      const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `emberpath-config-${new Date().toISOString().slice(0, 10)}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      saveBlob(new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' }), `emberpath-config-${new Date().toISOString().slice(0, 10)}.json`);
       toast.success('Config exported');
     } catch (caught) {
       toast.error('Export failed', describeApiError(caught, 'Could not export config'));

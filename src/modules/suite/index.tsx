@@ -8,6 +8,7 @@ import { latencyTone } from '../../components/tones';
 import { series, useSessionSamples } from '../../lib/session-samples';
 import { refreshRegistry, registryWarning, useRegistry } from '../../lib/registry';
 import { readSuiteHealth } from '../../lib/suite-health';
+import { pollWhileShown } from '../../lib/visible-poll';
 import { RegistryProducts } from '../../components/registry-products';
 import { OVERVIEW } from '@edition/overview';
 import { StartByIntent } from './start-by-intent';
@@ -74,8 +75,7 @@ function SuiteReadiness({ onSoftware, admin, subject }: { admin: boolean; subjec
   }
   useEffect(() => {
     void refresh();
-    const timer = setInterval(() => void refresh(), POLL_MS);
-    return () => clearInterval(timer);
+    return pollWhileShown(() => void refresh(), POLL_MS);
   }, []);
   return (
     <Overview
