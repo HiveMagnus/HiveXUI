@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { adminApi, ApiError } from '../lib/api';
+import { adminApi } from '../lib/api';
 import { useStore } from '../lib/store';
 import { useToast } from '../components/toast';
 import { Button, EmptyState, Field, JsonBlock, Panel, TextArea, PageHeader, DataTable, sortBy } from '../components/ui';

@@ -7,7 +7,6 @@ import type { IamOps } from './use-iam-operations';
 
 export function SystemUsersSection({ ops }: { ops: IamOps }) {
   const {
-    users,
     confirmAction,
     systemUsers,
     busy,

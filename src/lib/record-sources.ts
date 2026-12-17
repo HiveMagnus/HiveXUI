@@ -19,7 +19,7 @@ import { can } from './permissions';
 import { isDenied, looksLikeId, matchesQuery, type RecordHit, type RecordSource } from './record-search';
 import { linkTo } from './routes';
 import { browserIdentity } from './runtime';
-import { quietApiFetch, type Product } from './transport';
+import { quietApiFetch } from './transport';
 import type { AdminUser } from './types';
 
 type Fetch = (path: string, init?: RequestInit) => Promise<Response>;

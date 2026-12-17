@@ -8,7 +8,7 @@ const MemoryOperationsModule = lazy(() => import('../modules/memory-operations')
 import { Badge, Button, EmptyState, Field, JsonBlock, Panel, StatCard, TextArea, TextInput, PageHeader, useConfirm, LoadingRows } from '../components/ui';
 import { Icon } from '../components/icons';
 import { useStore } from '../lib/store';
-import { adminApi, ApiError } from '../lib/api';
+import { adminApi } from '../lib/api';
 import { can } from '../lib/permissions';
 import type { AdminUser, MemoryConsoleData } from '../lib/types';
 import { formatTime, relativeTime } from '../lib/format';

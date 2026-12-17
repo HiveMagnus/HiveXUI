@@ -7,7 +7,7 @@ import { useToast } from '../../../components/toast';
 import { errorMessage } from '../../magnus/api/errors';
 import { useMagnusResource } from '../../magnus/api/use-resource';
 import { idempotencyKey, StudioApiError } from '../api/client';
-import { applyTemplate, archiveTemplate, getTemplate, getTemplateVersion, listTemplates, type TemplateDetail, type TemplateSummary, type TemplateVersion } from '../api/endpoints';
+import { applyTemplate, archiveTemplate, getTemplate, getTemplateVersion, listTemplates, type TemplateSummary, type TemplateVersion } from '../api/endpoints';
 import { setStudioQuery, StudioLink, useStudioSearch } from '../link';
 import { goStudio, STUDIO_PREFIX } from '../paths';
 import { projectHref } from '../routes';

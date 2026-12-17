@@ -1,7 +1,7 @@
 import { adminApi } from '../../lib/api';
 import { Badge, Button, Field, Panel, Select, TextArea, TextInput, DataTable, sortBy } from '../../components/ui';
 import { Icon } from '../../components/icons';
-import { splitList, roleNames, roleIds } from './shared';
+import { splitList, roleNames } from './shared';
 import type { IamServiceAccount } from '../../lib/types';
 import type { IamOps } from './use-iam-operations';
 
