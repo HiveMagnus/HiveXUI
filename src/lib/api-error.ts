@@ -5,7 +5,7 @@
 //
 // This module is kept apart from transport.ts, which re-exports it, so tests that replace the
 // transport with a stub still get the real error classes.
-import { HIVE_HEADERS } from '@hivemagnus/hive-common/contracts';
+import { generateRequestId, HIVE_HEADERS, isValidRequestId } from '@hivemagnus/hive-common/contracts';
 import {
   defaultCodeForStatus,
   defaultMessageForStatus,
@@ -131,18 +131,8 @@ export function rememberSentRequestId(response: Response, requestId: string): vo
   if (typeof response === 'object' && response !== null) sentRequestIds.set(response, requestId);
 }
 
-const SAFE_REQUEST_ID = /^[A-Za-z0-9._:@/+=-]{1,128}$/;
 /** Random, without crypto.randomUUID, which is missing outside a secure context. */
-export function createRequestId(): string {
-  if (typeof crypto.randomUUID === 'function') {
-    try {
-      return crypto.randomUUID();
-    } catch {
-      // Not a secure context.
-    }
-  }
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
+export const createRequestId: () => string = generateRequestId;
 
 /**
  * The request ID of an answer: x-request-id, then the older x-hive-request-id and x-correlation-id,
@@ -151,7 +141,7 @@ export function createRequestId(): string {
 export function responseRequestId(response: Response): string | undefined {
   for (const name of [REQUEST_ID_HEADER, ...REQUEST_ID_ALIASES]) {
     const value = response.headers?.get(name)?.trim();
-    if (value && SAFE_REQUEST_ID.test(value)) return value;
+    if (isValidRequestId(value)) return value;
   }
   return sentRequestIds.get(response);
 }
