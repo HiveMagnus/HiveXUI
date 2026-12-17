@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show agent runtime advisory matches on the Nodes page, including Node.js and Zstandard versions, report freshness and remediation.
 - Update the Vite development server to 7.3.8 for GHSA-p4f5-76q4-ffq7.
 
 ## [0.29.0] - 2026-12-16

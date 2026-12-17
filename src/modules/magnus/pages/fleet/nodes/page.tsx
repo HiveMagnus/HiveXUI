@@ -1,3 +1,4 @@
+import { RuntimePanel } from './runtime-panel';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AlertCircle, AlertTriangle, ArrowUpCircle, Loader2, Pencil, Plus, Power, RefreshCcwDot, RefreshCw, Server, ShieldCheck } from 'lucide-react';
 import { systemUpdatesSummaryResponseSchema, tailscaleSummaryResponseSchema } from '@contracts/magnus/browser';
@@ -89,6 +90,8 @@ export default function NodesPage() {
         />
       </PageItem>
       {tailscale.data ? <PageItem><TailscaleExpiryAlert summary={tailscale.data.data} showAction={false} /></PageItem> : null}
+      {summary ? <PageItem><RuntimePanel nodes={summary.nodes} unavailable={Boolean(updates.error)} /></PageItem> : null}
+      {!summary && updates.error ? <p role="status">Agent runtime reports unavailable.</p> : null}
       {summary ? (
         <PageItem>
           <FxPanel padding="sm" aria-label="System update readiness">
