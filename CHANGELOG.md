@@ -2,8 +2,12 @@
 
 ## Unreleased
 
-- Show agent runtime advisory matches on the Nodes page, including Node.js and Zstandard versions, report freshness and remediation.
-- Update the Vite development server to 7.3.8 for GHSA-p4f5-76q4-ffq7.
+## [0.30.0] - 2026-12-17
+
+- Show agent runtime advisory matches on the Nodes page, including Node.js and Zstandard versions, report freshness and remediation. Agents whose Magnus server does not report runtimes are listed as unknown.
+- Update the Vite development server to 7.3.8 for GHSA-p4f5-76q4-ffq7. The development server is not part of the images.
+- Pause the installation overview and containment-action refreshes while the browser tab is hidden, and refresh once when it is shown again.
+- Keep the Magnus operations and Emberpath configuration download links valid for a moment after the click, like the other downloads, so browsers that read the link late still save the file.
 
 ## [0.29.0] - 2026-12-16
 
