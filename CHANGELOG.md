@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show agent runtime advisory matches on the Nodes page, including Node.js and Zstandard versions, report freshness and remediation.
+
 ## [0.29.0] - 2026-12-16
 
 - Review project evidence, task checkpoints and proposed lessons in Agents when HiveMem Engineering Memory is enabled. Access requires an explicit project grant.

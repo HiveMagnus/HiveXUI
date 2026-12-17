@@ -27,8 +27,12 @@ async function load(role: string, respond?: () => unknown, enrollmentRequired = 
     if (path === summaryPath) {
       const nodes = [
         { ...node('target', posture), systemUpdateEnrollmentRequired: enrollmentRequired },
-        node('offline', { ...basePosture, automaticUpdates: 'disabled' }, 'OFFLINE'),
-        node('current', enabledPosture),
+        { ...node('offline', { ...basePosture, automaticUpdates: 'disabled' }, 'OFFLINE'),
+          runtime: { node: '24.22.3', zstd: '1.5.7', freshness: 'stale', findings: [
+            { component: 'zstd', advisory: 'CVE-2026-124851', severity: 'high', remediation: 'Restart the agent.' },
+          ] } },
+        { ...node('current', enabledPosture),
+          runtime: { node: '24.24.0', zstd: '1.6.0', freshness: 'current', findings: [] } },
         node('unsupported', { ...basePosture, supported: false, automaticUpdates: 'unsupported' }),
         node('unreported', null),
       ];
@@ -101,5 +105,18 @@ it('keeps the action available and shows the API refusal', async () => {
   expect(affected().querySelector('[role="alert"]')?.textContent).toContain('Upgrade the node agent');
   expect(button(enableLabel, affected())?.disabled).toBe(false);
   expect(stub.mutations()).toHaveLength(1);
+  await mounted.unmount();
+});
+
+it('shows runtime matches to viewers alongside current and legacy agents without mutations', async () => {
+  const { stub, mounted } = await load('VIEWER');
+  const panel = mounted.container.querySelector('[aria-label="Agent runtime security"]')!;
+  expect(panel.querySelector('summary')?.textContent).toContain('1 with advisory matches');
+  expect(panel.querySelector('summary')?.textContent).toContain('1 / 5 current reports');
+  expect(panel.querySelector('li')?.textContent).toContain('offline');
+  for (const text of ['CVE-2026-124851', 'HIGH', 'Restart the agent.', '1.5.7', '24.24.0', '1.6.0', 'unknown', 'stale']) {
+    expect(panel.textContent).toContain(text);
+  }
+  expect(stub.mutations()).toEqual([]);
   await mounted.unmount();
 });

@@ -63,11 +63,17 @@
     },
     {
       "source": "apps/dashboard/src/app/nodes/nodes-client.tsx",
-      "sha256": "a1b42c52797a7b46de109c5dcc00bc3b6e482686db9a16a0ca4a0a281227d5a5"
+      "sha256": "b8f45ff678ed4a593b1f53ff4667a45f7b12d49708cc21122daeb46972dbbb6a",
+      "revision": "a9d745ce6d3e57302d33109ccfe048b756929f96"
     },
     {
       "source": "apps/dashboard/src/app/nodes/page.tsx",
       "sha256": "138b5da5af34d7c1dd54e3371e5e7628944d403a0b11efcd6e6e5c6f4b2f0f92"
+    },
+    {
+      "source": "apps/dashboard/src/app/nodes/runtime-panel.tsx",
+      "sha256": "7ca91e8082b25e7fe491871a0c6a5027bfb627acc8e84a286d8de07a46ca8ac2",
+      "revision": "a9d745ce6d3e57302d33109ccfe048b756929f96"
     },
     {
       "source": "apps/dashboard/src/app/not-found.tsx",
