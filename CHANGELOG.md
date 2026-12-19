@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.30.1] - 2026-12-19
+
 - Require patched Wolfi glibc in the Ops and Agents images for CVE-2026-136270.
 
 - Build the image on `ghcr.io/hivemagnus/wolfi-base`, Hive's copy of Chainguard's Wolfi base with the same digest, instead of pulling from cgr.dev, whose rate limit failed the 0.30.0 release build until a re-run. The base image is the same.
