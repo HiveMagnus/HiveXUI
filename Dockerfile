@@ -7,7 +7,7 @@ COPY . .
 ARG EDITION=suite
 RUN HIVEXUI_EDITION="$EDITION" npm run build
 
-FROM cgr.dev/chainguard/wolfi-base@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd
+FROM ghcr.io/hivemagnus/wolfi-base@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd
 # Wolfi's maintained nginx package uses OpenSSL 4. The UI only serves static files.
 RUN apk upgrade --no-cache \
  && apk add --no-cache 'nginx-mainline>=1.31.10-r1' nginx-mainline-mime-types wget \
