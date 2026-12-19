@@ -88,6 +88,8 @@ describe('static serving', () => {
     // Hive's copy of Chainguard's wolfi-base keeps the upstream digest; cgr.dev's rate limit failed a release build.
     expect(dockerfile).toMatch(/^FROM ghcr\.io\/hivemagnus\/wolfi-base@sha256:[a-f0-9]{64}$/m);
     expect(dockerfile).not.toContain('cgr.dev/');
+    const glibcRevision = /glibc-2\.44>=2\.44-r(\d+)/.exec(dockerfile);
+    expect(Number(glibcRevision?.[1]), 'minimum Wolfi glibc revision').toBeGreaterThanOrEqual(38);
     const version = /nginx-mainline>=(\d+)\.(\d+)\.(\d+)-r\d+/.exec(dockerfile);
     expect(version, 'minimum nginx package version').not.toBeNull();
     const [major, minor, patch] = version!.slice(1).map(Number) as [number, number, number];
