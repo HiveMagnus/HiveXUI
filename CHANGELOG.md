@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Show Magnus release notices, required settings, migration warnings and agent version differences on Fleet overview.
+- Include later pages of nodes in target selectors. Keep live log filters aligned with the active stream.
+
 ## [0.30.1] - 2026-12-19
 
 - Require patched Wolfi glibc in the Ops and Agents images for CVE-2026-136270.

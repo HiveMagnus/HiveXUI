@@ -100,13 +100,13 @@ export default function LogsPage() {
             }}
           >
             <div className="min-w-[min(100%,14rem)] flex-1"><Field label="Search"><TextInput value={search} onChange={setSearch} placeholder="Search log messages…" disabled={isLive} /></Field></div>
-            <div className="w-full sm:w-56"><NodeSelector label="Node" placeholder="All nodes" value={nodeFilter} onChange={setNodeFilter} /></div>
-            <div className="w-full sm:w-32"><Field label="Level"><Select value={levelFilter} onChange={setLevelFilter} options={LEVEL_OPTIONS} /></Field></div>
+            <div className="w-full sm:w-56"><NodeSelector label="Node" placeholder="All nodes" disabled={isLive} value={nodeFilter} onChange={setNodeFilter} /></div>
+            <div className="w-full sm:w-32"><Field label="Level"><Select disabled={isLive} value={levelFilter} onChange={setLevelFilter} options={LEVEL_OPTIONS} /></Field></div>
             <Button type="submit" icon={<Search className="size-4" />} loading={searching} disabled={isLive}>Search</Button>
             {isLive ? (
               <Button type="button" variant="danger" icon={<Square className="size-4" />} onClick={stopLive}>Stop</Button>
             ) : (
-              <Button type="button" variant="primary" icon={<Play className="size-4" />} onClick={startLive}>Live tail</Button>
+              <Button type="button" variant="primary" icon={<Play className="size-4" />} disabled={searching} onClick={startLive}>Live tail</Button>
             )}
           </form>
         </FxPanel>

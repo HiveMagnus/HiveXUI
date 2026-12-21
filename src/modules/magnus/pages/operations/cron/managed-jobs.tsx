@@ -1,6 +1,7 @@
+import { listAllNodes } from '../../fleet/nodes/nodes-api';
 import { useState, type FormEvent } from 'react';
 import { Pause, Play, Plus, RefreshCw } from 'lucide-react';
-import { cronCreateResponseSchema, cronListResponseSchema, cronUpdateResponseSchema, nodeListResponseSchema } from '@contracts/magnus/browser';
+import { cronCreateResponseSchema, cronListResponseSchema, cronUpdateResponseSchema } from '@contracts/magnus/browser';
 import type { z } from 'zod';
 import { Badge, Button, Drawer, Field, Select, TextInput, ResourceError } from '@ui';
 import { formatTime } from '@lib/format';
@@ -16,7 +17,7 @@ type Job = z.output<typeof cronListResponseSchema>['data'][number];
 export function ManagedJobs() {
   const session = useMagnusSession(); const canWrite = session.can(WRITE_ROLES);
   const jobs = useMagnusResource(signal => magnus.get('/cron', cronListResponseSchema, { signal }));
-  const nodes = useMagnusResource(signal => magnus.get('/nodes', nodeListResponseSchema, { signal, query: { pageSize: 100 } }));
+  const nodes = useMagnusResource(listAllNodes);
   const [editing, setEditing] = useState<Job | 'new' | null>(null);
   const [name, setName] = useState(''); const [nodeId, setNodeId] = useState('');
   const [command, setCommand] = useState(''); const [args, setArgs] = useState('[]');
@@ -74,7 +75,9 @@ export function ManagedJobs() {
         <FormError message={error} />
         {editing === 'new' ? <>
           <Field label="Job name"><TextInput value={name} onChange={setName} required /></Field>
-          <Field label="Target node" hint="Requires full node enrollment."><Select value={nodeId} onChange={setNodeId} required options={[{ value: '', label: 'Select a node…' }, ...(nodes.data?.data ?? []).filter(node => node.status === 'ONLINE').map(node => ({ value: node.id, label: node.name }))]} /></Field>
+          {nodes.error ? <p role="alert">Nodes could not be loaded.</p> : null}
+          {nodes.data && nodes.data.nodes.length < nodes.data.total ? <p role="status">Showing {nodes.data.nodes.length} of {nodes.data.total} nodes.</p> : null}
+          <Field label="Target node" hint="Requires full node enrollment."><Select value={nodeId} onChange={setNodeId} required options={[{ value: '', label: 'Select a node…' }, ...(nodes.data?.nodes ?? []).filter(node => node.status === 'ONLINE').map(node => ({ value: node.id, label: node.name }))]} /></Field>
           <Field label="Command" hint="Executable path; use arguments for its parameters."><TextInput value={command} onChange={setCommand} placeholder="/usr/bin/uptime" required /></Field>
           <Field label="Arguments (JSON array)"><TextInput value={args} onChange={setArgs} required /></Field>
           <Field label="Schedule (UTC)" hint="Numeric five-field cron expression."><TextInput value={schedule} onChange={setSchedule} required /></Field>

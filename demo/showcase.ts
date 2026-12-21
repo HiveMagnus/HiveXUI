@@ -160,6 +160,10 @@ const DEEP: Route[] = [
 const FLEET: Route[] = [
   ...DEEP,
   ['GET', /^\/api\/magnus\/console\/session$/, ok({ userId: 'usr_admin', role: 'ADMIN', capabilities: { hermes: true, terminal: false, agentVersion: '4.7.0', magnusVersion: '4.7.0', securityConsoleUrl: null } })],
+  ['GET', /^\/api\/magnus\/system\/updates$/, ok({
+    server: { current: '4.7.0', latest: null, latestMajor: null, updateAvailable: false, breaking: false, releases: [], newRequiredEnv: [], attention: [] },
+    agents: { expected: '4.7.0', behind: [], ahead: [], unknown: [], upgradesEnabled: true },
+  })],
   ['GET', /^\/api\/magnus\/stats\/overview$/, ok({
     nodes: { total: 12, online: 11, offline: 1, degraded: 0, provisioning: 0 }, commands: { total: 64, running: 1, pending: 0 }, cron: { total: 3, active: 2 }, health: { avgCpuPercent: 31.4, avgMemoryPercent: 52.1, reportingNodes: 11 }, codex: CODEX,
     recentCommands: COMMANDS.map((command) => ({ id: command.id, command: commandText(command), status: command.status, createdAt: command.createdAt, node: { name: command.node.hostname } })),
