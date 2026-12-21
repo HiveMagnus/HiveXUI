@@ -37,8 +37,20 @@ describe('the route files', () => {
     const lists = MAGNUS_ROUTES.filter((item) => !item.path.includes(':')).map((item) => item.path);
     expect(lists.filter((path) => !listed.has(path))).toEqual([]);
   });
-  it('have ported the first pages', () => {
-    for (const path of ['/', '/mission-control', '/nodes']) expect(hasRoute(path)).toBe(true);
+  // Operator workflows in Magnus 3ea3dd9. PORTING.md accounts for the other eleven pages.
+  it('keeps every migrated dashboard path reachable', () => {
+    const paths = [
+      '/', '/anomalies', '/anomalies/example', '/anomalies/remediation', '/api-docs',
+      '/application-operations', '/ardent', '/ardent/installations', '/ardent/profiles', '/ardent/profiles/example',
+      '/audit', '/codex', '/codex/installations', '/commands', '/cron',
+      '/files', '/fleet-map', '/fleet-readiness', '/fleet-timeline', '/governor/operations',
+      '/hermes-drift', '/incidents', '/library', '/logs', '/mission-control',
+      '/nodes', '/nodes/example', '/notifications', '/orchestra', '/orchestra/installations',
+      '/orchestra/profiles', '/retention', '/roles', '/rollouts', '/skills',
+      '/webhooks', '/webhooks/example', '/webhooks/new',
+    ];
+    for (const path of paths) expect(hasRoute(path), path).toBe(true);
+    expect(matchRoute('/webhooks/new')?.params).toEqual({ id: 'new' });
     expect(hasRoute('/nodes?page=2')).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import { listAllNodes } from '../../fleet/nodes/nodes-api';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Clock, Pause, Play, Plus, RefreshCw, Server, SlidersHorizontal, Terminal, Trash2 } from 'lucide-react';
 import { cronCreateResponseSchema, cronDeleteResponseSchema, cronListResponseSchema, cronUpdateResponseSchema, nodeListResponseSchema, skillListResponseSchema } from '@contracts/magnus/browser';
@@ -82,14 +83,14 @@ export default function OperationsPage() {
   const { can } = useMagnusSession();
   const canWrite = can(WRITE_ROLES);
   const jobs = useMagnusResource((signal) => magnus.get('/cron', cronListResponseSchema, { signal }));
-  const nodes = useMagnusResource((signal) => magnus.get('/nodes', nodeListResponseSchema, { query: { pageSize: 100 }, signal }));
+  const nodes = useMagnusResource(listAllNodes);
   const skills = useMagnusResource((signal) => magnus.get('/skills', skillListResponseSchema, { signal }));
   const [addOpen, setAddOpen] = useState(false);
   const [deleting, setDeleting] = useState<Job | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const list = jobs.data?.data.filter(isSkillJob);
-  const nodeList = nodes.data?.data ?? [];
+  const nodeList = nodes.data?.nodes ?? [];
   const refresh = () => {
     void jobs.refresh();
     void nodes.refresh();
@@ -122,6 +123,8 @@ export default function OperationsPage() {
   return (
     <div className="page-stack">
       <PageItem>
+        {nodes.error ? <p role="alert">Nodes could not be loaded.</p> : null}
+        {nodes.data && nodes.data.nodes.length < nodes.data.total ? <p role="status">Showing {nodes.data.nodes.length} of {nodes.data.total} nodes.</p> : null}
         <PageHeader title="Operations" eyebrow="Governor" icon={<SlidersHorizontal className="size-5" />} description="Configure scheduled skill analysis jobs" />
       </PageItem>
       <PageItem>

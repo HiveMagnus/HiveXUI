@@ -1,3 +1,4 @@
+import { VersionNotice } from './version-notice';
 import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { Activity, AlertCircle, AlertTriangle, Clock, FileText, Info, Pin, PinOff, RefreshCw, Server, Shield, Sparkles, Terminal } from 'lucide-react';
@@ -67,6 +68,7 @@ export default function FleetOverviewPage() {
       </PageItem>
       {tailscale.data ? <PageItem><TailscaleExpiryAlert summary={tailscale.data.data} /></PageItem> : null}
       {canReadCredentials && credentials.data ? <PageItem><NodeCredentialsAlert summary={credentials.data} /></PageItem> : null}
+      <VersionNotice />
       <SkillCapturesAlert />
       <PageItem>
         <FxPanel hero fxTone={panelTone} aria-label="Fleet status">

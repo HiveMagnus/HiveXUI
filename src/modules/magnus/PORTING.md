@@ -1,12 +1,32 @@
-# Porting a Magnus console page
+# Magnus operator coverage
 
-The old console is `apps/dashboard` in the Magnus repository, a Next.js app. It is read-only. A page
-moves here in the same shape, with its look and motion, on HiveXUI's shared theme. Read
-`docs/THEME.md` first.
+The reference is [Magnus 3ea3dd9](https://github.com/HiveMagnus/Magnus/tree/3ea3dd9fad344b1798866416b3e2b50717ddbd50/apps/dashboard/src/app).
+Its 49 page files map to 38 paths in the Fleet module, nine pages handled by other products,
+and two retired proxy pages. The new base is `/fleet` in the suite and Ops editions.
+The Agents edition has no fleet administration. Sign in with Oathweave and configure
+Magnus as described in the [README](../../../README.md).
 
-## Your work package
+| Operator task | Where it lives | Important differences |
+| --- | --- | --- |
+| Overview, mission control, nodes and detail, application operations, readiness, timeline, map, notifications and anomaly investigation/remediation | Fleet routes in `routes/fleet.ts` | The overview reports server updates, maintenance needs and agent version differences. Review upgrades opens the existing drawer. The terminal needs the separate fleet gateway. |
+| Dispatch and track commands, inspect logs, audit, schedules, files, incidents, rollout progress, Governor jobs, retention, webhooks and API documentation | `routes/operations.ts` | Command results use read-only polling. Live log filters stay fixed until Stop. Webhook creation uses the same detail route as editing. |
+| Node roles, library and installed skills | `routes/provisioning.ts` | HiveSkills owns the registry. |
+| Ardent profiles, packages and pending command decisions, Codex installations, Hermes profiles, inventory and drift | `routes/agents.ts` | Hermes needs its capability. Captured skill review is additional. |
+| Login and the eight security fusion pages | Oathweave and Cindertrace | The suite owns sign-in, authorization and investigation. Old dashboard cookies and passwords do not transfer. |
+| Hermes web gateway and SSH proxy audit | Retired | The browser no longer embeds a remote dashboard or reads its private SSH trust files. |
 
-Touch only your package's files. Then several agents can work at once with no conflicts.
+Use one configured API per installation. Control-node federation, arbitrary proxy targets and
+browser-held infrastructure secrets are intentionally excluded. The historical share-token page
+was already absent from the reference. The server remains responsible for authorization. A path
+match in `routes/routes.test.ts` checks reachability only. The component tests exercise actions
+and refusals, and the browser checks use fixture data. Real installations still need a named
+account, working ingress, configured capabilities and a reachable gateway for terminal access.
+
+## Maintaining the module
+
+For historical comparisons, read files at their recorded revision. Keep source hashes in
+`routes/*.provenance.json` and use the [shared theme](../../../docs/THEME.md).
+The original port used the following mapping.
 
 | Package | Route file | Page directories | Old paths |
 | --- | --- | --- | --- |
@@ -14,109 +34,6 @@ Touch only your package's files. Then several agents can work at once with no co
 | `operations` | `routes/operations.ts` | `pages/operations/` | `/commands` `/logs` `/audit` `/cron` `/files` `/incidents` `/rollouts` `/governor/operations` `/retention` `/webhooks` `/webhooks/new` `/webhooks/[id]` `/api-docs` |
 | `provisioning` | `routes/provisioning.ts` | `pages/provisioning/` | `/roles` `/library` `/skills` |
 | `agents` | `routes/agents.ts` | `pages/agents/` | `/orchestra` `/orchestra/installations` `/orchestra/profiles` `/hermes-drift` `/ardent` `/ardent/installations` `/ardent/profiles` `/ardent/profiles/[id]` `/codex` `/codex/installations` |
-
-Each package also owns `routes/<package>.provenance.json`. Do not edit `nav.ts`, `effects/`, `api/`,
-`navigation.tsx`, `index.tsx`, `src/app.tsx` or anything in `src/lib`. If you need a change there, say so in
-your report. Do not add a dependency: if you truly need one, say so too.
-
-Not ported, by the owner's decision. Leave them out and remove any link to them:
-
-- `/login`. Sign-in is Oathweave.
-- `/security-fusion/*`. Cindertrace is in HiveXUI. A link to it stays as it is and works.
-- `components/control-nodes`, `control-node-bar`, `api/federation`, `x-proxy-target`, federation modes. There
-  is one API per installation.
-- `/orchestra/web-gateway` and the embedded Hermes dashboard. Nothing from a node is embedded.
-- The registry parts of `/skills`. HiveSkills is the only registry. Keep only per-node installed Skills.
-- `/governor/share/[token]`. Ask the owner first.
-- `/hermes-security`. It reported on the dashboard's own SSH proxy for the embedded Hermes dashboard: the events and
-  the SSH trust inventory are files on the dashboard's server, written by that proxy, and no Magnus API serves them.
-  The proxy goes with the dashboard and the embedded Hermes dashboard above, so there is nothing left to report on.
-
-## Status
-
-Every page under `apps/dashboard/src/app` is ported or listed above as not ported. Fleet readiness also shows the
-fleet timeline and data retention as panels, which `/fleet-timeline` and `/retention` show as pages; both use the
-same components (`pages/fleet/fleet-timeline/timeline-panel.tsx`, `pages/operations/retention/retention-panel.tsx`).
-The agent upgrade drawer follows the old dialog as of Magnus commit `1981a5f`, later than the pinned revision, and
-its provenance entry records that revision.
-
-`/orchestra/skill-captures` (`pages/agents/skill-captures/`) is not a port: the old console had no such page. An
-administrator reviews the skills a Hermes agent captured on one host and approves or rejects them for the others
-(Magnus `docs/HERMES_REGISTRY.md`). It uses the four Hermes registry routes that Magnus's `docs/console-api.md` lists
-as `browser`; every other registry route stays `machine` and is not offered. Their shapes come from
-`@contracts/magnus/browser`, which holds the four routes since the contract was imported from Magnus `6e4801b`
-(Magnus `main`, five commits after the 4.4.1 tag; no tagged Magnus release holds them yet).
-
-## The recipe
-
-Say you are porting `/rollouts`, in the `operations` package.
-
-1. Read the old page, its client component and everything it imports from `components/`. Read the shapes in
-   `contracts/magnus/browser.ts`, whose comment lines name the server source of each one. Check the method and
-   path against `docs/console-api.md` in Magnus. A route marked `machine` or `exclude` is not offered: drop
-   that feature and say so in your report.
-2. Create `pages/operations/rollouts/page.tsx` with a default export and no props. Keep a page's own components
-   and helpers beside it.
-3. Register it in `routes/operations.ts`. It appears in the sidebar by itself, because its path is already in
-   `nav.ts`.
-
-   ```ts
-   { path: '/rollouts', title: 'Guided Rollouts', load: () => import('../pages/operations/rollouts/page') },
-   ```
-
-   Use `:name` for a parameter: `/webhooks/:id`. Add `roles: ['ADMIN']` or `capability: 'hermes'` if the whole page
-   is limited. Write roles out as literals here, because route files load with the main chunk and must import
-   nothing from `session` or the contract. Everything under `/orchestra` and `/hermes-drift`
-   takes `capability: 'hermes'`.
-4. Replace the imports, using the table below.
-5. Replace the data calls. `fleetFetch` and server components become `useMagnusResource`. Every call names its
-   schema, so the response is checked and its unknown keys are stripped:
-
-   ```tsx
-   import { rolloutListResponseSchema, rolloutActionResponseSchema } from '@contracts/magnus/browser';
-   import { magnus, segment } from '../../../api/client';
-   import { useMagnusResource } from '../../../api/use-resource';
-
-   const rollouts = useMagnusResource((signal) => magnus.get('/rollouts', rolloutListResponseSchema, { signal }), [], { pollMs: 15_000 });
-   // rollouts.data?.data, rollouts.loading, rollouts.error, rollouts.refresh()
-
-   await magnus.post(`/rollouts/${segment(id)}/pause`, rolloutActionResponseSchema);
-   ```
-
-   Paths are relative to `/api/v1`. Encode every value in a path with `segment`. A body goes in `{ body }` and a
-   query in `{ query }`. `POST /commands` needs `{ idempotencyKey: idempotencyKey() }`.
-
-   A route with no contract: write a zod schema in the page's directory, in a file named `schemas.ts`, say so in
-   your report, and leave `contracts/magnus` alone. It is a verified copy.
-6. Hide what the role cannot do. Each route in `magnusBrowserRoutes` lists its `roles`. Use exactly those:
-
-   ```tsx
-   import { ADMIN_ONLY, RequireRole, RequireHermes, useMagnusSession, WRITE_ROLES } from '../../../session';
-   const { can, hermes, session } = useMagnusSession();
-   <RequireRole roles={WRITE_ROLES}><Button>Pause</Button></RequireRole>
-   ```
-
-   Hide Hermes sections with `hermes` or `RequireHermes`, and do not request `/hermes/*` or `/orchestra/*` when it
-   is false: `useMagnusResource(load, [], { enabled: hermes })`.
-   `session.capabilities.agentVersion` and `magnusVersion` replace build-time values.
-7. Keep the look. See "Effects" below: port every animation and marquee the old page had, and do not flatten it.
-8. Add a test beside the page for any logic you moved: parsing a JSON column, a calculation, a decision.
-9. Record the sources:
-
-   ```bash
-   npm run magnus:provenance -- operations <magnus clone> apps/dashboard/src/app/rollouts/page.tsx
-   ```
-
-   A file ported from a later Magnus commit than the pinned revision takes `--at <revision>` before its paths, and
-   its entry records that revision.
-10. Check it, in this order:
-
-    ```bash
-    npm run typecheck && npm test && npm run build && npm run check:contracts && npm run scan:secrets && npm run check:private
-    ```
-
-    Then run the walkthrough against the real stack and read every screenshot yourself, in both themes and at
-    phone width. A green harness is not acceptance. An empty fleet still has to look right.
 
 ## What replaces what
 
@@ -173,14 +90,14 @@ reimplement an effect. Use what exists, driven by real data, in theme colors. Sh
 | `motion/react` | CSS. Do not add `motion`. | |
 | Fleet map's canvas | Port it to `pages/fleet/fleet-map/`. Read colors with `readThemeColors` from `@lib/theme-colors` and stop its frame loop when `useReducedMotion()` is true. | Fleet package. |
 
-Effects of the old console not used by a page yet, and who has them:
+Shared effects and navigation:
 
 | Effect | Status |
 | --- | --- |
 | Fleet map canvas | Fleet package. |
 | Sidebar hover sheen and spring indicator, breadcrumb cursor | In the shell. |
 | Toast slide-in and progress bar | `src/components/toast`. |
-| Command palette | `src/components/command-palette`, for screens across every product. The old console's search of nodes, skills and installations is not ported. |
+| Command palette | `src/components/command-palette`, for screens across every product. Record search covers nodes, detected Hermes installations and profiles, and HiveSkills when installed. |
 | Notification bell | Replaced by the suite inbox, `src/modules/inbox`, which merges every product's event feed. Magnus's own read flags still apply to its events. |
 | `text-glow`, `glow-pulse`, `scanline-scroll`, `neon-border`, `accent-glow` | Defined in the old CSS, used by nothing there. |
 

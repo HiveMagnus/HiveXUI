@@ -112,7 +112,13 @@ export function createRecordSources(context: SourceContext): RecordSource[] {
         read(send, '/api/magnus/orchestra/profiles', hermesProfilesResponseSchema, signal),
       ]);
       const byId = new Map(installations.data.map((installation) => [installation.id, installation]));
-      const hits: RecordHit[] = [];
+      // A detected installation can be useful before its first profile is created.
+      const hits: RecordHit[] = installations.data
+        .filter(item => item.status !== 'not_installed' && matchesQuery(query, item.hostname, item.displayName))
+        .map(item => ({
+          id: `installation:${item.id}`, label: item.displayName ?? item.hostname, detail: 'Hermes installation',
+          href: linkTo('magnus', '/orchestra/installations', { installationId: item.id }), icon: 'Server',
+        }));
       for (const profile of profiles.data) {
         const installation = byId.get(profile.installationId);
         const ref = installation?.nodeId ? parseAgentRef(`${installation.nodeId}~${profile.name}`) : null;

@@ -104,6 +104,11 @@
       "sha256": "6f0600747ba842245bac84efcc3553f30220e7ef944f8dbaac4513daf5e09935"
     },
     {
+      "source": "apps/dashboard/src/components/layout/update-banner.tsx",
+      "sha256": "691e6997eb5b442c3248f1e978c2d6af369fef510a37f47fc155f7d55480f6d8",
+      "revision": "3ea3dd9fad344b1798866416b3e2b50717ddbd50"
+    },
+    {
       "source": "apps/dashboard/src/components/live-ticker.tsx",
       "sha256": "3ed93c05191bd72b125f011c7a02fb4ac3fe65ccaeccc747611cf6958ebe6e4f"
     },

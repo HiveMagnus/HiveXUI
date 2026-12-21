@@ -48,14 +48,11 @@ Cindertrace's [investigation lab](https://github.com/HiveMagnus/Cindertrace/blob
 is a separate disposable installation that rejects Oathweave settings. HiveXUI serves it in local
 mode (below) and adds the Lab tab only when the connected Cindertrace reports its lab enabled.
 
-`src/modules/magnus/PORTING.md` lists what the Magnus module leaves out on purpose, such as its own
-sign-in, federation across control nodes and the embedded Hermes dashboard. Every other page of the old
-Magnus dashboard has an equivalent here.
+[Magnus operator coverage](src/modules/magnus/PORTING.md) maps the former standalone
+dashboard to Fleet, Oathweave and Cindertrace. The separate SSH proxy for the embedded
+Hermes dashboard is retired. The Magnus Control API remains usable on its own.
+Cindertrace standalone installations and its lab serve HiveXUI in local mode.
 
-The products' own web UIs are retired, with one exception: Magnus's standalone console for
-installations without the suite. Cindertrace 0.8.0 removed its own console: its standalone installs
-and the lab serve HiveXUI in local mode. Every product API stays usable on its own, by native
-clients and scripts.
 Synthetic browser renders do not establish backend authorization or workflow parity. See the
 [releases](https://github.com/HiveMagnus/HiveXUI/releases) for what has been published.
 
