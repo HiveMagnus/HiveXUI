@@ -90,14 +90,14 @@ reimplement an effect. Use what exists, driven by real data, in theme colors. Sh
 | `motion/react` | CSS. Do not add `motion`. | |
 | Fleet map's canvas | Port it to `pages/fleet/fleet-map/`. Read colors with `readThemeColors` from `@lib/theme-colors` and stop its frame loop when `useReducedMotion()` is true. | Fleet package. |
 
-Effects of the old console not used by a page yet, and who has them:
+Shared effects and navigation:
 
 | Effect | Status |
 | --- | --- |
 | Fleet map canvas | Fleet package. |
 | Sidebar hover sheen and spring indicator, breadcrumb cursor | In the shell. |
 | Toast slide-in and progress bar | `src/components/toast`. |
-| Command palette | `src/components/command-palette`, for screens across every product. The old console's search of nodes, skills and installations is not ported. |
+| Command palette | `src/components/command-palette`, for screens across every product. Record search covers nodes, detected Hermes installations and profiles, and HiveSkills when installed. |
 | Notification bell | Replaced by the suite inbox, `src/modules/inbox`, which merges every product's event feed. Magnus's own read flags still apply to its events. |
 | `text-glow`, `glow-pulse`, `scanline-scroll`, `neon-border`, `accent-glow` | Defined in the old CSS, used by nothing there. |
 

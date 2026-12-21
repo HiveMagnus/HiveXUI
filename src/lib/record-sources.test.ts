@@ -110,6 +110,19 @@ describe('the live record sources', () => {
     expect(hits).toEqual([{ id: 'node-1~scout', label: 'scout', detail: 'atlas.example.com', href: '/agents/node-1~scout', icon: 'Radar' }]);
   });
 
+  it('opens detected Hermes installations even when they have no profiles', async () => {
+    const { byId, sent } = sources({
+      'GET /api/magnus/orchestra/installations': { success: true, data: [
+        installation('i1', null, 'atlas.example.com'),
+        { ...installation('i2', null, 'atlas-old.example.com'), status: 'not_installed' },
+      ] },
+      'GET /api/magnus/orchestra/profiles': { success: true, data: [] },
+    });
+    const { hits } = await run(byId('magnus-agents'), 'atlas');
+    expect(hits).toMatchObject([{ label: 'atlas.example.com', href: '/fleet/orchestra/installations?installationId=i1' }]);
+    expect(sent).toHaveLength(2);
+  });
+
   it('Magnus: no session hides both lists; Hermes off hides only the agents', async () => {
     const none = sources({}, { magnus: async () => null });
     expect(await none.byId('magnus-nodes').allowed(signal())).toBe(false);
