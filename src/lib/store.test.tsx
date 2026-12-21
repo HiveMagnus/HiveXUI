@@ -67,6 +67,7 @@ describe('the shared store', () => {
     view = await mount(<StoreProvider onAuthExpired={() => {}}><Status /><Reader /></StoreProvider>);
     await settle(10);
     expect(calls).toContain('providers');
+    expect(calls).not.toContain('actors');
     expect(status().loading).toBe(false);
   });
 

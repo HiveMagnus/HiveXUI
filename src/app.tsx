@@ -850,7 +850,6 @@ function Shell({
     providers: data.providers.length,
     traces: data.traces.length,
     audit: data.audit.length,
-    actors: data.actors.length,
     incidents: data.incidents.length,
     keys: data.clientKeys.length,
   };

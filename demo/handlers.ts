@@ -473,8 +473,9 @@ export const ROUTES: Route[] = [
   ['GET', /^\/api\/emberpath\/docs\/index$/, { docs: [], providers: PROVIDERS.map((p) => ({ ...summary(p), baseUrl: p.baseUrl, enabled: p.enabled })) }],
   ['GET', /^\/api\/emberpath\/routing\/objective$/, { data: { config: { goal: 'balanced' } } }],
   ['GET', /^\/api\/emberpath\/hive\/status$/, { generatedAt: T1, uiUrl: 'https://hive.example.com', apps: HIVE_APPS }],
-  ['GET', /^\/api\/emberpath\/hive\/actors$/, { data: [] }],
   ['GET', /^\/api\/emberpath\/hive\/incidents$/, { data: [] }],
+  ['GET', /^\/api\/iam\/enrollments\/installations$/, { installations: ['example'] }],
+  ['GET', /^\/api\/iam\/enrollments\?installationId=example$/, { installationId: 'example', data: [] }],
   // Oathweave: the resource principal its pages check before they load
   ['GET', /^\/api\/iam\/auth\/me$/, { user: { id: ADMIN.id, username: ADMIN.username, displayName: ADMIN.displayName, roles: ADMIN.roles, permissions: ADMIN.permissions } }],
   ['GET', /^\/api\/iam\/health(\/live)?$/, { status: 'healthy' }],
