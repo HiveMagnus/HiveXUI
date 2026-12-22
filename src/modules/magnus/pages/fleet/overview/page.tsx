@@ -20,7 +20,7 @@ import { useMagnusResource } from '../../../api/use-resource';
 import { AnimatedNumber, FleetRadar, FxMeter, FxPanel, Gauge, LazyAreaChart, PageItem, series, TileTrend, useSessionSamples } from '../../../effects';
 import { LiveEventList } from '../../../live/live-list';
 import Link from '../../../navigation';
-import { hasRoute } from '../../../routes';
+import { matchRoute, routeRefusal } from '../../../routes';
 import { useMagnusSession, WRITE_ROLES } from '../../../session';
 import { readCredentialSummary } from '../node-credentials/api';
 import { SkillCapturesAlert } from '../../agents/skill-captures/alert';
@@ -35,7 +35,12 @@ export default function FleetOverviewPage() {
   const stats = useMagnusResource((signal) => magnus.get('/stats/overview', statsOverviewResponseSchema, { signal }), [], { pollMs: POLL_MS });
   const tailscale = useMagnusResource((signal) => magnus.get('/nodes/tailscale/summary', tailscaleSummaryResponseSchema, { signal }));
   // Read by the roles that may act on it; a Magnus without per-node credentials answers 404, read as null.
-  const canReadCredentials = useMagnusSession().can(WRITE_ROLES);
+  const session = useMagnusSession();
+  const canReadCredentials = session.can(WRITE_ROLES);
+  const canOpen = (path: string) => {
+    const target = matchRoute(path);
+    return target !== null && !routeRefusal(target.route, session);
+  };
   const credentials = useMagnusResource((signal) => readCredentialSummary(signal), [], { enabled: canReadCredentials, pollMs: INSIGHTS_POLL_MS });
   const data = stats.data?.data;
   const samples = useSessionSamples(
@@ -125,7 +130,7 @@ export default function FleetOverviewPage() {
             {!data ? (
               stats.loading ? <LoadingRows /> : <ResourceError error={stats.error} title="Commands unavailable" />
             ) : data.recentCommands.length === 0 ? (
-              <EmptyState compact icon={<Terminal className="size-4" />} title="No commands dispatched yet" action={hasRoute('/commands') ? <Link href="/commands">Run a command</Link> : undefined} />
+              <EmptyState compact icon={<Terminal className="size-4" />} title="No commands dispatched yet" action={canOpen('/commands') ? <Link href="/commands">Run a command</Link> : undefined} />
             ) : (
               <ul className="m-0 grid list-none grid-cols-1 gap-1.5 p-0">
                 {data.recentCommands.map((command) => (
@@ -168,7 +173,7 @@ export default function FleetOverviewPage() {
           </FxPanel>
         </div>
       </PageItem>
-      <QuickActions />
+      <QuickActions canOpen={canOpen} />
       <Insights />
     </div>
   );
@@ -198,14 +203,14 @@ function Stat({ label, value, sub, icon, tone = 'accent', spark, delta: change, 
   );
 }
 
-function QuickActions() {
+function QuickActions({ canOpen }: { canOpen: (path: string) => boolean }) {
   const actions: ReadonlyArray<{ href: string; label: string; icon: ReactNode }> = [
     { href: '/nodes', label: 'Manage nodes', icon: <Server className="size-5" /> },
     { href: '/mission-control', label: 'Mission Control', icon: <Sparkles className="size-5" /> },
     { href: '/commands', label: 'Run command', icon: <Terminal className="size-5" /> },
     { href: '/cron', label: 'Cron jobs', icon: <Clock className="size-5" /> },
     { href: '/files', label: 'Edit files', icon: <FileText className="size-5" /> },
-  ].filter((action) => hasRoute(action.href));
+  ].filter((action) => canOpen(action.href));
   return (
     <PageItem>
       <FxPanel title="Quick actions" interactive={false}>

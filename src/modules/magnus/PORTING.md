@@ -17,10 +17,82 @@ Magnus as described in the [README](../../../README.md).
 
 Use one configured API per installation. Control-node federation, arbitrary proxy targets and
 browser-held infrastructure secrets are intentionally excluded. The historical share-token page
-was already absent from the reference. The server remains responsible for authorization. A path
-match in `routes/routes.test.ts` checks reachability only. The component tests exercise actions
-and refusals, and the browser checks use fixture data. Real installations still need a named
-account, working ingress, configured capabilities and a reachable gateway for terminal access.
+was already absent from the reference. The server remains responsible for authorization. Verify real installations with a named account, working ingress, configured capabilities
+and a reachable gateway before retiring a separate service.
+
+## Former dashboard pages
+
+These are destinations for migrated bookmarks. A role here grants entry to the Fleet page.
+Individual actions can require additional permissions. Hermes pages also require the Hermes
+capability. Cindertrace and Oathweave enforce their own access policies.
+
+| Former page | Destination | Fleet roles or owner |
+| --- | --- | --- |
+| `/` | `/fleet` | ADMIN OPERATOR VIEWER |
+| `/anomalies` | `/fleet/anomalies` | ADMIN OPERATOR VIEWER |
+| `/anomalies/[anomalyId]` | `/fleet/anomalies/[anomalyId]` | ADMIN OPERATOR VIEWER |
+| `/anomalies/remediation` | `/fleet/anomalies/remediation` | ADMIN OPERATOR VIEWER |
+| `/api-docs` | `/fleet/api-docs` | ADMIN OPERATOR VIEWER |
+| `/application-operations` | `/fleet/application-operations` | ADMIN OPERATOR VIEWER |
+| `/ardent` | `/fleet/ardent` | ADMIN |
+| `/ardent/installations` | `/fleet/ardent/installations` | ADMIN |
+| `/ardent/profiles` | `/fleet/ardent/profiles` | ADMIN |
+| `/ardent/profiles/[id]` | `/fleet/ardent/profiles/[id]` | ADMIN |
+| `/audit` | `/fleet/audit` | ADMIN OPERATOR VIEWER |
+| `/codex` | `/fleet/codex` | ADMIN |
+| `/codex/installations` | `/fleet/codex/installations` | ADMIN |
+| `/commands` | `/fleet/commands` | ADMIN OPERATOR |
+| `/cron` | `/fleet/cron` | ADMIN OPERATOR |
+| `/files` | `/fleet/files` | ADMIN OPERATOR |
+| `/fleet-map` | `/fleet/fleet-map` | ADMIN OPERATOR VIEWER |
+| `/fleet-readiness` | `/fleet/fleet-readiness` | ADMIN OPERATOR VIEWER |
+| `/fleet-timeline` | `/fleet/fleet-timeline` | ADMIN OPERATOR VIEWER |
+| `/governor/operations` | `/fleet/governor/operations` | ADMIN OPERATOR VIEWER |
+| `/hermes-drift` | `/fleet/hermes-drift` | ADMIN OPERATOR VIEWER |
+| `/hermes-security` | `Retired` | None |
+| `/incidents` | `/fleet/incidents` | ADMIN OPERATOR VIEWER |
+| `/library` | `/fleet/library` | ADMIN OPERATOR VIEWER |
+| `/login` | `Suite sign-in` | Oathweave |
+| `/logs` | `/fleet/logs` | ADMIN OPERATOR VIEWER |
+| `/mission-control` | `/fleet/mission-control` | ADMIN OPERATOR VIEWER |
+| `/nodes` | `/fleet/nodes` | ADMIN OPERATOR VIEWER |
+| `/nodes/[nodeId]` | `/fleet/nodes/[nodeId]` | ADMIN OPERATOR VIEWER |
+| `/notifications` | `/fleet/notifications` | ADMIN OPERATOR VIEWER |
+| `/orchestra` | `/fleet/orchestra` | ADMIN OPERATOR VIEWER |
+| `/orchestra/installations` | `/fleet/orchestra/installations` | ADMIN OPERATOR VIEWER |
+| `/orchestra/profiles` | `/fleet/orchestra/profiles` | ADMIN OPERATOR VIEWER |
+| `/orchestra/web-gateway` | `Retired` | None |
+| `/retention` | `/fleet/retention` | ADMIN OPERATOR VIEWER |
+| `/roles` | `/fleet/roles` | ADMIN OPERATOR VIEWER |
+| `/rollouts` | `/fleet/rollouts` | ADMIN OPERATOR VIEWER |
+| `/security-fusion` | `/security-fusion` | Cindertrace |
+| `/security-fusion/cases` | `/security-fusion/cases` | Cindertrace |
+| `/security-fusion/cases/[caseId]` | `/security-fusion/cases/[caseId]` | Cindertrace |
+| `/security-fusion/entities` | `/security-fusion/entities` | Cindertrace |
+| `/security-fusion/events` | `/security-fusion/events` | Cindertrace |
+| `/security-fusion/evidence` | `/security-fusion/evidence` | Cindertrace |
+| `/security-fusion/policies` | `/security-fusion/policies` | Cindertrace |
+| `/security-fusion/sources` | `/security-fusion/sources` | Cindertrace |
+| `/skills` | `/fleet/skills` | ADMIN OPERATOR VIEWER |
+| `/webhooks` | `/fleet/webhooks` | ADMIN |
+| `/webhooks/[id]` | `/fleet/webhooks/[id]` | ADMIN |
+| `/webhooks/new` | `/fleet/webhooks/new` | ADMIN |
+
+Run `npx vitest run src/modules/magnus/routes/routes.test.ts` to verify every mapping,
+route parameter and role against the registered pages. Run
+`npm run e2e:a11y -- fleet-retirement.spec.ts` for Chromium checks with synthetic identity,
+Magnus and terminal responses. The existing `a11y.spec.ts` exercises the eight Cindertrace
+destinations. The browser tests never contact a node or start an SSH session.
+
+Before detaching a standalone UI, repeat the critical paths on the intended installation.
+Check the actual role returned by Magnus for each Oathweave account. Follow an inventory link
+to a node, check a populated alert and log entry, and verify the live event feed. On a
+disposable node, preview and confirm one approved diagnostic and read its final result.
+A queued or refused command leaves successful execution unverified. Check the restricted
+account cannot dispatch it. With the gateway enabled and an authorized administrator,
+verify terminal open, output, close and the audit record. Also verify a refused session and
+a gateway-disabled installation. Record only aggregate outcomes, with no tokens, terminal
+output, command results or host details in shared reports.
 
 ## Maintaining the module
 

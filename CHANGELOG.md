@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fleet overview now hides command, cron and file shortcuts from viewers.
+  Direct links retain their role checks. The [migration table](src/modules/magnus/PORTING.md#former-dashboard-pages)
+  lists the destination and access requirements of each former Magnus page.
+
 - Ops Actors can manage technical identities and recover enrollment receipts for an explicitly selected, authorized Agent server. Existing directory and product links are preserved.
 
 - The Actors screen reads enrollment and receipts from Oathweave without refreshing unrelated Emberpath data. Counts show each linked service.
