@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fleet overview now hides command, cron and file shortcuts from viewers.
+  Direct links retain their role checks. The [migration table](src/modules/magnus/PORTING.md#former-dashboard-pages)
+  lists the destination and access requirements of each former Magnus page.
+
 - Anomaly remediation can attach a generated runbook revision to the exact
   proposal. The execution list directs operators to the signed approval bridge.
 
