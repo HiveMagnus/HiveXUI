@@ -35,7 +35,8 @@ jobs:
           "$directory/rg" --version
           printf '%s\n' "$directory" >> "$GITHUB_PATH"
       - run: npm ci
-      - run: npm run build
+      - name: Build the full compatibility fixture for the historical accessibility suite
+        run: HIVEXUI_EDITION=suite npm run build
       - run: npm run check:bundle
       - name: Build the Ops and Agents editions and check their bundles
         run: npm run check:editions

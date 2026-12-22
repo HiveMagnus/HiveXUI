@@ -32,15 +32,13 @@ jobs:
       (github.event_name == 'pull_request' && needs.gates.result == 'skipped'))
     strategy:
       fail-fast: true
-      # One image per edition (src/editions): the suite UI keeps the name it has always had, and
-      # the Ops and Agents editions are published beside it as hivexui-ops and hivexui-agents.
+      # Keep historical full-image digests intact. Future releases publish only the two installation editions.
       matrix:
-        edition: [suite, ops, agents]
+        edition: [ops, agents]
         arch: [amd64, arm64]
         include:
           - { arch: amd64, runner: ubuntu-24.04 }
           - { arch: arm64, runner: ubuntu-24.04-arm }
-          - { edition: suite, suffix: '', title: 'HiveXUI · Hive:Magnus' }
           - { edition: ops, suffix: '-ops', title: 'Hive:Magnus Ops' }
           - { edition: agents, suffix: '-agents', title: 'Hive:Magnus Agents' }
     runs-on: ${{ matrix.runner }}
@@ -49,8 +47,6 @@ jobs:
       contents: read
       packages: write
     outputs:
-      digest-suite-amd64: ${{ steps.result.outputs.digest-suite-amd64 }}
-      digest-suite-arm64: ${{ steps.result.outputs.digest-suite-arm64 }}
       digest-ops-amd64: ${{ steps.result.outputs.digest-ops-amd64 }}
       digest-ops-arm64: ${{ steps.result.outputs.digest-ops-arm64 }}
       digest-agents-amd64: ${{ steps.result.outputs.digest-agents-amd64 }}
@@ -153,7 +149,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { edition: suite, suffix: '' }
           - { edition: ops, suffix: '-ops' }
           - { edition: agents, suffix: '-agents' }
     runs-on: ubuntu-24.04
@@ -165,7 +160,6 @@ jobs:
     env:
       IMAGE: ghcr.io/hivemagnus/hivexui${{ matrix.suffix }}
     outputs:
-      digest-suite: ${{ steps.manifest.outputs.digest-suite }}
       digest-ops: ${{ steps.manifest.outputs.digest-ops }}
       digest-agents: ${{ steps.manifest.outputs.digest-agents }}
     steps:
@@ -216,10 +210,9 @@ jobs:
       - name: Record the digests in a GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          SUITE: ${{ needs.publish.outputs.digest-suite }}
           OPS: ${{ needs.publish.outputs.digest-ops }}
           AGENTS: ${{ needs.publish.outputs.digest-agents }}
         run: |
-          # The first line is the suite image, in the form release notes have always had.
-          notes=$(printf 'Image: `%s@%s`\n\nOps edition: `%s-ops@%s`\n\nAgents edition: `%s-agents@%s`\n' "$IMAGE" "$SUITE" "$IMAGE" "$OPS" "$IMAGE" "$AGENTS")
+          test -n "$OPS" && test -n "$AGENTS"
+          notes=$(printf 'Ops edition: `%s-ops@%s`\n\nAgents edition: `%s-agents@%s`\n' "$IMAGE" "$OPS" "$IMAGE" "$AGENTS")
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "$notes"

@@ -137,9 +137,10 @@ describe('the brand module', () => {
 });
 
 describe('the build setting', () => {
-  it('defaults to the suite edition and refuses a name it does not know', () => {
-    expect(parseEdition(undefined)).toBe('suite');
-    expect(parseEdition('')).toBe('suite');
+  it('defaults to the Ops edition and refuses a name it does not know', () => {
+    expect(parseEdition(undefined)).toBe('ops');
+    expect(parseEdition('')).toBe('ops');
+    expect(parseEdition('suite')).toBe('suite');
     expect(parseEdition('ops')).toBe('ops');
     expect(parseEdition('agents')).toBe('agents');
     expect(() => parseEdition('Ops')).toThrow(/HIVEXUI_EDITION must be one of suite, ops, agents/);

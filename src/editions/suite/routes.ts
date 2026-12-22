@@ -1,6 +1,4 @@
 // The suite edition's screens: every product in one UI, in the order the sidebar has always had.
-// This table also gives the shared code its types (view keys, link screens): the other editions
-// are subsets of it.
 import { screen, type ScreenRoute } from '../../lib/route-table';
 import { AGENT_360 } from '../sections/agent-360';
 import { CHATTERMOST } from '../sections/chattermost';

@@ -89,24 +89,30 @@ infrastructure credentials. Configure HTTPS and API routing in a separate ingres
 
 ### Editions
 
-One source tree builds three UIs. `HIVEXUI_EDITION` chooses at build time, and the image takes the
+New releases publish the Ops and Agents images. The full edition remains available as a compatibility fixture. `HIVEXUI_EDITION` chooses at build time, and the image takes the
 same choice as the build argument `EDITION`:
 
 | Edition | Name shown | Screens | Image |
 | --- | --- | --- | --- |
-| `suite` (default) | HiveXUI | Every product in one UI | `hivexui` |
-| `ops` | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Agent servers, Magnus, Studio, Oathweave, Actors, Embermend, Cindertrace | `hivexui-ops` |
+| `suite` | HiveXUI | Legacy test and recovery builds | Previous `hivexui` digests only |
+| `ops` (default) | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Agent servers, Magnus, Studio, Oathweave, Actors, Embermend, Cindertrace | `hivexui-ops` |
 | `agents` | Hive:Magnus Agents | Installation, Setup, Software, Emberpath, HiveMem, HiveSkills, ChatterMost | `hivexui-agents` |
 
 Agent 360, Search, the Inbox, API Docs and Settings are in every edition, each over the products
 its edition has. A product outside the edition never shows, even when `runtime.json` configures it.
 
 ```bash
-npm run build                          # the suite edition, into dist/
-HIVEXUI_EDITION=ops npm run build      # one other edition, into dist/
+npm run build                          # Ops, into dist/
+HIVEXUI_EDITION=agents npm run build   # Agents, into dist/
 npm run check:editions                 # build Ops and Agents into dist-editions/ and check their size
 docker build --build-arg EDITION=agents -t hivexui-agents .
 ```
+
+An existing full-edition installation should keep its exact digest until the operator
+has verified the two destinations, enrollment and credential recovery. For standalone
+Cindertrace use the product's managed upgrade. Preserve its local sign-in and gateway.
+Do not repoint the old image tag or change authenticated runtime `mode: "suite"`.
+For regression tests across the older route set, run `HIVEXUI_EDITION=suite npm run build`.
 
 Each edition is a folder under `src/editions` with the same files: its route table, its names and
 the few places where shared code reaches into one product. Shared code imports them as
@@ -202,7 +208,7 @@ store): no product ever receives a person's password. A `mode: "legacy"` runtime
 sign in with a password through Emberpath's native console API, now shows **Configure Oathweave
 browser sign-in** instead of a sign-in form: add the `identity` block above (the installation's
 `IAM_BROWSER_ISSUER`, its Oathweave API prefix and a public client per product) and reload. The
-legacy `links.magnus` runtime key is accepted and ignored for one release.
+legacy `links.magnus` runtime key is validated and stripped when reading older configurations. New installations use local Fleet navigation.
 
 ### Re-authentication (step-up)
 
