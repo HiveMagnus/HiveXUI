@@ -67,11 +67,48 @@ function signInUnavailable(): Promise<never> {
 }
 
 // Enrollment, including recovery of old receipts, belongs to Oathweave.
-function enrollmentRequest(suffix = '', options?: RequestOptions): Promise<unknown> {
-  if (!browserIdentity()) return signInUnavailable();
-  const installation = enrollmentInstallationId();
-  const query = installation && suffix !== '/installations' ? '?installationId=' + encodeURIComponent(installation) : '';
-  return request('/api/iam/enrollments' + suffix + query, options);
+// Bind every action, including delayed confirmations, to the installation that opened the form.
+export function createEnrollmentApi(boundId?: string) {
+  function enrollmentRequest(suffix = '', options?: RequestOptions): Promise<unknown> {
+    if (!browserIdentity()) return signInUnavailable();
+    const installation = boundId ?? enrollmentInstallationId();
+    const query = installation && suffix !== '/installations' ? '?installationId=' + encodeURIComponent(installation) : '';
+    return request('/api/iam/enrollments' + suffix + query, options);
+  }
+  return {
+    hiveActorInstallations() {
+      return enrollmentRequest('/installations').then(value => EnrollmentInstallationsSchema.parse(value));
+    },
+    hiveActors() {
+      return enrollmentRequest().then(value => {
+        const inventory = EnrollmentInventorySchema.parse(value);
+        if (boundId && inventory.installationId !== boundId) throw Error('The enrollment inventory belongs to another installation.');
+        return inventory;
+      });
+    },
+    createHiveActor(body: EnrollmentRequest) {
+      return enrollmentRequest('', { method: 'POST', body: EnrollmentRequestSchema.parse(body) }).then(value => EnrollmentResultSchema.parse(value));
+    },
+    disableHiveActor(id: string, { operationId }: EnrollmentLifecycleRequest) {
+      return enrollmentRequest(`/${encodeURIComponent(id)}/disable`, { method: 'POST', body: EnrollmentLifecycleRequestSchema.parse({ operationId }) }).then(value => EnrollmentResultSchema.parse(value));
+    },
+    rotateHiveActor(id: string, { operationId }: EnrollmentLifecycleRequest) {
+      return enrollmentRequest(`/${encodeURIComponent(id)}/rotate`, { method: 'POST', body: EnrollmentLifecycleRequestSchema.parse({ operationId }) }).then(value => EnrollmentResultSchema.parse(value));
+    },
+    resumeHiveActor(id: string, operationId: string) {
+      return enrollmentRequest(`/${encodeURIComponent(id)}/operations/${encodeURIComponent(operationId)}/resume`, { method: 'POST' }).then(value => EnrollmentResultSchema.parse(value));
+    },
+    recoverHiveActorOperation(id: string, operationId: string) {
+      return enrollmentRequest(`/${encodeURIComponent(id)}/operations/${encodeURIComponent(operationId)}`).then(value => EnrollmentResultSchema.parse(value));
+    },
+    recoverLegacyActorReceipt(id: string) {
+      return enrollmentRequest(`/${encodeURIComponent(id)}/receipt`).then(value => LegacyEnrollmentReceiptSchema.parse(value));
+    },
+    acknowledgeHiveActorReceipt(id: string, operationId?: string) {
+      const operation = operationId === undefined ? '' : '/operations/' + encodeURIComponent(operationId);
+      return enrollmentRequest(`/${encodeURIComponent(id)}${operation}/receipt`, { method: 'DELETE' }).then(value => BrowserOkResponseSchema.parse(value));
+    },
+  };
 }
 
 export const adminApi = {
@@ -122,34 +159,7 @@ export const adminApi = {
       ? readConsoleHealth()
       : request<HiveStatus>('/api/hive/status');
   },
-  hiveActorInstallations() {
-    return enrollmentRequest('/installations').then(value => EnrollmentInstallationsSchema.parse(value));
-  },
-  hiveActors() {
-    return enrollmentRequest().then(value => EnrollmentInventorySchema.parse(value));
-  },
-  createHiveActor(body: EnrollmentRequest) {
-    return enrollmentRequest('', { method: 'POST', body: EnrollmentRequestSchema.parse(body) }).then(value => EnrollmentResultSchema.parse(value));
-  },
-  disableHiveActor(id: string, { operationId }: EnrollmentLifecycleRequest) {
-    return enrollmentRequest(`/${encodeURIComponent(id)}/disable`, { method: 'POST', body: EnrollmentLifecycleRequestSchema.parse({ operationId }) }).then(value => EnrollmentResultSchema.parse(value));
-  },
-  rotateHiveActor(id: string, { operationId }: EnrollmentLifecycleRequest) {
-    return enrollmentRequest(`/${encodeURIComponent(id)}/rotate`, { method: 'POST', body: EnrollmentLifecycleRequestSchema.parse({ operationId }) }).then(value => EnrollmentResultSchema.parse(value));
-  },
-  resumeHiveActor(id: string, operationId: string) {
-    return enrollmentRequest(`/${encodeURIComponent(id)}/operations/${encodeURIComponent(operationId)}/resume`, { method: 'POST' }).then(value => EnrollmentResultSchema.parse(value));
-  },
-  recoverHiveActorOperation(id: string, operationId: string) {
-    return enrollmentRequest(`/${encodeURIComponent(id)}/operations/${encodeURIComponent(operationId)}`).then(value => EnrollmentResultSchema.parse(value));
-  },
-  recoverLegacyActorReceipt(id: string) {
-    return enrollmentRequest(`/${encodeURIComponent(id)}/receipt`).then(value => LegacyEnrollmentReceiptSchema.parse(value));
-  },
-  acknowledgeHiveActorReceipt(id: string, operationId?: string) {
-    const operation = operationId === undefined ? '' : '/operations/' + encodeURIComponent(operationId);
-    return enrollmentRequest(`/${encodeURIComponent(id)}${operation}/receipt`, { method: 'DELETE' }).then(value => BrowserOkResponseSchema.parse(value));
-  },
+  ...createEnrollmentApi(),
   hiveIncidents() {
     if (browserIdentity()) return readConsoleIncidents();
     return request<{ data: HiveIncident[] }>('/api/hive/incidents');
