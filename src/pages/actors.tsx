@@ -81,7 +81,7 @@ export function ActorsPage({ currentUser, serverId }: { currentUser: AdminUser |
     roleIds: '',
     scopes: 'memories:read, memories:write, sessions:read, sessions:write, context:read, agents:read, workspaces:read, queue:read',
     hostLabel: location.hostname,
-    workspaceId: 'default',
+    workspaceId: serverId ? '' : 'default',
     owningProject: '',
     expiresHours: '24',
     allowedIps: '',
@@ -93,6 +93,11 @@ export function ActorsPage({ currentUser, serverId }: { currentUser: AdminUser |
     }, {});
   }, [enrollments]);
   const canWriteActors = allowed && !loadError && !loading && !busy && can(currentUser, 'iam:sa:write');
+  const workspace = createForm.workspaceId.trim();
+  const existing = serverId && enrollments.find(actor => actor.id === createForm.agentId.trim());
+  const canCreate = canWriteActors && !existing && !!createForm.agentId.trim() && !!createForm.displayName.trim()
+    && !!createForm.iamClientId.trim() && /^[a-z0-9_-]{1,100}$/.test(workspace);
+  const pending = ['pending', 'partial'].includes(selected?.latestOperation?.status ?? '');
   useEffect(() => { setActionResult(null); }, [currentUser?.id, installationId]);
   function operationStorage(actorId: string, action: string): string { return `hive.actor.operation:${installationId}:${actorId}:${action}`; }
   async function recoverOrResume(actor: Actor, resume: boolean) {
@@ -148,8 +153,9 @@ export function ActorsPage({ currentUser, serverId }: { currentUser: AdminUser |
   async function containLatest() {
     if (!actionResult) return;
     if (!(await confirmAction({ title: 'Contain partial actor', message: 'Disable all linked resources for this partial actor? Records and content are retained.', confirmLabel: 'Disable' }))) return;
-    const operationId = 'action' in actionResult && actionResult.action === 'disable' ? actionResult.operationId : crypto.randomUUID();
     const storageKey = operationStorage(actionResult.actorId, 'disable');
+    const operationId = 'action' in actionResult && actionResult.action === 'disable'
+      ? actionResult.operationId : sessionStorage.getItem(storageKey) ?? crypto.randomUUID();
     sessionStorage.setItem(storageKey, operationId);
     const response = await client.disableHiveActor(actionResult.actorId, { operationId });
     setActionResult(response);
@@ -159,18 +165,22 @@ export function ActorsPage({ currentUser, serverId }: { currentUser: AdminUser |
   }
 
   async function createActor() {
+    if (!canCreate) return;
+    setActionResult(null);
     setBusy('create');
     try {
       const description = createForm.description.trim();
-      const hostLabel = createForm.hostLabel.trim();
+      const hostLabel = serverId ? '' : createForm.hostLabel.trim();
       const payload = {
         agentId: createForm.agentId.trim(),
         displayName: createForm.displayName.trim(),
+        // The request contract still requires a client identifier. Linked enrollment
+        // issues only Emberpath and HiveMem credentials and cannot assign IAM roles.
         iamClientId: createForm.iamClientId.trim(),
-        roleIds: splitList(createForm.roleIds),
+        roleIds: serverId ? [] : splitList(createForm.roleIds),
         scopes: splitList(createForm.scopes),
-        allowedIps: splitList(createForm.allowedIps),
-        workspaceId: createForm.workspaceId,
+        allowedIps: serverId ? [] : splitList(createForm.allowedIps),
+        workspaceId: workspace,
         owningProject: createForm.owningProject,
         expiresHours: Number(createForm.expiresHours),
         ...(description ? { description } : {}),
@@ -183,7 +193,10 @@ export function ActorsPage({ currentUser, serverId }: { currentUser: AdminUser |
       if (response.ok) setCreateForm((current) => ({ ...current, agentId: '', displayName: '', description: '', hostLabel: '', allowedIps: '' }));
       await refresh();
     } catch (caught) {
-      toast.error('Create failed', describeApiError(caught, 'Could not create actor'));
+      // A lost response can follow a committed operation. Read the inventory before
+      // offering another action and leave resumption to the operator.
+      toast.error('Create not confirmed', describeApiError(caught, 'Check the actor inventory before retrying.'));
+      await refresh();
     } finally {
       setBusy(null);
     }
@@ -223,22 +236,29 @@ export function ActorsPage({ currentUser, serverId }: { currentUser: AdminUser |
         <StatCard label="Memory" value={counts.memory ?? 0} sub="registered agents" tone="accent" />
       </div>
 
-      <Panel title="Create Technical Actor" eyebrow="IAM + Router + Memory">
+      <Panel title="Create Technical Actor" eyebrow={serverId ? 'Emberpath + HiveMem' : 'IAM + Router + Memory'}>
         <div className="form-grid">
           <Field label="Agent ID"><TextInput value={createForm.agentId} onChange={(agentId) => setCreateForm((current) => ({ ...current, agentId }))} placeholder="memory-host-agent" /></Field>
-          <Field label="Workspace"><TextInput value={createForm.workspaceId} onChange={(workspaceId) => setCreateForm((current) => ({ ...current, workspaceId }))} /></Field>
-          <Field label="Owning project"><TextInput value={createForm.owningProject} onChange={(owningProject) => setCreateForm((current) => ({ ...current, owningProject }))} /></Field>
+          <Field label="Workspace" hint={serverId ? 'Enter an existing HiveMem workspace ID that you administer on this server.' : ''}>
+            <TextInput required value={createForm.workspaceId} onChange={(workspaceId) => setCreateForm((current) => ({ ...current, workspaceId }))} />
+          </Field>
+          {!serverId && <Field label="Owning project"><TextInput value={createForm.owningProject} onChange={(owningProject) => setCreateForm((current) => ({ ...current, owningProject }))} /></Field>}
           <Field label="Credential lifetime (hours)"><TextInput value={createForm.expiresHours} onChange={(expiresHours) => setCreateForm((current) => ({ ...current, expiresHours }))} /></Field>
           <Field label="Display name"><TextInput value={createForm.displayName} onChange={(displayName) => setCreateForm((current) => ({ ...current, displayName }))} placeholder="memory-host Hermes" /></Field>
-          <Field label="IAM client ID"><TextInput value={createForm.iamClientId} onChange={(iamClientId) => setCreateForm((current) => ({ ...current, iamClientId }))} /></Field>
-          <Field label="Host label"><TextInput value={createForm.hostLabel} onChange={(hostLabel) => setCreateForm((current) => ({ ...current, hostLabel }))} placeholder="memory-host" /></Field>
-          <Field label="Role IDs" hint="Comma or newline separated"><TextArea rows={3} value={createForm.roleIds} onChange={(roleIds) => setCreateForm((current) => ({ ...current, roleIds }))} /></Field>
+          {!serverId && <Field label="IAM client ID"><TextInput value={createForm.iamClientId} onChange={(iamClientId) => setCreateForm((current) => ({ ...current, iamClientId }))} /></Field>}
+          {!serverId && <Field label="Host label"><TextInput value={createForm.hostLabel} onChange={(hostLabel) => setCreateForm((current) => ({ ...current, hostLabel }))} placeholder="memory-host" /></Field>}
+          {!serverId && <Field label="Role IDs" hint="Comma or newline separated"><TextArea rows={3} value={createForm.roleIds} onChange={(roleIds) => setCreateForm((current) => ({ ...current, roleIds }))} /></Field>}
           <Field label="Memory permissions" hint="Explicit non-admin permissions; model credentials use Emberpath's native inference policy"><TextArea rows={3} value={createForm.scopes} onChange={(scopes) => setCreateForm((current) => ({ ...current, scopes }))} /></Field>
-          <Field label="Allowed IPs" hint="Comma or newline separated IPv4 addresses"><TextArea rows={3} value={createForm.allowedIps} onChange={(allowedIps) => setCreateForm((current) => ({ ...current, allowedIps }))} /></Field>
+          {!serverId && <Field label="Allowed IPs" hint="Comma or newline separated IPv4 addresses"><TextArea rows={3} value={createForm.allowedIps} onChange={(allowedIps) => setCreateForm((current) => ({ ...current, allowedIps }))} /></Field>}
           <Field label="Description"><TextArea rows={3} value={createForm.description} onChange={(description) => setCreateForm((current) => ({ ...current, description }))} /></Field>
         </div>
+        {serverId && workspace === 'default' && <p role="status">
+          Use default only if it has an explicit workspace record that you administer. Otherwise HiveMem will refuse enrollment after Emberpath creates a key.
+        </p>}
+        {existing && <p role="status">This agent ID already exists on this server. Review its operation before continuing.</p>}
         <div className="panel-actions">
-          <Button variant="primary" icon={<Icon.Plus className="btn-ico" />} loading={busy === 'create'} disabled={!canWriteActors || !installationId || !createForm.agentId.trim() || !createForm.displayName.trim() || !createForm.iamClientId.trim()} onClick={() => void createActor()}>
+          {existing && <Button onClick={() => setSelected(existing)}>Review existing actor</Button>}
+          <Button variant="primary" icon={<Icon.Plus className="btn-ico" />} loading={busy === 'create'} disabled={!canCreate} onClick={() => void createActor()}>
             Create actor
           </Button>
         </div>
@@ -290,8 +310,8 @@ export function ActorsPage({ currentUser, serverId }: { currentUser: AdminUser |
             <Button variant="ghost" onClick={() => setSelected(null)}>Close</Button>
             {selected.latestOperation && <Button variant="ghost" disabled={!canWriteActors} onClick={() => void recoverOrResume(selected, false)}>Recover receipt</Button>}
             {selected.legacyReceiptAvailable && <Button variant="ghost" disabled={!canWriteActors} onClick={() => void recoverLegacy(selected)}>Legacy enrollment receipt</Button>}
-            {['pending','partial'].includes(selected.latestOperation?.status ?? '') && <Button variant="ghost" loading={busy === 'resume-' + selected.id} disabled={!canWriteActors} onClick={() => void recoverOrResume(selected, true)}>Resume operation</Button>}
-            <Button variant="ghost" loading={busy === `rotate-${selected.id}`} disabled={!canWriteActors || !selected.capabilities.includes('credential:rotate')} onClick={() => void runLifecycle('rotate', selected)}>Rotate</Button>
+            {pending && <Button variant="ghost" loading={busy === 'resume-' + selected.id} disabled={!canWriteActors} onClick={() => void recoverOrResume(selected, true)}>Resume operation</Button>}
+            <Button variant="ghost" loading={busy === `rotate-${selected.id}`} disabled={!canWriteActors || pending || !selected.capabilities.includes('credential:rotate')} onClick={() => void runLifecycle('rotate', selected)}>Rotate</Button>
             <Button variant="danger" loading={busy === `disable-${selected.id}`} disabled={!canWriteActors || !selected.capabilities.includes('credential:disable')} onClick={() => void runLifecycle('disable', selected)}>Disable</Button>
           </div>
         ) : <Button variant="ghost" onClick={() => setSelected(null)}>Close</Button>}
@@ -311,7 +331,7 @@ export function ActorsPage({ currentUser, serverId }: { currentUser: AdminUser |
             <JsonBlock value={selected.identifiers} />
             <p className="panel-eyebrow mt-5">Capabilities</p>
             <JsonBlock value={selected.capabilities} />
-            {actionResult ? (
+            {actionResult?.actorId === selected.id ? (
               <>
                 <p className="panel-eyebrow mt-5">Latest Lifecycle Result</p>
                 <JsonBlock value={actionResult} />
