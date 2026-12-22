@@ -1,5 +1,5 @@
 // The real-stack gate's reporter (e2e/studio/support/required-reporter.ts): with STUDIO_E2E_REQUIRED=1
-// any skip fails the run, while a scenario declared with test.fixme is listed but does not.
+// any skip fails the run, including a scenario declared with test.fixme.
 import type { FullResult, TestCase, TestResult } from '@playwright/test/reporter';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import RequiredReporter from '../e2e/studio/support/required-reporter';
@@ -21,13 +21,12 @@ describe('required reporter', () => {
     expect(write.mock.calls.join('')).toContain('spec.ts › 3. transfer recovery (no large file)');
   });
 
-  it('lists a fixme scenario without failing the run', async () => {
+  it('fails a required run when a recovery test becomes a fixme', async () => {
     vi.stubEnv('STUDIO_E2E_REQUIRED', '1');
     const write = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
     const reporter = new RequiredReporter();
     reporter.onTestEnd(testCase('2. interrupted execution', [{ type: 'fixme', description: 'needs a fault-injection hook' }]), skipped);
-    expect(await reporter.onEnd(passed)).toBeUndefined();
-    expect(write.mock.calls.join('')).toContain('marked fixme, not implemented yet');
+    expect(await reporter.onEnd(passed)).toEqual({ status: 'failed' });
     expect(write.mock.calls.join('')).toContain('2. interrupted execution (needs a fault-injection hook)');
   });
 
