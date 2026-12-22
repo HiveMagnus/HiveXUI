@@ -4,7 +4,7 @@ HiveXUI is the UI of the Hive:Magnus suite: a static React (Vite) application wi
 sign-in and one navigation across every installed product, including the fullscreen Ardent Project
 Studio at `/studio`. It has no backend: every call goes to the owning product's API with the
 signed-in user's own token, and each product enforces its own authorization. It ships as nginx images under
-`ghcr.io/hivemagnus/` named `hivexui`, `hivexui-ops` and `hivexui-agents`. This public Apache-2.0
+`ghcr.io/hivemagnus/` named `hivexui-ops` and `hivexui-agents`. This public Apache-2.0
 product was extracted from Hive: preserve LICENSE, NOTICE, `notices/` and provenance.json.
 
 ## Privacy
@@ -75,7 +75,7 @@ reviewed export with their provenance updated. When refreshing Magnus, copy the 
   memory, never in URLs or browser storage.
 - HiveXUI is "the UI" in docs and copy. A section appears only for a product that `runtime.json`
   configures and the Hive Registry lists. Existing route and variable names stay.
-- `HIVEXUI_EDITION` (`suite` by default, `ops`, `agents`) chooses the build. Shared code never
+- `HIVEXUI_EDITION` (`ops` by default, `agents`, explicit `suite` for compatibility tests) chooses the build. Shared code never
   imports a product module to reach another product: it goes through `@edition/<file>`, and every
   edition folder exports the same names. A new screen is one entry in its product's file under
   `src/editions/sections`. The suite edition must keep behaving as the one UI. A link to another

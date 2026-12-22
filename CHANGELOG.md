@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Breaking distribution change.** Publish Ops and Agents images only. Builds
+  default to Ops. Keep existing full image digests for recovery. To build the
+  compatibility fixture explicitly, select `HIVEXUI_EDITION=suite`.
+
 - Ops Actors can manage technical identities and recover enrollment receipts for an explicitly selected, authorized Agent server. Existing directory and product links are preserved.
 
 - The Actors screen reads enrollment and receipts from Oathweave without refreshing unrelated Emberpath data. Counts show each linked service.

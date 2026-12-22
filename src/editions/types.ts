@@ -1,7 +1,7 @@
 // What an edition is. HiveXUI builds three from one source tree, chosen at build time by
 // HIVEXUI_EDITION (vite.config.ts points the `@edition` alias at that edition's folder):
 //
-//   suite   every product in one UI. The default, and what HiveXUI has always been.
+//   suite   every product in one UI for legacy fixtures.
 //   ops     "Hive:Magnus Ops": the UI of a tenant's Ops server.
 //   agents  "Hive:Magnus Agents": the UI of an Agent server.
 //
@@ -9,7 +9,7 @@
 // and never names an edition. Pure data: the build configuration imports this file too.
 export const EDITIONS = ['suite', 'ops', 'agents'] as const;
 export type Edition = (typeof EDITIONS)[number];
-export const DEFAULT_EDITION: Edition = 'suite';
+export const DEFAULT_EDITION: Edition = 'ops';
 
 /** The edition a build setting names. Unset or empty is the default; anything else is refused. */
 export function parseEdition(value: string | undefined): Edition {

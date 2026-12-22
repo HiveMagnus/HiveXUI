@@ -44,8 +44,8 @@ export const runtimeSchema = z
     trial: z.literal(true).optional(),
     products: z.partialRecord(product, prefix),
     enrollmentInstallationId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/).optional(),
-    // Accepted and ignored for one release: Magnus now lives at /fleet, and older controllers
-    // still write this key into a strict schema. Remove with the next runtime schema.
+    // Validate historical configuration during rollback. Discard links before
+    // using the configuration. Fleet navigation is always local.
     links: z
       .object({
         magnus: z
@@ -120,7 +120,8 @@ export const runtimeSchema = z
             code: 'custom',
             message: 'A public client is required for each configured product',
           });
-  });
+  })
+  .transform(({ links: _retiredLinks, ...current }) => current);
 let identity: ReturnType<typeof createBrowserAuth> | undefined;
 let identityConfig: { clients: Partial<Record<Product, string>> } | undefined;
 let local = false;

@@ -3,8 +3,8 @@ WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY . .
-# The edition to build: suite (every product, the default), ops or agents. See src/editions/types.ts.
-ARG EDITION=suite
+# Ops and Agents are distributed. The compatibility test stack explicitly selects suite. See src/editions/types.ts.
+ARG EDITION=ops
 RUN HIVEXUI_EDITION="$EDITION" npm run build
 
 FROM ghcr.io/hivemagnus/wolfi-base@sha256:08fde33c72c0d405d41a7176291e445d12572ce9adc8fe494aa0be6e92f826a5

@@ -29,7 +29,11 @@ describe('public console runtime configuration', () => {
     const runtime = await import('./runtime');
     expect('magnusConsoleUrl' in runtime).toBe(false);
   });
-  it('still accepts links.magnus for one release, because the schema is strict', () => {
+  it('validates and strips the retired Magnus URL from rollback configurations', () => {
+    const previous = { ...config, links: { magnus: 'https://fleet.example.com' } };
+    expect(runtimeSchema.parse(previous)).toEqual(runtimeSchema.parse(config));
+    expect(runtimeSchema.parse({ ...previous, edition: 'ops' })).not.toHaveProperty('links');
+    expect(runtimeSchema.safeParse({ ...previous, links: { unknown: 'https://fleet.example.com' } }).success).toBe(false);
     expect(
       runtimeSchema.safeParse({
         ...config,
