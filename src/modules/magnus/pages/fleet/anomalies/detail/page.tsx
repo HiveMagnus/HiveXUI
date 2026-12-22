@@ -1,6 +1,7 @@
+import { skillListResponseSchema, triggerRemediationResponseSchema } from '@contracts/magnus/browser';
 import { useState } from 'react';
 import { ArrowLeft, Bot, Clock3, GitBranch, Lightbulb, RefreshCw, Siren, Terminal, Zap } from 'lucide-react';
-import { Badge, Button, EmptyState, PageHeader, LoadingRows, ResourceError } from '@ui';
+import { Badge, Button, EmptyState, Field, Select, PageHeader, LoadingRows, ResourceError } from '@ui';
 import { cn } from '@lib/cn';
 import { formatTime } from '@lib/format';
 import { useToast } from '../../../../../../components/toast';
@@ -15,7 +16,7 @@ import { Figure } from '../../shared/figure';
 import { severityTone } from '../../shared/severity';
 import { useSweep } from '../../shared/sweep';
 import { correlationTimeline, executionIsLive, executionTone, type CorrelationItem } from '../model';
-import { anomalyCorrelationResponseSchema, heartbeatConversationsResponseSchema, remediationExecutionListResponseSchema, remediationRuleListResponseSchema, remediationTriggerResponseSchema, type RemediationRule } from '../schemas';
+import { anomalyCorrelationResponseSchema, heartbeatConversationsResponseSchema, remediationExecutionListResponseSchema, remediationRuleListResponseSchema, type RemediationRule } from '../schemas';
 
 const EXECUTION_PAGE = 100;
 const DOT_TONE = { 'target-anomaly': 'accent', 'correlated-anomaly': 'danger', command: 'warning' } as const;
@@ -33,11 +34,22 @@ export default function AnomalyDetailPage() {
   const heartbeat = useMagnusResource((signal) => magnus.get('/assistant/conversations', heartbeatConversationsResponseSchema, { query: { type: 'heartbeat', status: 'all', pageSize: 1 }, signal }), [], { enabled: found });
   const rules = useMagnusResource((signal) => magnus.get('/remediation/rules', remediationRuleListResponseSchema, { signal }), [], { enabled: found });
   const executions = useMagnusResource((signal) => magnus.get('/remediation/executions', remediationExecutionListResponseSchema, { query: { pageSize: EXECUTION_PAGE }, signal }), [], { enabled: found });
+  const [selected, setSelected] = useState('');
+  const catalogue = useMagnusResource(signal => magnus.get('/skills', skillListResponseSchema, { signal }), [],
+    { enabled: canTrigger && found });
+  const drafts = catalogue.error ? [] : (catalogue.data?.data ?? []).flatMap(skill =>
+    skill.draft && skill.runbookRevision?.name === skill.name ? [skill.runbookRevision] : []);
+  const draft = drafts.find(item => item.sha256 === selected);
   const [triggering, setTriggering] = useState('');
   async function trigger(rule: RemediationRule) {
+    if (selected && !draft) return;
     setTriggering(rule.id);
     try {
-      const { data } = await magnus.post('/remediation/trigger', remediationTriggerResponseSchema, { body: { anomalyEventId: anomalyId, ruleId: rule.id } });
+      const { data } = await magnus.post('/remediation/trigger', triggerRemediationResponseSchema, {
+        body: { anomalyEventId: anomalyId, ruleId: rule.id, ...(draft ? { draft } : {}) },
+      });
+      if (draft && (data.plan?.draft?.sha256 !== draft.sha256 || data.plan?.draft?.name !== draft.name ||
+        data.plan?.nodeId !== details.data?.data.anomaly.nodeId)) throw Error('Proposal binding could not be confirmed. Check execution history before retrying.');
       if (data.status === 'skipped') toast.error(`${rule.name} was skipped`, 'Its runbook could not be planned. See its execution for the reason.');
       else toast.success(`${rule.name}: ${data.status.replace('_', ' ')}`, 'A rule already inside its cooldown returns its latest execution.');
       await executions.refresh();
@@ -57,6 +69,7 @@ export default function AnomalyDetailPage() {
     void details.refresh();
     void heartbeat.refresh();
     void rules.refresh();
+    if (canTrigger) void catalogue.refresh();
     void executions.refresh();
   };
   return (
@@ -119,8 +132,17 @@ export default function AnomalyDetailPage() {
                     ) : canTrigger ? (
                       <>
                         <p className="m-0 text-sm text-text-muted">Propose a remediation rule's plan for this anomaly. Nothing runs before it is approved.</p>
+                        {(drafts.length > 0 || selected) && <Field label="Generated runbook revision"
+                          hint="Only the selected rule can run. The draft provides evidence for signed approval.">
+                          <Select value={selected} onChange={setSelected} disabled={!!triggering}
+                            options={[{ value: '', label: 'Rule only' }, ...drafts.map(item => ({
+                              value: item.sha256, label: item.name + ' · ' + item.sha256.slice(0, 12),
+                            }))]} />
+                        </Field>}
+                        {selected && !draft && <p role="alert">The selected revision changed. Select a current revision before proposing.</p>}
+                        {draft && <p className="break-all text-sm">Target {data.anomaly.nodeId} · SHA-256 {draft.sha256}</p>}
                         {activeRules.map((rule) => (
-                          <Button key={rule.id} className="h-auto justify-between whitespace-normal py-2 text-left" loading={triggering === rule.id} disabled={!!triggering} onClick={() => void trigger(rule)}>
+                          <Button key={rule.id} className="h-auto justify-between whitespace-normal py-2 text-left" loading={triggering === rule.id} disabled={!!triggering || (!!selected && !draft)} onClick={() => void trigger(rule)}>
                             <span className="min-w-0"><span className="font-semibold">{rule.name}</span>{rule.description ? <span className="block text-xs font-normal text-text-muted">{rule.description}</span> : null}</span>
                             <Zap className="size-4 shrink-0 text-accent" aria-hidden="true" />
                           </Button>

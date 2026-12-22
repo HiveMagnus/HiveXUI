@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Anomaly remediation can attach a generated runbook revision to the exact
+  proposal. The execution list directs operators to the signed approval bridge.
+
+- Memory operations shows the server's capabilities, job runbooks and evidence-linked review.
+  Provider comparisons and image descriptions require explicit permission and consent.
+  Engineering memory marks private projects as local-only.
+
+- Review Word deliverables as final text with headings and tables. Select one paragraph or
+  table-cell passage to add a comment. Download the original when a preview is unavailable.
+
+- Ops Actors can manage technical identities and recover enrollment receipts for an explicitly selected, authorized Agent server. Existing directory and product links are preserved.
+
 - The Actors screen reads enrollment and receipts from Oathweave without refreshing unrelated Emberpath data. Counts show each linked service.
 - Governor skips skills marked as drafts when scheduling jobs and refuses to resume jobs for those drafts.
 
