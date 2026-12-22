@@ -406,6 +406,12 @@ the chosen image to the displayed provider. HiveMem stores its description with 
 reference. Removing the reference deletes that description. These actions use Emberpath
 and require separate server configuration and memory access.
 
+Keep the reference ID to reopen a description after reloading. In the original workspace,
+enter the ID in **Saved image reference** and select **Open saved description**. If the
+response was interrupted, check for a saved result before retrying. This read uses no
+provider. **Close reference** leaves the record intact. **Remove reference** asks for
+confirmation and requires write access.
+
 ### Engineering memory
 
 In the suite or Agents console, open **Agent memory → Engineering memory**. Select an
