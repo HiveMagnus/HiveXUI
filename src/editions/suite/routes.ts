@@ -21,6 +21,6 @@ export const ROUTES = [
   // The browser only calls Oathweave, but every enrollment links an Emberpath key and a HiveMem
   // agent; the coordinator is unusable without both.
   { id: 'actors', product: 'oathweave', title: 'Actors', group: 'Oathweave', icon: 'Key', gate: { all: ['oathweave', 'emberpath', 'hivemem'] },
-    access: { product: 'oathweave' }, shellStatus: true, component: screen(() => import('../../pages/actors'), (module) => module.ActorsPage) },
+    access: { product: 'oathweave' }, component: screen(() => import('../../pages/actors'), (module) => module.ActorsPage) },
   ...EMBERPATH, ...HIVEMEM, ...HIVESKILLS, EMBERMEND, CINDERTRACE, CHATTERMOST, ...SYSTEM,
 ] as const satisfies readonly ScreenRoute[];

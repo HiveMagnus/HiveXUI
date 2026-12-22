@@ -17,7 +17,6 @@ import type {
   AuditEvent,
   ClientKey,
   HeuristicRule,
-  HiveActor,
   HiveIncident,
   HiveStatus,
   ModelAlias,
@@ -37,7 +36,6 @@ export interface RouterData {
   telemetry: Telemetry | null;
   traces: Trace[];
   audit: AuditEvent[];
-  actors: HiveActor[];
   incidents: HiveIncident[];
   runtimeSettings: RuntimeSetting[];
   docs: ApiDoc[];
@@ -53,7 +51,6 @@ const EMPTY: RouterData = {
   telemetry: null,
   traces: [],
   audit: [],
-  actors: [],
   incidents: [],
   runtimeSettings: [],
   docs: [],
@@ -160,7 +157,6 @@ export function StoreProvider({
         telemetry: adminApi.telemetry,
         traces: adminApi.traces,
         audit: adminApi.audit,
-        actors: adminApi.hiveActors,
         incidents: adminApi.hiveIncidents,
         runtimeSettings: adminApi.runtimeSettings,
         docs: adminApi.docsIndex,
@@ -289,12 +285,6 @@ export function StoreProvider({
               | Awaited<ReturnType<typeof adminApi.audit>>
               | undefined
           )?.data ?? previous.audit,
-        actors:
-          (
-            values.get('actors') as
-              | Awaited<ReturnType<typeof adminApi.hiveActors>>
-              | undefined
-          )?.data ?? previous.actors,
         incidents:
           (
             values.get('incidents') as

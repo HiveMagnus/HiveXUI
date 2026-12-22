@@ -361,6 +361,48 @@ describe('File Push', () => {
   });
 });
 
+describe('skill-job scheduling', () => {
+  it('excludes drafts and refuses a selection that became a draft while the drawer was open', async () => {
+    let changed = false;
+    const stub = stubApi(request => {
+      if (request.path === '/skills') {
+        const item = { files: [], installations: [] };
+        return { success: true, data: [{ ...item, name: 'old-server' }, { ...item, name: 'report', draft: changed }, { ...item, name: 'unfinished', draft: true }] };
+      }
+      if (request.path === '/cron' && request.method === 'GET')
+        return { success: true, data: [{ ...JOB, status: 'PAUSED', command: '~/.magnus/skills/unfinished/run.sh' }] };
+      return route(request, 'ADMIN', SOFTWARE);
+    });
+    vi.stubGlobal('fetch', stub.request);
+    await sessionStore.load();
+    const mounted = await mount(<GovernorPage />);
+    await settle();
+    expect(button('Resume Log Analyzer')?.disabled).toBe(true);
+    await click(button('Add job'));
+    const [node, skill] = document.querySelectorAll('form select');
+    const options = () => [...skill!.querySelectorAll('option')].map(item => item.value);
+    expect(options()).toEqual(['', 'old-server', 'report']);
+    await type(document.querySelector('form input'), 'Report');
+    await act(async () => {
+      for (const [element, value] of [[node, 'node-1'], [skill, 'report']] as const) {
+        (element as HTMLSelectElement).value = value;
+        element!.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+    expect(button('Create job')?.disabled).toBe(false);
+    changed = true;
+    await click(button('Refresh jobs'));
+    await settle();
+    expect(options()).toEqual(['', 'old-server']);
+    expect(button('Create job')?.disabled).toBe(true);
+    await act(async () => {
+      document.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(stub.mutations()).toEqual([]);
+    await mounted.unmount();
+  });
+});
+
 describe('skill-job delete', () => {
   it('asks first, and deletes only once confirmed', async () => {
     const stub = await start();

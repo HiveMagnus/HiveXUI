@@ -8,46 +8,6 @@ export interface AdminUser {
   permissions?: string[];
 }
 
-export interface HiveActor {
-  id: string;
-  kind: 'user' | 'service-account' | 'system-user' | 'router-key' | 'memory-agent';
-  label: string;
-  status: 'active' | 'inactive' | 'unknown';
-  sources: string[];
-  identifiers: Record<string, unknown>;
-  capabilities: string[];
-  lastActivityAt: string | null;
-  linkedResourceCount: number;
-}
-
-export interface HiveActorCreateRequest {
-  workspaceId?: string;
-  owningProject?: string;
-  expiresHours?: number;
-  agentId: string;
-  displayName: string;
-  description?: string;
-  iamClientId: string;
-  roleIds?: string[];
-  scopes?: string[];
-  hostLabel?: string;
-  allowedIps?: string[];
-}
-
-export interface HiveActorLifecycleRequest {
-  operationId?: string;
-  kind?: HiveActor['kind'];
-  label?: string;
-  identifiers?: Record<string, unknown>;
-}
-
-export interface HiveActorLifecycleResponse extends Record<string, unknown> {
-  ok: boolean;
-  identifiers?: Record<string, unknown>;
-  secrets?: Record<string, string | null>;
-  steps?: Array<Record<string, unknown>>;
-}
-
 export interface HiveIncidentEvent {
   id: string;
   service: 'router' | 'iam' | 'memory';

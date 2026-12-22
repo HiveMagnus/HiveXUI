@@ -6,10 +6,7 @@ import { Button, Panel } from "./ui";
  * Suite lifecycle runs on the installation controller. The console's own upgrade flow, with its
  * password confirmation through Emberpath, is retired: HiveXUI never handles a password for a product.
  */
-export function UpgradesPanel(_props: { canUpgrade: boolean }) {
-  return <SuiteLifecyclePanel />;
-}
-function SuiteLifecyclePanel() {
+export function UpgradesPanel() {
   const [workflow, setWorkflow] = useState<"inspect" | "upgrade" | "recover">(
     "inspect",
   );

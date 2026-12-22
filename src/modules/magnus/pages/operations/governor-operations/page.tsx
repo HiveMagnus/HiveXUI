@@ -1,8 +1,8 @@
 import { listAllNodes } from '../../fleet/nodes/nodes-api';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Clock, Pause, Play, Plus, RefreshCw, Server, SlidersHorizontal, Terminal, Trash2 } from 'lucide-react';
-import { cronCreateResponseSchema, cronDeleteResponseSchema, cronListResponseSchema, cronUpdateResponseSchema, nodeListResponseSchema, skillListResponseSchema } from '@contracts/magnus/browser';
-import type { z } from 'zod';
+import { cronCreateResponseSchema, cronDeleteResponseSchema, cronListResponseSchema, cronUpdateResponseSchema, nodeListResponseSchema, skillListItemSchema, skillListResponseSchema } from '@contracts/magnus/browser';
+import { z } from 'zod';
 import { Badge, Button, ConfirmDialog, Drawer, EmptyState, Field, IconButton, PageHeader, Select, StatusDot, statusTone, TextInput, LoadingRows, ResourceError } from '@ui';
 import { formatTime } from '@lib/format';
 import { cn } from '@lib/cn';
@@ -17,7 +17,11 @@ import { AI_JOB_PREFIX, createJobBody, CUSTOM_SCHEDULE, DEFAULT_SCHEDULE, descri
 
 type Job = z.output<typeof cronListResponseSchema>['data'][number];
 type NodeOption = z.output<typeof nodeListResponseSchema>['data'][number];
-type Skill = z.output<typeof skillListResponseSchema>['data'][number];
+// Keep older servers compatible until the pinned Magnus export includes the optional draft flag.
+const skillCatalog = skillListResponseSchema.extend({
+  data: z.array(skillListItemSchema.extend({ draft: z.boolean().optional() })),
+});
+type Skill = z.output<typeof skillCatalog>['data'][number];
 
 function AddJobDrawer({ open, nodes, skills, onClose, onCreated }: { open: boolean; nodes: readonly NodeOption[]; skills: readonly Skill[]; onClose: () => void; onCreated: () => void }) {
   const [name, setName] = useState('');
@@ -45,9 +49,13 @@ function AddJobDrawer({ open, nodes, skills, onClose, onCreated }: { open: boole
       setError('All fields are required.');
       return;
     }
+    if (!skill) {
+      setError('Select an available skill. Drafts cannot be scheduled.');
+      return;
+    }
     setSaving(true);
     try {
-      await magnus.post('/cron', cronCreateResponseSchema, { body: createJobBody({ name, nodeId, skill: skillName, entryPoint: skill?.entryPoint, schedule }) });
+      await magnus.post('/cron', cronCreateResponseSchema, { body: createJobBody({ name, nodeId, skill: skill.name, entryPoint: skill.entryPoint, schedule }) });
       onCreated();
       onClose();
     } catch (caught) {
@@ -64,14 +72,14 @@ function AddJobDrawer({ open, nodes, skills, onClose, onCreated }: { open: boole
         <Field label="Target node">
           <Select value={nodeId} onChange={setNodeId} required options={[{ value: '', label: 'Select a node…' }, ...nodes.map((node) => ({ value: node.id, label: `${node.name} (${node.hostname}) — ${node.status}` }))]} />
         </Field>
-        <Field label="Skill" {...(skillName ? { hint: `Command: ${skillCommand(skillName, skill?.entryPoint)}` } : {})}>
-          <Select value={skillName} onChange={setSkillName} required options={[{ value: '', label: 'Select a skill…' }, ...skills.map((item) => ({ value: item.name, label: item.description ? `${item.name} — ${item.description}` : item.name }))]} />
+        <Field label="Skill" hint={skill ? `Command: ${skillCommand(skill.name, skill.entryPoint)}` : 'Draft skills cannot be scheduled.'}>
+          <Select value={skill?.name ?? ''} onChange={setSkillName} required options={[{ value: '', label: 'Select a skill…' }, ...skills.map((item) => ({ value: item.name, label: item.description ? `${item.name} — ${item.description}` : item.name }))]} />
         </Field>
         <Field label="Schedule"><Select value={preset} onChange={setPreset} options={SCHEDULE_PRESETS} /></Field>
         {preset === CUSTOM_SCHEDULE ? <Field label="Cron expression"><TextInput className="font-mono" placeholder="e.g. 0 */4 * * *" value={custom} onChange={setCustom} required /></Field> : null}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" icon={<Plus className="size-4" />} loading={saving}>Create job</Button>
+          <Button type="submit" variant="primary" icon={<Plus className="size-4" />} loading={saving} disabled={!skill}>Create job</Button>
         </div>
       </form>
     </Drawer>
@@ -84,7 +92,12 @@ export default function OperationsPage() {
   const canWrite = can(WRITE_ROLES);
   const jobs = useMagnusResource((signal) => magnus.get('/cron', cronListResponseSchema, { signal }));
   const nodes = useMagnusResource(listAllNodes);
-  const skills = useMagnusResource((signal) => magnus.get('/skills', skillListResponseSchema, { signal }));
+  const skills = useMagnusResource((signal) => magnus.get('/skills', skillCatalog, { signal }));
+  const catalog = skills.error || skills.refreshing ? undefined : skills.data?.data;
+  const available = catalog?.filter(item => !item.draft) ?? [];
+  // Governor creates commands with this exact prefix. Pausing and deleting remain available.
+  const resumeBlocked = (job: Job) => job.status === 'PAUSED' &&
+    (!catalog || catalog.some(item => item.draft && job.command.startsWith(`~/.magnus/skills/${item.name}/`)));
   const [addOpen, setAddOpen] = useState(false);
   const [deleting, setDeleting] = useState<Job | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -110,6 +123,7 @@ export default function OperationsPage() {
     }
   }
   async function toggle(job: Job) {
+    if (resumeBlocked(job)) return;
     setTogglingId(job.id);
     try {
       await magnus.patch(`/cron/${segment(job.id)}`, cronUpdateResponseSchema, { body: { status: nextStatus(job.status) } });
@@ -123,6 +137,7 @@ export default function OperationsPage() {
   return (
     <div className="page-stack">
       <PageItem>
+        {skills.error ? <p role="alert">Skills could not be loaded. Refresh jobs before scheduling or resuming a skill.</p> : null}
         {nodes.error ? <p role="alert">Nodes could not be loaded.</p> : null}
         {nodes.data && nodes.data.nodes.length < nodes.data.total ? <p role="status">Showing {nodes.data.nodes.length} of {nodes.data.total} nodes.</p> : null}
         <PageHeader title="Operations" eyebrow="Governor" icon={<SlidersHorizontal className="size-5" />} description="Configure scheduled skill analysis jobs" />
@@ -164,7 +179,7 @@ export default function OperationsPage() {
                     </div>
                     {canWrite ? (
                       <div className="flex shrink-0 items-center gap-1">
-                        <IconButton label={active ? `Pause ${displayName(job.name)}` : `Resume ${displayName(job.name)}`} icon={active ? <Pause className="size-4" /> : <Play className="size-4" />} disabled={togglingId === job.id || job.status === 'ERROR'} onClick={() => void toggle(job)} />
+                        <IconButton label={active ? `Pause ${displayName(job.name)}` : `Resume ${displayName(job.name)}`} icon={active ? <Pause className="size-4" /> : <Play className="size-4" />} disabled={togglingId === job.id || job.status === 'ERROR' || resumeBlocked(job)} onClick={() => void toggle(job)} />
                         <IconButton label={`Delete ${displayName(job.name)}`} variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setDeleting(job)} />
                       </div>
                     ) : null}
@@ -183,7 +198,7 @@ export default function OperationsPage() {
         onConfirm={() => void remove()}
         onCancel={() => setDeleting(null)}
       />
-      <AddJobDrawer open={addOpen} nodes={nodeList} skills={skills.data?.data ?? []} onClose={() => setAddOpen(false)} onCreated={() => void jobs.refresh()} />
+      <AddJobDrawer open={addOpen} nodes={nodeList} skills={available} onClose={() => setAddOpen(false)} onCreated={() => void jobs.refresh()} />
     </div>
   );
 }

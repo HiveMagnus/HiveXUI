@@ -14,6 +14,7 @@ import {
   shellLocation,
   titleFor,
   showsShellRefresh,
+  showsShellStatus,
   viewAvailable,
   visibleNavGroups,
   type ProductCheck,
@@ -248,6 +249,9 @@ describe('breadcrumbs', () => {
 });
 
 describe('the shell refresh', () => {
+  it('leaves actor enrollment to Oathweave without demanding the Emberpath store', () => {
+    expect(showsShellStatus('actors')).toBe(false);
+  });
   it('appears only on pages that read the shared store and have no refresh of their own', () => {
     for (const view of ['routers', 'providers', 'routing', 'testing', 'keys', 'settings', 'docs'] as const) expect(showsShellRefresh(view)).toBe(true);
     for (const view of ['magnus', 'audit', 'traces', 'incidents', 'memories', 'skills', 'hive', 'security', 'chat', 'actors'] as const) expect(showsShellRefresh(view)).toBe(false);

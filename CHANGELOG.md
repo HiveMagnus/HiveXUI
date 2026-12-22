@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Actors screen reads enrollment and receipts from Oathweave without refreshing unrelated Emberpath data. Counts show each linked service.
+- Governor skips skills marked as drafts when scheduling jobs and refuses to resume jobs for those drafts.
+
 ## [0.31.0] - 2026-12-21
 
 - Find detected Hermes installations in the command palette even before they have profiles.

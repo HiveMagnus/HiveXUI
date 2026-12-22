@@ -8,23 +8,15 @@ import { browserIdentity, enrollmentInstallationId, localSignIn } from './runtim
 import { cindertraceLocalAuth } from './cindertrace-local-auth';
 import { announceSignOut } from './session-events';
 import { readConsoleHealth } from './suite-health';
-import { EnrollmentInventorySchema, EnrollmentResultSchema, EnrollmentRequestSchema, LegacyEnrollmentReceiptSchema, EnrollmentInstallationsSchema, EnrollmentLifecycleRequestSchema, BrowserResourceUserResponseSchema } from '@contracts/oathweave-browser.generated';
-import type {
-  HiveStatus,
-  HiveActor,
-  HiveActorCreateRequest,
-  HiveIncident,
-  HiveActorLifecycleRequest,
-  HiveActorLifecycleResponse,
-} from './types';
+import {
+  BrowserOkResponseSchema, BrowserResourceUserResponseSchema, EnrollmentInstallationsSchema,
+  EnrollmentInventorySchema, EnrollmentLifecycleRequestSchema, EnrollmentRequestSchema,
+  EnrollmentResultSchema, LegacyEnrollmentReceiptSchema, type EnrollmentLifecycleRequest, type EnrollmentRequest,
+} from '@contracts/oathweave-browser.generated';
+import type { HiveStatus, HiveIncident } from './types';
 import type {
   JsonRequestBody,
 } from '@contracts/ui-api.generated.js';
-
-function enrollmentPath(suffix = '') {
-  const installation = enrollmentInstallationId();
-  return '/api/iam/enrollments' + suffix + (installation ? '?installationId=' + encodeURIComponent(installation) : '');
-}
 
 /** A failed request to Emberpath, Oathweave or the native console API that pages tell apart by status. */
 export class ApiError extends HiveApiError {
@@ -72,6 +64,14 @@ export { SecondFactorRequired } from './second-factor';
 /** No Oathweave browser sign-in and no Cindertrace local sign-in: HiveXUI has nothing to sign in with. */
 function signInUnavailable(): Promise<never> {
   return Promise.reject(new Error('Oathweave browser sign-in is not configured for this console'));
+}
+
+// Enrollment, including recovery of old receipts, belongs to Oathweave.
+function enrollmentRequest(suffix = '', options?: RequestOptions): Promise<unknown> {
+  if (!browserIdentity()) return signInUnavailable();
+  const installation = enrollmentInstallationId();
+  const query = installation && suffix !== '/installations' ? '?installationId=' + encodeURIComponent(installation) : '';
+  return request('/api/iam/enrollments' + suffix + query, options);
 }
 
 export const adminApi = {
@@ -123,41 +123,32 @@ export const adminApi = {
       : request<HiveStatus>('/api/hive/status');
   },
   hiveActorInstallations() {
-    return request('/api/iam/enrollments/installations').then(value => EnrollmentInstallationsSchema.parse(value));
+    return enrollmentRequest('/installations').then(value => EnrollmentInstallationsSchema.parse(value));
   },
-  async hiveActors() {
-    if (browserIdentity()) return EnrollmentInventorySchema.parse(await request(enrollmentPath()));
-    return request<{ data: HiveActor[] }>('/api/hive/actors');
+  hiveActors() {
+    return enrollmentRequest().then(value => EnrollmentInventorySchema.parse(value));
   },
-  createHiveActor(body: HiveActorCreateRequest) {
-    if (browserIdentity()) return request(enrollmentPath(), { method: 'POST', body: EnrollmentRequestSchema.parse(body) }).then(value => EnrollmentResultSchema.parse(value));
-    return request<HiveActorLifecycleResponse, HiveActorCreateRequest>(
-      '/api/hive/actors',
-      { method: 'POST', body },
-    );
+  createHiveActor(body: EnrollmentRequest) {
+    return enrollmentRequest('', { method: 'POST', body: EnrollmentRequestSchema.parse(body) }).then(value => EnrollmentResultSchema.parse(value));
   },
-  disableHiveActor(id: string, body: HiveActorLifecycleRequest) {
-    if (browserIdentity()) return request(enrollmentPath(`/${encodeURIComponent(id)}/disable`), { method: 'POST', body: EnrollmentLifecycleRequestSchema.parse({ operationId: body.operationId }) }).then(value => EnrollmentResultSchema.parse(value));
-    return request<HiveActorLifecycleResponse, HiveActorLifecycleRequest>(
-      `/api/hive/actors/${encodeURIComponent(id)}/disable`,
-      { method: 'POST', body },
-    );
+  disableHiveActor(id: string, { operationId }: EnrollmentLifecycleRequest) {
+    return enrollmentRequest(`/${encodeURIComponent(id)}/disable`, { method: 'POST', body: EnrollmentLifecycleRequestSchema.parse({ operationId }) }).then(value => EnrollmentResultSchema.parse(value));
   },
-  rotateHiveActor(id: string, body: HiveActorLifecycleRequest) {
-    if (browserIdentity()) return request(enrollmentPath(`/${encodeURIComponent(id)}/rotate`), { method: 'POST', body: EnrollmentLifecycleRequestSchema.parse({ operationId: body.operationId }) }).then(value => EnrollmentResultSchema.parse(value));
-    return request<HiveActorLifecycleResponse, HiveActorLifecycleRequest>(
-      `/api/hive/actors/${encodeURIComponent(id)}/rotate`,
-      { method: 'POST', body },
-    );
+  rotateHiveActor(id: string, { operationId }: EnrollmentLifecycleRequest) {
+    return enrollmentRequest(`/${encodeURIComponent(id)}/rotate`, { method: 'POST', body: EnrollmentLifecycleRequestSchema.parse({ operationId }) }).then(value => EnrollmentResultSchema.parse(value));
   },
   resumeHiveActor(id: string, operationId: string) {
-    return request(enrollmentPath(`/${encodeURIComponent(id)}/operations/${encodeURIComponent(operationId)}/resume`), { method: 'POST' }).then(value => EnrollmentResultSchema.parse(value));
+    return enrollmentRequest(`/${encodeURIComponent(id)}/operations/${encodeURIComponent(operationId)}/resume`, { method: 'POST' }).then(value => EnrollmentResultSchema.parse(value));
   },
   recoverHiveActorOperation(id: string, operationId: string) {
-    return request(enrollmentPath(`/${encodeURIComponent(id)}/operations/${encodeURIComponent(operationId)}`)).then(value => EnrollmentResultSchema.parse(value));
+    return enrollmentRequest(`/${encodeURIComponent(id)}/operations/${encodeURIComponent(operationId)}`).then(value => EnrollmentResultSchema.parse(value));
   },
   recoverLegacyActorReceipt(id: string) {
-    return request(enrollmentPath(`/${encodeURIComponent(id)}/receipt`)).then(value => LegacyEnrollmentReceiptSchema.parse(value));
+    return enrollmentRequest(`/${encodeURIComponent(id)}/receipt`).then(value => LegacyEnrollmentReceiptSchema.parse(value));
+  },
+  acknowledgeHiveActorReceipt(id: string, operationId?: string) {
+    const operation = operationId === undefined ? '' : '/operations/' + encodeURIComponent(operationId);
+    return enrollmentRequest(`/${encodeURIComponent(id)}${operation}/receipt`, { method: 'DELETE' }).then(value => BrowserOkResponseSchema.parse(value));
   },
   hiveIncidents() {
     if (browserIdentity()) return readConsoleIncidents();

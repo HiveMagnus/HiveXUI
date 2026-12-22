@@ -44,7 +44,7 @@ export function InstallationSettingsPage() {
         title="Settings"
         description="Installation lifecycle."
       />
-      <UpgradesPanel canUpgrade={false} />
+      <UpgradesPanel />
     </>
   );
 }
@@ -119,7 +119,7 @@ export function SettingsPage({ currentUser }: { currentUser: AdminUser | null })
         description="Emberpath settings, and export or import of its whole configuration."
       />
 
-      <UpgradesPanel canUpgrade={can(currentUser, 'hive:upgrades:write')} />
+      <UpgradesPanel />
       <div className="page-grid page-grid--2">
         <Panel title="Routing Objective" eyebrow="Provider scoring">
           <div className="segmented-grid">

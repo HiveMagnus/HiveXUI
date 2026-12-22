@@ -20,7 +20,7 @@ afterEach(async () => {
 
 describe('the upgrades panel', () => {
   it('shows the controller commands and never asks for a password or calls a product', async () => {
-    view = await mount(<UpgradesPanel canUpgrade />);
+    view = await mount(<UpgradesPanel />);
     await settle(10);
     expect(document.body.textContent).toContain('Hive lifecycle');
     await click(button('Upgrade'));
