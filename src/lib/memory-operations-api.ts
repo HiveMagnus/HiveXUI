@@ -16,6 +16,7 @@ import {
   MemoryRecordSchema,
   MemoryQueueStatusSchema,
   MemoryQueueJobSchema,
+  MemoryQueueRunbookSchema,
   SessionContextRequestSchema,
   SessionContextResultSchema,
   SessionChatRequestSchema,
@@ -183,6 +184,7 @@ export const memoryOperations = {
           ...(status ? { status } : {}),
         }),
     )),
+  runbook: async (value: string) => MemoryQueueRunbookSchema.parse(await memoryRequest("/queue/jobs/" + id(value) + "/runbook")),
   job: async (value: string) => MemoryQueueJobSchema.parse(await memoryRequest("/queue/jobs/" + id(value))),
   runJob: async (value: string) =>
     MemoryQueueJobSchema.parse(await memoryRequest("/queue/jobs/" + id(value) + "/run", "POST", {})),

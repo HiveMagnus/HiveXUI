@@ -8,6 +8,7 @@ import type {
   MattermostUser,
   MattermostFileInfo,
 } from "../../../contracts/chattermost.generated";
+import { ChatAttachment, previewableImage } from "./attachment";
 import { chat, chatResource, json, safeId } from "./api";
 import { Button, useConfirm } from "@ui";
 import { describeApiError } from '@lib/api-error';
@@ -30,11 +31,7 @@ export function ConversationFiles({
       post.file_ids.map((id) => ({ post, id, file: files[id] })),
     )
     .reverse();
-  const visible = attachments.filter(
-    ({ file }) =>
-      !imagesOnly ||
-      (file && /^image\/(png|jpeg|gif|webp)$/.test(file.mime_type)),
-  );
+  const visible = attachments.filter(({ file }) => !imagesOnly || previewableImage(file));
   return (
     <details className="chat-tools">
       <summary>Files and image gallery</summary>
@@ -54,22 +51,7 @@ export function ConversationFiles({
         <ul className="chat-file-gallery">
           {visible.map(({ id, post, file }) => (
             <li key={post.id + ":" + id}>
-              <a
-                href={chatResource("/files/" + safeId(id))}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {file &&
-                  /^image\/(png|jpeg|gif|webp)$/.test(file.mime_type) && (
-                    <img
-                      className="chat-preview"
-                      src={chatResource("/files/" + safeId(id) + "/preview")}
-                      alt={file.name}
-                      loading="lazy"
-                    />
-                  )}
-                {file?.name || "Attachment"}
-              </a>
+              <ChatAttachment id={id} file={file} />
               <small>
                 {users.find((user) => user.id === post.user_id)?.username ||
                   "Member"}{" "}

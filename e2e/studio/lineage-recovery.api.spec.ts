@@ -1,11 +1,12 @@
 // Build-plan verification scenarios 1-4 and 10 through the Studio API: cross-product ancestry,
 // interrupted execution, transfer recovery, event reconnect and the branch-and-join workflow. They
 // need Studio 0.5.0 with agents on Ardent 3.2.0 behind Magnus 3.3.0, so each one skips on a stack
-// that runs older versions (the stack's bootstrap still pins the released ones). Scenario 2 also needs
-// a fault-injection hook the stack does not have yet, so it stays a marked stub.
-import { createHash } from 'node:crypto';
+// that runs older versions. Required CI fails on every skip.
+import { execFileSync } from 'node:child_process';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { call, eventually, ProjectStream, signIn, stack, stackAvailable, StudioApi } from './support/stack';
+import { shot, signInPage } from './support/browser';
+import { call, container, eventually, ProjectStream, signIn, stack, stackAvailable, StudioApi } from './support/stack';
 
 test.describe.configure({ mode: 'serial' });
 test.skip(!stackAvailable(), 'The Studio end-to-end stack is not running (Docker unavailable or not started)');
@@ -64,10 +65,58 @@ test('1. cross-product ancestry: the lineage reconstructs request → task → a
   for (const attempt of current.lineage.model_attempts) expect(attempt.ref).toMatch(/^hx1:ardent:.+:attempt:/);
 });
 
-test('2. interrupted execution: an uncertain write needs a decision, and mark_not_applied continues once', async () => {
+for (const cut of ['before', 'after'] as const) {
+  const action = cut === 'before' ? 'mark_not_applied' : 'mark_applied';
+  test(`2. interrupted execution: killed ${cut} the write, ${action} continues exactly once`, async () => {
+    await interrupted(cut, action);
+  });
+}
+
+async function interrupted(cut: 'before' | 'after', decision: 'mark_not_applied' | 'mark_applied') {
   test.skip(!ctx.supported, ctx.reason);
-  test.fixme(true, 'Needs a fault-injection hook in e2e/stack to kill the Ardent profile at the ARDENT-01 cut points with the fixture_write tool');
-});
+  if (!ctx.project) await project('Write recovery');
+  const nonce = randomBytes(16).toString('hex');
+  const arm = '/var/lib/ardent/studio-fault';
+  const events = arm + '-' + nonce;
+  const node = (...args: string[]) => execFileSync('docker', ['exec', '--user', 'ardent', container('node1'), ...args],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const effects = () => node('cat', events).trim().split('\n');
+  node('node', '-e', "require('node:fs').writeFileSync(process.argv[1], process.argv[2], { mode: 0o600, flag: 'wx' })", arm, `${nonce}:${cut}`);
+  try {
+    const task = await ctx.api.post(`/projects/${ctx.project.id}/tasks`, { title: `Studio recovery probe ${nonce}`, role_key: 'lead_researcher' });
+    const path = `/tasks/${task.id}/recovery`;
+    const held = await eventually('the restarted agent to hold the unsettled call', async () => {
+      const snapshot = await ctx.api.get(path);
+      return snapshot.source === 'live' && snapshot.task.state === 'unknown' && snapshot.recovery?.status === 'awaiting_decision' ? snapshot : undefined;
+    }, 90_000);
+    expect(held.recovery.reason.code).toBe('UNSETTLED_EXTERNAL_WRITE');
+    expect(held.recovery.checkpoint.pending_calls).toMatchObject([{ tool: 'fixture_write', effect: 'external-write', reconcilable: false }]);
+    expect(held.recovery.actions).toContain('mark_not_applied');
+    expect(effects()).toEqual(cut === 'before' ? ['dispatched'] : ['dispatched', 'written']);
+    const action = {
+      method: 'POST', headers: { Authorization: `Bearer ${ctx.token}`, 'X-Idempotency-Key': randomUUID() },
+      body: { action: decision, ...(cut === 'after' ? { result: { written: true } } : {}), call_id: held.recovery.checkpoint.pending_calls[0].call_id },
+    };
+    const url = `${stack().origin}/api/ardentstudio/v1${path}`;
+    const decided = await call(url, action);
+    expect(decided.status).toBe(200);
+    const continuation = decided.json.task.ardent.task_id;
+    expect(continuation).toBeTruthy();
+    expect(continuation).not.toBe(held.task.ardent.task_id);
+    const replay = await call(url, action);
+    expect(replay.status).toBe(200);
+    expect(replay.headers['idempotent-replayed']).toBe('true');
+    expect(replay.json.task.ardent.task_id).toBe(continuation);
+    const done = await settled(task.id);
+    expect(['completed', 'partial']).toContain(done.state);
+    expect(done.ardent.task_id).toBe(continuation);
+    expect(effects()).toEqual(['dispatched', 'written']);
+    const lineage = await ctx.api.get(`/tasks/${task.id}/lineage`);
+    expect(lineage.ardent.attempts.map((attempt: any) => attempt.current)).toEqual([false, true]);
+  } finally {
+    node('rm', '-f', arm, events);
+  }
+}
 
 test('3. transfer recovery: a rendition, a ranged original and its digest', async () => {
   test.skip(!ctx.supported, ctx.reason);
@@ -140,4 +189,50 @@ test('10. branch and join: two research steps feed a synthesis, which waits for 
   const synthesis = finished.nodes.find((node: any) => node.key === 'synthesis');
   const research = finished.nodes.filter((node: any) => node.key !== 'synthesis');
   for (const node of research) expect(node.updated_at <= synthesis.updated_at).toBe(true);
+});
+
+test('Word review keeps the selected paragraph through a reload and reference reindex', async ({ page }) => {
+  test.skip(!ctx.supported, ctx.reason);
+  await project('Word review');
+  const task = await ctx.api.post(`/projects/${ctx.project.id}/tasks`, { title: 'Write a Word field report', role_key: 'lead_researcher' });
+  const done = await settled(task.id);
+  expect(['completed', 'partial']).toContain(done.state);
+  const mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const revision = await eventually('the imported DOCX', async () => {
+    const { deliverables } = await ctx.api.get(`/projects/${ctx.project.id}/deliverables`);
+    return deliverables.flatMap((entry: any) => entry.revisions).find((entry: any) => entry.mime === mime);
+  });
+  const preview = await ctx.api.get(`/revisions/${revision.id}/docx`);
+  const paragraph = preview.paragraphs.find((item: any) => item.text === 'North');
+  expect(paragraph).toBeDefined();
+
+  await signInPage(page, `/studio/p/${ctx.project.id}/review`);
+  const passage = page.locator('.review-docx td').getByText('North', { exact: true });
+  await expect(passage).toBeVisible();
+  await expect(passage).toHaveAttribute('data-paragraph-id', paragraph.id);
+  await passage.dblclick({ position: { x: 8, y: 9 } });
+  await expect(page.getByText(/^On:/).locator('..')).toContainText('North');
+  await page.getByLabel('Comment', { exact: true }).fill('Verify the north plot.');
+  await page.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(page.getByText('Verify the north plot.', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Verify the north plot.', { exact: true })).toBeVisible();
+  await expect(passage).toHaveAttribute('data-paragraph-id', paragraph.id);
+  await shot(page, 'word-review');
+  const original = await ctx.api.blob(revision.blob_sha256);
+  expect(createHash('sha256').update(original.body).digest('hex')).toBe(revision.blob_sha256);
+  const file = await ctx.api.upload(ctx.project.id, 'field-report.docx', mime, original.body);
+  const indexed = async () => eventually('the indexed Word reference', async () =>
+    (await ctx.api.get(`/projects/${ctx.project.id}/files`)).files.find((item: any) => item.id === file.id && item.knowledge.state === 'indexed'));
+  await indexed();
+  const first = await ctx.api.get(`/files/${file.id}/docx`);
+  await ctx.api.post(`/files/${file.id}/reindex`);
+  await indexed();
+  expect((await ctx.api.get(`/files/${file.id}/docx`)).paragraphs).toEqual(first.paragraphs);
+  const removed = await call(`${stack().origin}/api/ardentstudio/v1/files/${file.id}`, {
+    method: 'DELETE', headers: { Authorization: `Bearer ${ctx.token}`, 'X-Idempotency-Key': randomUUID() },
+  });
+  expect(removed.status).toBe(200);
+  expect((await call(`${stack().origin}/api/ardentstudio/v1/files/${file.id}/docx`, { headers: { Authorization: `Bearer ${ctx.token}` } })).status).toBe(404);
+  expect((await ctx.api.get(`/revisions/${revision.id}/docx`)).paragraphs).toEqual(preview.paragraphs);
 });
