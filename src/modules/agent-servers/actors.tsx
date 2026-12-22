@@ -1,3 +1,4 @@
+import { ActorsPage } from '../../pages/actors';
 import { useState } from 'react';
 import { Button, DataTable, Field, PageHeader, Panel, Select } from '@ui';
 import { adminApi } from '@lib/api';
@@ -44,6 +45,8 @@ export function OpsActorsPage({ currentUser }: ScreenProps) {
   const directory = useMagnusResource(listAgentServers, [], { enabled: readable, pollMs: 30000 });
   const active = directory.error ? [] : directory.data?.filter(server => server.status === 'active') ?? [];
   const selected = active.find(server => server.id === id);
+  const enrollment = selected && selected.products.includes('emberpath') && selected.products.includes('hivemem') &&
+    can(currentUser, 'iam:sa:read');
   return <div className="page-stack">
     <PageHeader title="Actors" description="Manage identities in Oathweave and assignments in Agent servers → Access. Use Magnus → New Agent to create a profile."
       actions={readable ? <Button onClick={() => void directory.refresh()}>Refresh</Button> : undefined} />
@@ -53,6 +56,9 @@ export function OpsActorsPage({ currentUser }: ScreenProps) {
       : !active.length ? <p>No active Agent servers.</p>
       : <Field label="Agent server"><Select value={selected?.id ?? ''} onChange={setId}
         options={[{ value: '', label: 'Select an active server' }, ...active.map(server => ({ value: server.id, label: server.id }))]} /></Field>}
+    {readable && selected && enrollment &&
+      <ActorsPage key={JSON.stringify([currentUser?.id, currentUser?.permissions, selected.id, selected.origin, selected.keyFingerprint])}
+        currentUser={currentUser} serverId={selected.id} />}
     {readable && selected && <Assignments key={JSON.stringify([currentUser?.id, selected.id, selected.origin, selected.keyFingerprint])} server={selected} />}
   </div>;
 }

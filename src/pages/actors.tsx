@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Button, Drawer, EmptyState, Field, JsonBlock, Panel, Select, StatCard, TextArea, TextInput, PageHeader, useConfirm, DataTable, sortBy, sortTime } from '../components/ui';
 import { useToast } from '../components/toast';
 import { Icon } from '../components/icons';
-import { adminApi, ApiError } from '../lib/api';
+import { adminApi, ApiError, createEnrollmentApi } from '../lib/api';
 import { can } from '../lib/permissions';
 import type { AdminUser } from '../lib/types';
 import { formatTime, relativeTime } from '../lib/format';
@@ -20,12 +20,15 @@ function splitList(value: string): string[] {
     .filter(Boolean);
 }
 
-export function ActorsPage({ currentUser }: { currentUser: AdminUser | null }) {
+export function ActorsPage({ currentUser, serverId }: { currentUser: AdminUser | null; serverId?: string }) {
   const [installationId, setInstallationId] = useState<string | undefined>(() => {
+    if (serverId) return serverId;
     const requested = new URLSearchParams(location.search).get('installation');
     return requested && /^[a-z0-9][a-z0-9-]{0,63}$/.test(requested) ? requested : enrollmentInstallationId();
   });
   const [installations, setInstallations] = useState<string[] | null>(null);
+  const client = useMemo(() => createEnrollmentApi(installationId), [installationId]);
+  const allowed = !!installationId && !!installations?.includes(installationId);
   const [enrollments, setEnrollments] = useState<Actor[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -41,26 +44,28 @@ export function ActorsPage({ currentUser }: { currentUser: AdminUser | null }) {
     }).catch(error => { if (active) setLoadError(describeApiError(error, 'Installation namespaces are unavailable')); });
     return () => { active = false; };
   }, [canRead, currentUser?.id]);
-  useEffect(() => { if (installationId) selectEnrollmentInstallation(installationId); }, [installationId]);
+  useEffect(() => { if (!serverId && allowed) selectEnrollmentInstallation(installationId); }, [serverId, installationId, allowed]);
   const refresh = useCallback(async () => {
-    if (!canRead || !installationId) { setEnrollments([]); return; }
+    if (!canRead || !allowed) { setEnrollments([]); return; }
     const generation = ++refreshGeneration.current;
     setLoading(true); setLoadError(null);
-    try { const result = await adminApi.hiveActors(); if (generation === refreshGeneration.current) setEnrollments(result.data); }
+    try { const result = await client.hiveActors(); if (generation === refreshGeneration.current) setEnrollments(result.data); }
     catch (error) { if (generation === refreshGeneration.current) setLoadError(describeApiError(error, 'Identity enrollment APIs are unavailable')); }
     finally { if (generation === refreshGeneration.current) setLoading(false); }
-  }, [canRead, currentUser?.id, installationId]);
+  }, [canRead, currentUser?.id, client, allowed]);
   useEffect(() => { void refresh(); }, [refresh]);
   const toast = useToast();
-  const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(location.search).get('actor'));
+  const [selectedId, setSelectedId] = useState<string | null>(() => serverId ? null : new URLSearchParams(location.search).get('actor'));
   const selected = enrollments.find((actor) => actor.id === selectedId) ?? null;
   useEffect(() => {
+    if (serverId) return;
     const restore = () => setSelectedId(new URLSearchParams(location.search).get('actor'));
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
   }, []);
   function setSelected(actor: Actor | null) {
     setSelectedId(actor?.id ?? null);
+    if (serverId) return;
     const url = new URL(location.href);
     if (actor) url.searchParams.set('actor', actor.id); else url.searchParams.delete('actor');
     history.replaceState(null, '', url);
@@ -87,21 +92,21 @@ export function ActorsPage({ currentUser }: { currentUser: AdminUser | null }) {
       return acc;
     }, {});
   }, [enrollments]);
-  const canWriteActors = can(currentUser, 'iam:sa:write');
+  const canWriteActors = allowed && !loadError && !loading && !busy && can(currentUser, 'iam:sa:write');
   useEffect(() => { setActionResult(null); }, [currentUser?.id, installationId]);
   function operationStorage(actorId: string, action: string): string { return `hive.actor.operation:${installationId}:${actorId}:${action}`; }
   async function recoverOrResume(actor: Actor, resume: boolean) {
     if (!actor.latestOperation) return;
     setBusy('resume-' + actor.id);
     try {
-      setActionResult(await (resume ? adminApi.resumeHiveActor(actor.id, actor.latestOperation.id) : adminApi.recoverHiveActorOperation(actor.id, actor.latestOperation.id)));
+      setActionResult(await (resume ? client.resumeHiveActor(actor.id, actor.latestOperation.id) : client.recoverHiveActorOperation(actor.id, actor.latestOperation.id)));
       await refresh();
     } catch (error) { toast.error(resume ? 'Resume refused' : 'Recovery refused', describeApiError(error, 'Inspect the owning product before retrying')); }
     finally { setBusy(null); }
   }
   async function recoverLegacy(actor: Actor) {
     setBusy('recover-' + actor.id);
-    try { setActionResult({ ok: true, ...await adminApi.recoverLegacyActorReceipt(actor.id) }); }
+    try { setActionResult({ ok: true, ...await client.recoverLegacyActorReceipt(actor.id) }); }
     catch (error) { toast.error('Legacy receipt unavailable', describeApiError(error, 'Inspect retained recovery evidence')); }
     finally { setBusy(null); }
   }
@@ -115,8 +120,8 @@ export function ActorsPage({ currentUser }: { currentUser: AdminUser | null }) {
       sessionStorage.setItem(storageKey, operationId);
       const body = { operationId };
       const response = action === 'disable'
-        ? await adminApi.disableHiveActor(actor.id, body)
-        : await adminApi.rotateHiveActor(actor.id, body);
+        ? await client.disableHiveActor(actor.id, body)
+        : await client.rotateHiveActor(actor.id, body);
       setActionResult(response);
       if (action === 'disable' && response.ok) {
         sessionStorage.removeItem(storageKey);
@@ -135,7 +140,7 @@ export function ActorsPage({ currentUser }: { currentUser: AdminUser | null }) {
 
   async function acknowledgeLatest() {
     if (!actionResult) return;
-    await adminApi.acknowledgeHiveActorReceipt(actionResult.actorId, 'operationId' in actionResult ? actionResult.operationId : undefined);
+    await client.acknowledgeHiveActorReceipt(actionResult.actorId, 'operationId' in actionResult ? actionResult.operationId : undefined);
     if ('action' in actionResult) sessionStorage.removeItem(operationStorage(actionResult.actorId, actionResult.action));
     setActionResult(null);
   }
@@ -146,7 +151,7 @@ export function ActorsPage({ currentUser }: { currentUser: AdminUser | null }) {
     const operationId = 'action' in actionResult && actionResult.action === 'disable' ? actionResult.operationId : crypto.randomUUID();
     const storageKey = operationStorage(actionResult.actorId, 'disable');
     sessionStorage.setItem(storageKey, operationId);
-    const response = await adminApi.disableHiveActor(actionResult.actorId, { operationId });
+    const response = await client.disableHiveActor(actionResult.actorId, { operationId });
     setActionResult(response);
     if (response.ok) { sessionStorage.removeItem(storageKey); sessionStorage.removeItem(operationStorage(actionResult.actorId, 'rotate')); toast.success('Partial actor contained'); }
     else toast.error('Containment partially completed', 'Retry Disable to finish the remaining steps.');
@@ -171,7 +176,7 @@ export function ActorsPage({ currentUser }: { currentUser: AdminUser | null }) {
         ...(description ? { description } : {}),
         ...(hostLabel ? { hostLabel } : {}),
       };
-      const response = await adminApi.createHiveActor(payload);
+      const response = await client.createHiveActor(payload);
       setActionResult(response);
       if (response.ok) toast.success('Actor created', createForm.displayName || createForm.agentId);
       else toast.error('Actor partially created', typeof response.remediation === 'string' ? response.remediation : 'Inspect the step results before retrying.');
@@ -184,19 +189,26 @@ export function ActorsPage({ currentUser }: { currentUser: AdminUser | null }) {
     }
   }
 
+  if (serverId && !allowed) return <Panel title="Identity enrollment">
+    {loadError ? <p role="alert">{loadError}</p> :
+      <p role="status">{installations ? 'Enrollment is unavailable for this server.' : 'Checking enrollment access…'}</p>}
+  </Panel>;
+
   return (
     <>
       {confirmDialog}
+      {serverId ? <Panel title="Identity enrollment"><p>Technical identities on <strong>{serverId}</strong></p>
+        <Button disabled={!!busy || loading} onClick={() => void refresh()}>Refresh identities</Button></Panel> :
       <PageHeader
         title="Identity enrollment"
         description="Oathweave coordinates explicitly linked technical identities. Each product owns its credentials and permissions."
         actions={<Button variant="ghost" icon={<Icon.Refresh className="btn-ico" />} loading={loading} onClick={() => void refresh()}>
           Refresh
         </Button>}
-      />
+      />}
       {!canRead && <Panel title="Access unavailable"><p>Your Oathweave account needs identity inventory permission.</p></Panel>}
       {loadError && <Panel title="Identity enrollment unavailable"><p role="alert">{loadError}</p><p>Configure the owning product APIs or inspect installation health before retrying.</p></Panel>}
-      {installations && installations.length > 0 && <Panel title="Installation"><Field label="Independent installation" hint="Select the exact namespace. Product accounts, operation IDs and recovery receipts stay separate."><Select disabled={!!busy} value={installationId ?? ''} options={[{ value: '', label: 'Select an installation' }, ...installations.map(id => ({ value: id, label: id }))]} onChange={value => {
+      {!serverId && installations && installations.length > 0 && <Panel title="Installation"><Field label="Independent installation" hint="Select the exact namespace. Product accounts, operation IDs and recovery receipts stay separate."><Select disabled={!!busy} value={installationId ?? ''} options={[{ value: '', label: 'Select an installation' }, ...installations.map(id => ({ value: id, label: id }))]} onChange={value => {
         if (!value) return;
         refreshGeneration.current++;
         selectEnrollmentInstallation(value); setInstallationId(value); setEnrollments([]); setSelected(null); setActionResult(null);
@@ -234,7 +246,7 @@ export function ActorsPage({ currentUser }: { currentUser: AdminUser | null }) {
           <div className="json-stack">
             <p className="panel-eyebrow">Latest one-time secrets and steps</p>
             <JsonBlock value={actionResult} />
-            <Button variant="ghost" disabled={!actionResult.ok} onClick={() => { void acknowledgeLatest().catch((error: unknown) => toast.error(describeApiError(error, 'Acknowledgement failed'))); }}>I have saved these credentials</Button>
+            <Button variant="ghost" disabled={!canWriteActors || !actionResult.ok} onClick={() => { void acknowledgeLatest().catch((error: unknown) => toast.error(describeApiError(error, 'Acknowledgement failed'))); }}>I have saved these credentials</Button>
             {!actionResult.ok && <Button variant="danger" disabled={!canWriteActors} onClick={() => { void containLatest().catch((error: unknown) => toast.error(describeApiError(error, 'Containment failed'))); }}>Contain partial actor</Button>}
           </div>
         ) : null}

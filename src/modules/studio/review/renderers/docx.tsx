@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { docxPreviewSchema } from '@contracts/ardentstudio.generated';
 import { FileText } from 'lucide-react';
 import { EmptyState, LoadingRows } from '@ui';
 import { errorMessage } from '../../../magnus/api/errors';
@@ -10,13 +11,20 @@ import { DownloadButton, paint, rangeAt, useSelection, type RendererProps } from
 type Loaded = { status: 'loading' } | { status: 'unavailable'; message: string } | { status: 'error'; error: unknown } | { status: 'ready'; document: DocxDocument };
 
 /** The stored conversion of a DOCX revision, or why there is none. */
-export function useDocx(revisionId: string): Loaded {
+export function useDocx(revisionId: string, sha256: string): Loaded {
   const [state, setState] = useState<Loaded>({ status: 'loading' });
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' });
     getRevisionDocx(revisionId, controller.signal).then(
-      (document) => setState({ status: 'ready', document }),
+      (document) => {
+        if (controller.signal.aborted) return;
+        if (document.source.kind !== 'revision' || document.source.id !== revisionId || document.blob_sha256 !== sha256) {
+          setState({ status: 'error', error: new Error('The preview does not match this revision.') });
+          return;
+        }
+        setState({ status: 'ready', document });
+      },
       (error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof StudioApiError && (error.status === 501 || error.code === 'DOCX_CONVERTER_UNAVAILABLE')) setState({ status: 'unavailable', message: error.message });
@@ -24,7 +32,8 @@ export function useDocx(revisionId: string): Loaded {
       },
     );
     return () => controller.abort();
-  }, [revisionId]);
+  }, [revisionId, sha256]);
+  if (state.status === 'ready' && (state.document.source.id !== revisionId || state.document.blob_sha256 !== sha256)) return { status: 'loading' };
   return state;
 }
 
@@ -32,20 +41,44 @@ export function DocxUnavailable({ content, name }: Pick<RendererProps, 'content'
   return (
     <EmptyState
       icon={<FileText className="size-6" />}
-      title="Word preview isn't available yet"
-      message="The Studio service cannot convert Word documents until its Word codec is installed. Download the file to read it; comments on the whole file still work."
+      title="Word preview is unavailable"
+      message="Download the Word document to read it. You can still comment on the whole file."
       action={<DownloadButton content={content} name={name} />}
     />
   );
 }
 
-/**
- * A Word document's paragraphs from the service's stored conversion, each keeping the paragraph
- * id that its comments anchor to. The canvas page view drops in here once its engine package is
- * published; the anchors stay the same.
- */
+/** Use the stored text for every selection, even when displaying table cells.
+ * Prior converters supplied only a paragraph index. */
+function WordBody({ document, content, name }: Pick<RendererProps, 'content' | 'name'> & { document: DocxDocument }) {
+  const layout = docxPreviewSchema.safeParse(document.document);
+  const paragraphs = new Map(document.paragraphs.map(item => [item.id, item.text]));
+  const paragraph = (id: string, heading?: number) => (
+    <p key={id} data-paragraph-id={id} className="review-docx__paragraph"
+      {...(heading ? { role: 'heading', 'aria-level': heading } : {})}>{paragraphs.get(id)}</p>
+  );
+  if (!document.paragraphs.some(item => item.text.trim())) return (
+    <EmptyState compact title="No body text to preview" message="Download the original to see images or other content."
+      action={<DownloadButton content={content} name={name} />} />
+  );
+  if (!layout.success) return document.paragraphs.map(item => paragraph(item.id));
+  return <>
+    <div className="review-docx__note">
+      <span>Final text · Download the original for images, markup and page layout.</span>
+      {layout.data.losses.length > 0 && <span>Some Word features could not be converted.</span>}
+    </div>
+    {layout.data.blocks.map((block, index) => block.type === 'paragraph' ? paragraph(block.id, block.heading) : (
+      <table key={index} aria-label={`Word table in ${name}`}><tbody>
+        {block.rows.map((row, r) => <tr key={r}>
+          {row.map((cell, c) => <td key={c}>{cell.map(id => paragraph(id))}</td>)}
+        </tr>)}
+      </tbody></table>
+    ))}
+  </>;
+}
+
 export default function DocxRenderer({ revision, content, name, comments, focused, onAnchor, readOnly }: RendererProps) {
-  const state = useDocx(revision.id);
+  const state = useDocx(revision.id, revision.blob_sha256);
   const root = useRef<HTMLDivElement>(null);
   const select = useCallback(
     (range: Range) => {
@@ -84,11 +117,7 @@ export default function DocxRenderer({ revision, content, name, comments, focuse
   if (state.status === 'error') return <EmptyState compact tone="warning" title="The Word document could not be read" message={errorMessage(state.error)} action={<DownloadButton content={content} name={name} />} />;
   return (
     <div ref={root} className="review-docx" tabIndex={0} aria-label={`${name}. Select text in a paragraph to comment on it.`}>
-      {state.document.paragraphs.map((paragraph) => (
-        <p key={paragraph.id} data-paragraph-id={paragraph.id} className="review-docx__paragraph">
-          {paragraph.text}
-        </p>
-      ))}
+      <WordBody document={state.document} content={content} name={name} />
     </div>
   );
 }

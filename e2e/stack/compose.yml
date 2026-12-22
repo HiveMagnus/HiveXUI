@@ -110,6 +110,7 @@ services:
       - "${STUDIO_E2E_RUN}/certs/node1.key:/etc/magnus-agent/tls.key:ro"
       - "${STUDIO_E2E_RUN}/certs/ca.pem:/etc/studio-e2e/ca.pem:ro"
       - "${STUDIO_E2E_RUN}/config/ardent-user-environment.conf:/var/lib/ardent/.config/environment.d/50-studio-e2e.conf:ro"
+      - "${STUDIO_E2E_STACK}/recovery.mjs:/etc/studio-e2e/recovery.mjs:ro"
       - "${STUDIO_E2E_RUN}/ardent-stage:/opt/ardent-stage:ro"
 
   ardentstudio:
