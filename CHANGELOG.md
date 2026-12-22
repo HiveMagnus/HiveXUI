@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Memory operations shows the server's capabilities, job runbooks and evidence-linked review.
+  Provider comparisons and image descriptions require explicit permission and consent.
+  Engineering memory marks private projects as local-only.
+
 - Review Word deliverables as final text with headings and tables. Select one paragraph or
   table-cell passage to add a comment. Download the original when a preview is unavailable.
 

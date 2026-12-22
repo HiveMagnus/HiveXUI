@@ -389,15 +389,28 @@ and retains that ID for retry after a failed response. Check the original queue 
 creating replacement work after a browser reload.
 
 Deep links use `?page=memories&memoryTab=sessions&workspace=default` (also `webhooks`, `graph`,
-`conflicts`, `consolidation`, `queue`); optional `session` and `webhook` IDs reopen permitted
+`conflicts`, `consolidation`, `queue`, `review`); optional `session` and `webhook` IDs reopen permitted
 records. Disabled operations explain the missing product permission. These workflows do not certify a
 production migration or enable cutover.
+
+### Review and inference
+
+In Memory operations, open **Review and inference**. Inspect a memory in the selected
+workspace and request suggestions. A human reviewer with `memories:review` can record
+a decision against the exact evidence. The source memory stays unchanged.
+
+The server lists available operations. Comparison needs `inference:compare`. Select two
+to four permitted aliases and confirm sending the typed prompt. Image descriptions need
+`inference:media` and accept a PNG or JPEG up to 512 KiB. Explicitly consent to sending
+the chosen image to the displayed provider. HiveMem stores its description with the
+reference. Removing the reference deletes that description. These actions use Emberpath
+and require separate server configuration and memory access.
 
 ### Engineering memory
 
 In the suite or Agents console, open **Agent memory → Engineering memory**. Select an
 enrolled project to review its source references, retention period, task checkpoints and
-lesson revisions. The opt-in preview supports synthetic projects. HiveMem must grant
+lesson revisions. Private projects are local-only and also require an explicit `engineering:private` grant. HiveMem must grant
 `engineering:read` explicitly and authorize the project and workspace. Ordinary memory
 search does not include these records.
 
@@ -442,7 +455,7 @@ With `magnus` in `products`, the fleet pages are the module at `/fleet`, signed 
 like every other product. See `src/modules/magnus/PORTING.md`.
 
 The module reads Magnus per-node credentials from Magnus 3.0.0 through Magnus 4. The vendored browser
-contract comes from the Magnus runtime reporting update at `ea92ed91cc01482ab1f5f22cb35722cd5bced74b` and includes reviewed Lucent provisioning,
+contract comes from the Magnus skill draft update at `10b3f2fd83e2d9c2758e94a0520c815dc19147b0` and includes reviewed Lucent provisioning,
 the Emberpath client key routes and the captured-skill review routes.
 Nodes has a Node key column and, for
 administrators and operators, a Node credentials panel: the `NODE_AUTH_MODE` in force and whether it
