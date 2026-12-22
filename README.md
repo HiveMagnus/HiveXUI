@@ -438,6 +438,14 @@ explicitly rotating a replacement and updating the owning agent's protected conf
 
 ### Magnus
 
+To register a node on a Hive server with shared HTTPS callbacks, choose **Hive server**
+and enter the enrolled Agent server HTTPS origin or the Ops management origin. Include
+the console port when it differs from 443. Check the displayed host and port before
+submitting. Configure the signed callback relay on that installation. For an existing
+binding, use the Hive controller's reviewed migration instead of registering again.
+Choose **Independent machine** for a node without a Hive installation. Its direct
+management port defaults to 4100.
+
 With `magnus` in `products`, the fleet pages are the module at `/fleet`, signed in through Oathweave
 like every other product. See `src/modules/magnus/PORTING.md`.
 

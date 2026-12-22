@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Register a Hive node with its HTTPS origin. Independent machines keep a separate,
+  explicit management port. Invalid addresses no longer fall back to a direct listener.
+
 - Fleet overview now hides command, cron and file shortcuts from viewers.
   Direct links retain their role checks. The [migration table](src/modules/magnus/PORTING.md#former-dashboard-pages)
   lists the destination and access requirements of each former Magnus page.

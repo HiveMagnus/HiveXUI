@@ -217,6 +217,7 @@ export function RoleDrawer({ open, role, onClose, onSaved }: { open: boolean; ro
                 {firewallMode === 'restrictive' ? (
                   <div className="rounded-control border border-warning bg-warning-soft px-3 py-2 text-sm text-warning">
                     <p className="m-0 font-semibold">Rules this mode writes</p>
+                    <p>Use this policy only for independent hosts. Hive servers use the installation firewall and HTTPS listener.</p>
                     <ul className="m-0 mt-1 grid list-none gap-0.5 p-0 text-xs">
                       <li>Allow SSH (port 22)</li>
                       <li>Allow the Magnus agent port (4100)</li>
