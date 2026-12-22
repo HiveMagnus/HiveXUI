@@ -389,15 +389,34 @@ and retains that ID for retry after a failed response. Check the original queue 
 creating replacement work after a browser reload.
 
 Deep links use `?page=memories&memoryTab=sessions&workspace=default` (also `webhooks`, `graph`,
-`conflicts`, `consolidation`, `queue`); optional `session` and `webhook` IDs reopen permitted
+`conflicts`, `consolidation`, `queue`, `review`); optional `session` and `webhook` IDs reopen permitted
 records. Disabled operations explain the missing product permission. These workflows do not certify a
 production migration or enable cutover.
+
+### Review and inference
+
+In Memory operations, open **Review and inference**. Inspect a memory in the selected
+workspace and request suggestions. A human reviewer with `memories:review` can record
+a decision against the exact evidence. The source memory stays unchanged.
+
+The server lists available operations. Comparison needs `inference:compare`. Select two
+to four permitted aliases and confirm sending the typed prompt. Image descriptions need
+`inference:media` and accept a PNG or JPEG up to 512 KiB. Explicitly consent to sending
+the chosen image to the displayed provider. HiveMem stores its description with the
+reference. Removing the reference deletes that description. These actions use Emberpath
+and require separate server configuration and memory access.
+
+Keep the reference ID to reopen a description after reloading. In the original workspace,
+enter the ID in **Saved image reference** and select **Open saved description**. If the
+response was interrupted, check for a saved result before retrying. This read uses no
+provider. **Close reference** leaves the record intact. **Remove reference** asks for
+confirmation and requires write access.
 
 ### Engineering memory
 
 In the suite or Agents console, open **Agent memory → Engineering memory**. Select an
 enrolled project to review its source references, retention period, task checkpoints and
-lesson revisions. The opt-in preview supports synthetic projects. HiveMem must grant
+lesson revisions. Private projects are local-only and also require an explicit `engineering:private` grant. HiveMem must grant
 `engineering:read` explicitly and authorize the project and workspace. Ordinary memory
 search does not include these records.
 
@@ -450,7 +469,7 @@ With `magnus` in `products`, the fleet pages are the module at `/fleet`, signed 
 like every other product. See `src/modules/magnus/PORTING.md`.
 
 The module reads Magnus per-node credentials from Magnus 3.0.0 through Magnus 4. The vendored browser
-contract comes from the Magnus runtime reporting update at `ea92ed91cc01482ab1f5f22cb35722cd5bced74b` and includes reviewed Lucent provisioning,
+contract comes from the Magnus runbook revision update at `61ed867f115957d8afef5deb7134db8956bb87a6` and includes reviewed Lucent provisioning,
 the Emberpath client key routes and the captured-skill review routes.
 Nodes has a Node key column and, for
 administrators and operators, a Node credentials panel: the `NODE_AUTH_MODE` in force and whether it
@@ -496,9 +515,13 @@ module, which Magnus enrolls in HiveMem as its own Oathweave service identity (t
 no HiveMem token), installs the synthetic HiveSkills skill the bootstrap publishes from Agent Studio,
 applies a model change from Agent Studio's draft, and watches Magnus renew the agent's HiveMem
 credential: the stack issues one-hour credentials (`STUDIO_E2E_HIVEMEM_HOURS`), and the spec makes
-one due and restarts Magnus, whose renewal job runs at start. The only fixture is the model:
+one due and restarts Magnus, whose renewal job runs at start. The stack uses a fixture model in
 `e2e/stack/model/server.mjs`, a deterministic OpenAI-compatible streaming server with scripted
-replies and mission tool calls. Every secret and certificate is generated per run.
+replies and mission tool calls. The recovery test also arms a one-use fixture in the disposable
+node’s Ardent user service. It stops that gateway on either side of a synthetic write, checks its
+restart, verifies that the task waits for an operator, then confirms exactly one effect after
+a repeated decision request. The fixture is never loaded by a product image. Every secret and
+certificate is generated per run.
 
 ```bash
 npm run e2e:stack -- up      # build the images (once), start, enroll the node, deploy two agents
@@ -508,8 +531,8 @@ npm run e2e:stack -- down    # remove the stack's containers, volumes and run di
 
 Docker with Compose is required; without it the specs are skipped, so `npm run e2e` stays green
 where Docker is unavailable. `STUDIO_E2E_REQUIRED=1` makes it a gate instead: missing Docker, a stack
-that does not start (whose containers are then removed) and any skipped spec fail the run. A scenario
-declared with `test.fixme` (not written yet) is listed as not implemented and does not fail it. The
+that does not start (whose containers are then removed) and any skipped spec fail the run. This includes
+scenarios declared with `test.fixme`. The
 `Real-stack end-to-end` workflow (`.github/workflows/e2e-stack.yml`) runs it that way nightly and on
 demand, building the stack from every product's default branch. The token renewal check waits out
 one access token lifetime (15 minutes by default); `STUDIO_E2E_ACCESS_TTL=120` when starting a stack
@@ -565,3 +588,11 @@ and disappears with a notice when Oathweave answers 404 (passwordless sign-in tu
 
 Ask usage questions and share examples in [Hive Discussions](https://github.com/HiveMagnus/Hive/discussions).
 For a reproducible bug, [open an issue in HiveXUI](https://github.com/HiveMagnus/HiveXUI/issues/new/choose).
+
+### Proposing a generated runbook
+
+From an anomaly, select an enabled rule and optionally a generated runbook revision.
+Check the target and revision digest. The signed approval bridge presents the server's
+fixed command and its recovery limits for the final decision. Editing the draft
+invalidates approval. The execution list shows the plan, status and evidence.
+The UI cannot grant execution permission or turn a draft into a runnable shell file.

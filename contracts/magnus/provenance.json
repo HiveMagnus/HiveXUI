@@ -3,12 +3,12 @@
   "product": "magnus-browser",
   "version": 1,
   "repository": "https://github.com/HiveMagnus/Magnus",
-  "revision": "ea92ed91cc01482ab1f5f22cb35722cd5bced74b",
+  "revision": "61ed867f115957d8afef5deb7134db8956bb87a6",
   "files": [
     {
       "path": "browser.ts",
       "source": "packages/contracts/src/browser.ts",
-      "sha256": "f1daab5296139683d625a34cec4b74da34d9b71522b7d3192c437336c3915b19"
+      "sha256": "0676ebdef49958c061eae117ef3d0040159d113153f629147b09c1b3555c3513"
     }
   ]
 }

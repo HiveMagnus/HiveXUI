@@ -170,6 +170,315 @@
         ],
         "type": "object"
       },
+      "AgentMemoryPage": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "type": "string"
+          },
+          "can_modify": {
+            "type": "boolean"
+          },
+          "is_own": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "offset": {
+            "type": "number"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "agent_id": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "number"
+                },
+                "confidence_provenance": {
+                  "items": {
+                    "additionalProperties": {},
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "corroborated_by": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "deleted_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "effective_confidence": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "endorsed_by": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "endorsements": {
+                  "type": "number"
+                },
+                "expires_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "importance": {
+                  "type": "number"
+                },
+                "metadata": {
+                  "additionalProperties": {},
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "observed_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opposed_by": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "redaction_policy": {
+                  "enum": [
+                    "none",
+                    "redact",
+                    "exclude"
+                  ],
+                  "type": "string"
+                },
+                "relationships": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "confidence": {
+                        "type": "number"
+                      },
+                      "metadata": {
+                        "additionalProperties": {},
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      "target_id": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "supports",
+                          "contradicts",
+                          "updates",
+                          "duplicates",
+                          "causes",
+                          "part_of",
+                          "derived_from",
+                          "about_entity"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "target_id",
+                      "type",
+                      "confidence",
+                      "metadata"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "retention_class": {
+                  "type": "string"
+                },
+                "sanitization_warnings": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "scope": {
+                  "enum": [
+                    "private",
+                    "shared"
+                  ],
+                  "type": "string"
+                },
+                "sensitivity": {
+                  "enum": [
+                    "public",
+                    "internal",
+                    "sensitive",
+                    "restricted"
+                  ],
+                  "type": "string"
+                },
+                "session_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "enum": [
+                    "conversation",
+                    "research",
+                    "observation",
+                    "consolidation",
+                    "user_feedback",
+                    "skill",
+                    "system"
+                  ],
+                  "type": "string"
+                },
+                "superseded_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "superseded_by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "supersedes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tags": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": {
+                  "enum": [
+                    "episodic",
+                    "semantic",
+                    "procedural",
+                    "self_knowledge",
+                    "developmental"
+                  ],
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                },
+                "valid_from": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "valid_to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "workspace_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "content",
+                "confidence",
+                "importance",
+                "tags",
+                "metadata",
+                "sensitivity",
+                "retention_class",
+                "redaction_policy",
+                "workspace_id",
+                "session_id",
+                "expires_at",
+                "valid_from",
+                "valid_to",
+                "observed_at",
+                "relationships",
+                "type",
+                "scope",
+                "source",
+                "supersedes",
+                "id",
+                "agent_id",
+                "created_at",
+                "updated_at",
+                "confidence_provenance",
+                "superseded_by",
+                "superseded_at",
+                "corroborated_by",
+                "endorsements",
+                "endorsed_by",
+                "opposed_by",
+                "deleted_at",
+                "effective_confidence",
+                "sanitization_warnings"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "results",
+          "total",
+          "offset",
+          "limit",
+          "agent_id",
+          "is_own",
+          "can_modify"
+        ],
+        "type": "object"
+      },
       "ConflictResolve": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -416,7 +725,10 @@
             "type": "array"
           },
           "classification": {
-            "const": "synthetic",
+            "enum": [
+              "synthetic",
+              "private"
+            ],
             "type": "string"
           },
           "expires": {
@@ -2853,6 +3165,137 @@
         ],
         "type": "object"
       },
+      "MemoryCapabilities": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "propertyNames": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "MemoryComparison": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "provider": {
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": "ok",
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "usage": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "completion_tokens": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "prompt_tokens": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "total_tokens": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "prompt_tokens",
+                            "completion_tokens",
+                            "total_tokens"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "status",
+                    "text",
+                    "usage"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "provider": {
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$",
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": "failed",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "status"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "MemoryComparisonRequest": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "consent": {
+            "const": true,
+            "type": "boolean"
+          },
+          "prompt": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "providers",
+          "prompt",
+          "consent"
+        ],
+        "type": "object"
+      },
       "MemoryConflictQuery": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -2890,12 +3333,1120 @@
         ],
         "type": "object"
       },
+      "MemoryCriticRequest": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "memory_id": {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "memory_id"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "decision": {
+                "enum": [
+                  "approve",
+                  "reject"
+                ],
+                "type": "string"
+              },
+              "review_id": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "review_id",
+              "decision"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "MemoryCriticReview": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "decided_at": {
+            "type": "string"
+          },
+          "evidence_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "memory_id": {
+            "type": "string"
+          },
+          "review_id": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "review_id",
+          "memory_id",
+          "workspace_id",
+          "evidence_sha256",
+          "suggestions",
+          "status",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "MemoryDetail": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "audit_events": {
+            "items": {
+              "additionalProperties": {},
+              "propertyNames": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "audit_status": {
+            "enum": [
+              "available",
+              "requires_admin"
+            ],
+            "type": "string"
+          },
+          "collection": {
+            "type": "string"
+          },
+          "memory": {
+            "additionalProperties": false,
+            "properties": {
+              "agent_id": {
+                "type": "string"
+              },
+              "confidence": {
+                "type": "number"
+              },
+              "confidence_provenance": {
+                "items": {
+                  "additionalProperties": {},
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "content": {
+                "type": "string"
+              },
+              "corroborated_by": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "deleted_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "effective_confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "endorsed_by": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "endorsements": {
+                "type": "number"
+              },
+              "expires_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "importance": {
+                "type": "number"
+              },
+              "metadata": {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "observed_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "opposed_by": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "redaction_policy": {
+                "enum": [
+                  "none",
+                  "redact",
+                  "exclude"
+                ],
+                "type": "string"
+              },
+              "relationships": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "confidence": {
+                      "type": "number"
+                    },
+                    "metadata": {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "target_id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "supports",
+                        "contradicts",
+                        "updates",
+                        "duplicates",
+                        "causes",
+                        "part_of",
+                        "derived_from",
+                        "about_entity"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "target_id",
+                    "type",
+                    "confidence",
+                    "metadata"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "retention_class": {
+                "type": "string"
+              },
+              "sanitization_warnings": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "scope": {
+                "enum": [
+                  "private",
+                  "shared"
+                ],
+                "type": "string"
+              },
+              "sensitivity": {
+                "enum": [
+                  "public",
+                  "internal",
+                  "sensitive",
+                  "restricted"
+                ],
+                "type": "string"
+              },
+              "session_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "enum": [
+                  "conversation",
+                  "research",
+                  "observation",
+                  "consolidation",
+                  "user_feedback",
+                  "skill",
+                  "system"
+                ],
+                "type": "string"
+              },
+              "superseded_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "superseded_by": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "supersedes": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "type": {
+                "enum": [
+                  "episodic",
+                  "semantic",
+                  "procedural",
+                  "self_knowledge",
+                  "developmental"
+                ],
+                "type": "string"
+              },
+              "updated_at": {
+                "type": "string"
+              },
+              "valid_from": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "valid_to": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "workspace_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "content",
+              "confidence",
+              "importance",
+              "tags",
+              "metadata",
+              "sensitivity",
+              "retention_class",
+              "redaction_policy",
+              "workspace_id",
+              "session_id",
+              "expires_at",
+              "valid_from",
+              "valid_to",
+              "observed_at",
+              "relationships",
+              "type",
+              "scope",
+              "source",
+              "supersedes",
+              "id",
+              "agent_id",
+              "created_at",
+              "updated_at",
+              "confidence_provenance",
+              "superseded_by",
+              "superseded_at",
+              "corroborated_by",
+              "endorsements",
+              "endorsed_by",
+              "opposed_by",
+              "deleted_at",
+              "effective_confidence",
+              "sanitization_warnings"
+            ],
+            "type": "object"
+          },
+          "provenance": {
+            "additionalProperties": false,
+            "properties": {
+              "confidence_provenance": {
+                "items": {
+                  "additionalProperties": {},
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "embedding": {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "metadata": {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "confidence_provenance",
+              "metadata",
+              "embedding"
+            ],
+            "type": "object"
+          },
+          "queue_jobs": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "created_at": {
+                  "type": "string"
+                },
+                "error": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "finished_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "not_before": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "owner_agent_id": {
+                  "type": "string"
+                },
+                "peer_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "priority": {
+                  "type": "number"
+                },
+                "retry_count": {
+                  "type": "number"
+                },
+                "session_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "started_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "pending",
+                    "in_progress",
+                    "completed",
+                    "failed",
+                    "dead_letter",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                "task_type": {
+                  "enum": [
+                    "representation",
+                    "summary",
+                    "consolidation",
+                    "dream",
+                    "decay_recalc",
+                    "conflict_scan",
+                    "peer_card",
+                    "embedding_reconcile",
+                    "webhook_delivery",
+                    "message_extract",
+                    "sleep",
+                    "forgetting_review"
+                  ],
+                  "type": "string"
+                },
+                "work_unit_key": {
+                  "type": "string"
+                },
+                "workspace_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "task_type",
+                "status",
+                "work_unit_key",
+                "owner_agent_id",
+                "workspace_id",
+                "session_id",
+                "peer_id",
+                "priority",
+                "retry_count",
+                "created_at",
+                "not_before",
+                "started_at",
+                "finished_at",
+                "error"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "related_memories": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "agent_id": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "number"
+                },
+                "confidence_provenance": {
+                  "items": {
+                    "additionalProperties": {},
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "corroborated_by": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "deleted_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "effective_confidence": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "endorsed_by": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "endorsements": {
+                  "type": "number"
+                },
+                "expires_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "importance": {
+                  "type": "number"
+                },
+                "metadata": {
+                  "additionalProperties": {},
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "observed_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opposed_by": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "redaction_policy": {
+                  "enum": [
+                    "none",
+                    "redact",
+                    "exclude"
+                  ],
+                  "type": "string"
+                },
+                "relationships": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "confidence": {
+                        "type": "number"
+                      },
+                      "metadata": {
+                        "additionalProperties": {},
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      "target_id": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "supports",
+                          "contradicts",
+                          "updates",
+                          "duplicates",
+                          "causes",
+                          "part_of",
+                          "derived_from",
+                          "about_entity"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "target_id",
+                      "type",
+                      "confidence",
+                      "metadata"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "retention_class": {
+                  "type": "string"
+                },
+                "sanitization_warnings": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "scope": {
+                  "enum": [
+                    "private",
+                    "shared"
+                  ],
+                  "type": "string"
+                },
+                "sensitivity": {
+                  "enum": [
+                    "public",
+                    "internal",
+                    "sensitive",
+                    "restricted"
+                  ],
+                  "type": "string"
+                },
+                "session_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "enum": [
+                    "conversation",
+                    "research",
+                    "observation",
+                    "consolidation",
+                    "user_feedback",
+                    "skill",
+                    "system"
+                  ],
+                  "type": "string"
+                },
+                "superseded_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "superseded_by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "supersedes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tags": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": {
+                  "enum": [
+                    "episodic",
+                    "semantic",
+                    "procedural",
+                    "self_knowledge",
+                    "developmental"
+                  ],
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                },
+                "valid_from": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "valid_to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "workspace_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "content",
+                "confidence",
+                "importance",
+                "tags",
+                "metadata",
+                "sensitivity",
+                "retention_class",
+                "redaction_policy",
+                "workspace_id",
+                "session_id",
+                "expires_at",
+                "valid_from",
+                "valid_to",
+                "observed_at",
+                "relationships",
+                "type",
+                "scope",
+                "source",
+                "supersedes",
+                "id",
+                "agent_id",
+                "created_at",
+                "updated_at",
+                "confidence_provenance",
+                "superseded_by",
+                "superseded_at",
+                "corroborated_by",
+                "endorsements",
+                "endorsed_by",
+                "opposed_by",
+                "deleted_at",
+                "effective_confidence",
+                "sanitization_warnings"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "memory",
+          "collection",
+          "provenance",
+          "related_memories",
+          "queue_jobs",
+          "audit_events",
+          "audit_status"
+        ],
+        "type": "object"
+      },
+      "MemoryMediaInference": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "media_type": {
+            "enum": [
+              "image/png",
+              "image/jpeg"
+            ],
+            "type": "string"
+          },
+          "provider": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$",
+            "type": "string"
+          },
+          "reference_id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "source_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "completion_tokens": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "prompt_tokens": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "total_tokens": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "prompt_tokens",
+                  "completion_tokens",
+                  "total_tokens"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference_id",
+          "workspace_id",
+          "media_type",
+          "source_sha256",
+          "provider",
+          "text",
+          "usage",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "MemoryMediaInferenceRequest": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "consent": {
+            "const": true,
+            "type": "boolean"
+          },
+          "data_base64": {
+            "maxLength": 699052,
+            "minLength": 4,
+            "type": "string"
+          },
+          "reference_id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference_id",
+          "data_base64",
+          "consent"
+        ],
+        "type": "object"
+      },
+      "MemoryMediaReference": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "media_type": {
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "recorded",
+            "type": "string"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference_id",
+          "workspace_id",
+          "media_type",
+          "status",
+          "metadata"
+        ],
+        "type": "object"
+      },
+      "MemoryMediaReferenceRequest": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "media_type": {
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MemoryOperation": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
         "propertyNames": {
           "type": "string"
         },
+        "type": "object"
+      },
+      "MemoryOperations": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "operations": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "effect": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "routes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "state": {
+                  "enum": [
+                    "implemented",
+                    "partial",
+                    "unavailable"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "state",
+                "routes",
+                "effect"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "operations"
+        ],
+        "type": "object"
+      },
+      "MemoryOptions": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "agent_id": {
+                  "type": "string"
+                },
+                "current": {
+                  "type": "boolean"
+                },
+                "display_name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "agent_id",
+                "display_name",
+                "current"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "current_agent_id": {
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "enum": [
+                "private",
+                "shared"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "enum": [
+                "conversation",
+                "research",
+                "observation",
+                "consolidation",
+                "user_feedback",
+                "skill",
+                "system"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "types": {
+            "items": {
+              "enum": [
+                "episodic",
+                "semantic",
+                "procedural",
+                "self_knowledge",
+                "developmental"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "current_agent_id",
+          "agents",
+          "tags",
+          "scopes",
+          "types",
+          "sources"
+        ],
         "type": "object"
       },
       "MemoryProfile": {
@@ -2941,6 +4492,41 @@
           "role",
           "scopes",
           "workspace_ids"
+        ],
+        "type": "object"
+      },
+      "MemoryProviders": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "max_output_tokens": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "media_provider": {
+            "anyOf": [
+              {
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "providers": {
+            "items": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "providers",
+          "media_provider",
+          "max_output_tokens"
         ],
         "type": "object"
       },
@@ -3207,6 +4793,255 @@
           "started_at",
           "finished_at",
           "error"
+        ],
+        "type": "object"
+      },
+      "MemoryQueueRunbook": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "enum": [
+                "run",
+                "retry",
+                "cancel",
+                "inspect",
+                "copy_curl"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "curl": {
+            "type": "string"
+          },
+          "job": {
+            "additionalProperties": false,
+            "properties": {
+              "created_at": {
+                "type": "string"
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "finished_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "idempotency_key": {
+                "type": "string"
+              },
+              "locked_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "not_before": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "observed_peer_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "observer_peer_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "owner_agent_id": {
+                "type": "string"
+              },
+              "payload": {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "peer_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "priority": {
+                "type": "number"
+              },
+              "result": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {},
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "retry_count": {
+                "type": "number"
+              },
+              "session_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "started_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "pending",
+                  "in_progress",
+                  "completed",
+                  "failed",
+                  "dead_letter",
+                  "cancelled"
+                ],
+                "type": "string"
+              },
+              "task_type": {
+                "enum": [
+                  "representation",
+                  "summary",
+                  "consolidation",
+                  "dream",
+                  "decay_recalc",
+                  "conflict_scan",
+                  "peer_card",
+                  "embedding_reconcile",
+                  "webhook_delivery",
+                  "message_extract",
+                  "sleep",
+                  "forgetting_review"
+                ],
+                "type": "string"
+              },
+              "work_unit_key": {
+                "type": "string"
+              },
+              "workspace_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "task_type",
+              "status",
+              "work_unit_key",
+              "owner_agent_id",
+              "workspace_id",
+              "session_id",
+              "peer_id",
+              "priority",
+              "retry_count",
+              "created_at",
+              "not_before",
+              "started_at",
+              "finished_at",
+              "error",
+              "payload",
+              "observer_peer_id",
+              "observed_peer_id",
+              "idempotency_key",
+              "locked_at",
+              "result"
+            ],
+            "type": "object"
+          },
+          "logs": {
+            "additionalProperties": false,
+            "properties": {
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {},
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "timestamps": {
+                "additionalProperties": false,
+                "properties": {
+                  "created_at": {
+                    "type": "string"
+                  },
+                  "finished_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "locked_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "started_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "created_at",
+                  "started_at",
+                  "finished_at",
+                  "locked_at"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "error",
+              "result",
+              "timestamps"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "job",
+          "logs",
+          "actions",
+          "curl"
         ],
         "type": "object"
       },
@@ -7516,6 +9351,50 @@
         }
       ]
     },
+    "/v1/admin/prune": {
+      "post": {
+        "deprecated": true,
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator permission required"
+          },
+          "501": {
+            "description": "Use scoped workspace retention"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Use scoped workspace retention"
+      }
+    },
+    "/v1/admin/test-data/cleanup": {
+      "post": {
+        "deprecated": true,
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator permission required"
+          },
+          "501": {
+            "description": "Use scoped workspace cleanup"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Use scoped workspace cleanup"
+      }
+    },
     "/v1/agents": {
       "get": {
         "responses": {
@@ -7590,6 +9469,75 @@
         }
       ]
     },
+    "/v1/agents/{agentId}/memories": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentMemoryPage"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Archived workspace IDs are reserved"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Page through readable memories for an agent (agents:read and memories:read)"
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "agentId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Select an authorized workspace. Wildcard requires an unrestricted administrator.",
+          "in": "query",
+          "name": "workspace_id",
+          "schema": {
+            "default": "*",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "offset",
+          "schema": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "limit",
+          "schema": {
+            "default": 10,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
     "/v1/audit/export": {
       "get": {
         "parameters": [
@@ -7652,6 +9600,125 @@
           }
         },
         "summary": "Token compatibility login"
+      }
+    },
+    "/v1/auth/tokens": {
+      "get": {
+        "deprecated": true,
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator permission required"
+          },
+          "501": {
+            "description": "Complete token listing unavailable. Use credential generations and revocation."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Complete token listing unavailable. Use credential generations and revocation."
+      },
+      "post": {
+        "responses": {
+          "201": {
+            "description": "Token issued"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Issue a scoped token"
+      }
+    },
+    "/v1/backup": {
+      "post": {
+        "deprecated": true,
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator permission required"
+          },
+          "501": {
+            "description": "Use an installation-bound host backup"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Use an installation-bound host backup"
+      }
+    },
+    "/v1/capabilities": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryCapabilities"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Archived workspace IDs are reserved"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Installed capability versions"
+      }
+    },
+    "/v1/capabilities/operations": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryOperations"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Archived workspace IDs are reserved"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Operation availability and limits"
       }
     },
     "/v1/conclusions/{id}": {
@@ -8289,6 +10356,47 @@
         "summary": "Update memory"
       }
     },
+    "/v1/memories/{id}/detail": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryDetail"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Archived workspace IDs are reserved"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Inspect memory provenance, relationships and permitted jobs (memories:read and queue:read)"
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
     "/v1/memories/{id}/graph": {
       "get": {
         "parameters": [
@@ -8529,6 +10637,196 @@
         "summary": "Enqueue a durable consolidation operation"
       }
     },
+    "/v1/memories/critic/review": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryCriticRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryCriticReview"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Source evidence or disposition changed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Propose or review evidence-linked suggestions without changing source memories"
+      }
+    },
+    "/v1/memories/multimodal": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryMediaReferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryMediaReference"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Archived workspace IDs are reserved"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Store media metadata without fetching or processing any content"
+      }
+    },
+    "/v1/memories/multimodal/{reference_id}": {
+      "delete": {
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete the owned reference and derived content"
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryMediaInference"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Archived workspace IDs are reserved"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read the authorized derived image description"
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "reference_id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/v1/memories/multimodal/infer": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryMediaInferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryMediaInference"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Conflicting request state"
+          },
+          "422": {
+            "description": "Invalid data, alias or missing consent"
+          },
+          "429": {
+            "description": "Inference budget or capacity reached"
+          },
+          "501": {
+            "description": "The installation has no approved route for this operation"
+          },
+          "502": {
+            "description": "The media provider failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Describe a consented PNG or JPEG through the configured Emberpath alias"
+      }
+    },
     "/v1/memories/preferences/reconcile": {
       "post": {
         "requestBody": {
@@ -8609,6 +10907,37 @@
           }
         ],
         "summary": "Search memories"
+      }
+    },
+    "/v1/memory-options": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryOptions"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Archived workspace IDs are reserved"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List visible memory tags, agents and allowed values (memories:read)"
       }
     },
     "/v1/peers/{peerId}/conclusions": {
@@ -8792,6 +11121,47 @@
         "summary": "Run queue job"
       }
     },
+    "/v1/queue/jobs/{id}/runbook": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryQueueRunbook"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Archived workspace IDs are reserved"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read a permitted job and available actions without running work"
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
     "/v1/queue/operations/{id}": {
       "get": {
         "responses": {
@@ -8883,6 +11253,109 @@
           }
         ],
         "summary": "Read permitted queue status and jobs"
+      }
+    },
+    "/v1/reasoning/providers": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryProviders"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Archived workspace IDs are reserved"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Emberpath aliases authorized for this principal"
+      }
+    },
+    "/v1/reasoning/providers/compare": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryComparisonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryComparison"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or workspace membership required"
+          },
+          "409": {
+            "description": "Conflicting request state"
+          },
+          "422": {
+            "description": "Invalid data, alias or missing consent"
+          },
+          "429": {
+            "description": "Inference budget or capacity reached"
+          },
+          "501": {
+            "description": "The installation has no approved route for this operation"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Compare a consented prompt across approved Emberpath aliases"
+      }
+    },
+    "/v1/restore": {
+      "post": {
+        "deprecated": true,
+        "responses": {
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator permission required"
+          },
+          "501": {
+            "description": "Use isolated host recovery"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Use isolated host recovery"
       }
     },
     "/v1/sessions": {

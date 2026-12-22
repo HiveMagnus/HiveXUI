@@ -3,17 +3,17 @@
   "product": "ardentstudio-browser",
   "version": 1,
   "repository": "https://github.com/HiveMagnus/ArdentStudio",
-  "revision": "1abcb435ef02007d43b85035cb2686e437db3fcb",
+  "revision": "820c6d41f9a766311ecc23914a0f561b08de2bac",
   "files": [
     {
       "path": "browser.ts",
       "source": "src/shared/browser.ts",
-      "sha256": "c1b409adf8b74de4a3f87abd027f924934bd744a47ed48eda76f4a36991ee394"
+      "sha256": "d12e317366c65c7eb5a2c9119a474aa0e1b375841636bbb852f2bfc2b7b1a3c3"
     },
     {
       "path": "openapi-browser.json",
       "source": "docs/openapi-browser.json",
-      "sha256": "4dc125bc32145c0addbc5183669ec1e46497fed1a570d3247b89a0680c667d23"
+      "sha256": "c1de12fcbbe44a519eb26275423cffa4265b3248ce95b6d1901d18cf0a24ac41"
     }
   ]
 }
