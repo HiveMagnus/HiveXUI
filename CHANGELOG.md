@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Review Word deliverables as final text with headings and tables. Select one paragraph or
+  table-cell passage to add a comment. Download the original when a preview is unavailable.
+
 - The Actors screen reads enrollment and receipts from Oathweave without refreshing unrelated Emberpath data. Counts show each linked service.
 - Governor skips skills marked as drafts when scheduling jobs and refuses to resume jobs for those drafts.
 

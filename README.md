@@ -488,9 +488,13 @@ module, which Magnus enrolls in HiveMem as its own Oathweave service identity (t
 no HiveMem token), installs the synthetic HiveSkills skill the bootstrap publishes from Agent Studio,
 applies a model change from Agent Studio's draft, and watches Magnus renew the agent's HiveMem
 credential: the stack issues one-hour credentials (`STUDIO_E2E_HIVEMEM_HOURS`), and the spec makes
-one due and restarts Magnus, whose renewal job runs at start. The only fixture is the model:
+one due and restarts Magnus, whose renewal job runs at start. The stack uses a fixture model in
 `e2e/stack/model/server.mjs`, a deterministic OpenAI-compatible streaming server with scripted
-replies and mission tool calls. Every secret and certificate is generated per run.
+replies and mission tool calls. The recovery test also arms a one-use fixture in the disposable
+node’s Ardent user service. It stops that gateway on either side of a synthetic write, checks its
+restart, verifies that the task waits for an operator, then confirms exactly one effect after
+a repeated decision request. The fixture is never loaded by a product image. Every secret and
+certificate is generated per run.
 
 ```bash
 npm run e2e:stack -- up      # build the images (once), start, enroll the node, deploy two agents
@@ -500,8 +504,8 @@ npm run e2e:stack -- down    # remove the stack's containers, volumes and run di
 
 Docker with Compose is required; without it the specs are skipped, so `npm run e2e` stays green
 where Docker is unavailable. `STUDIO_E2E_REQUIRED=1` makes it a gate instead: missing Docker, a stack
-that does not start (whose containers are then removed) and any skipped spec fail the run. A scenario
-declared with `test.fixme` (not written yet) is listed as not implemented and does not fail it. The
+that does not start (whose containers are then removed) and any skipped spec fail the run. This includes
+scenarios declared with `test.fixme`. The
 `Real-stack end-to-end` workflow (`.github/workflows/e2e-stack.yml`) runs it that way nightly and on
 demand, building the stack from every product's default branch. The token renewal check waits out
 one access token lifetime (15 minutes by default); `STUDIO_E2E_ACCESS_TTL=120` when starting a stack
