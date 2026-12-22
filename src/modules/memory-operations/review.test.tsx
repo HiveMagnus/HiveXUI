@@ -27,14 +27,14 @@ beforeEach(() => {
   stubBrowser();
   send.mockReset().mockImplementation(async (path, method, body) => {
     if (path === '/capabilities') return { critic: 'review-v1', provider_comparison: 'emberpath-v1', multimodal: 'inference-v1' };
-    if (path === '/capabilities/operations') return { operations: [{ id: 'http-backup', state: 'unavailable', routes: [], effect: 'Use host backup' }] };
+    if (path === '/capabilities/operations') return { operations: [{ id: 'media', state: 'partial', routes: [], effect: 'Saved descriptions' }, { id: 'http-backup', state: 'unavailable', routes: [], effect: 'Use host backup' }] };
     if (path === '/reasoning/providers') return { providers: ['alpha', 'beta'], media_provider: 'vision', max_output_tokens: 128 };
     if (path === '/reasoning/providers/compare') return { results: [{ provider: 'alpha', status: 'ok', text: 'Example answer', usage: null },
       { provider: 'beta', status: 'failed' }] };
     if (path === '/memories/record') return record;
     if (path === '/memories/critic/review') return body && 'decision' in body ? { ...review, status: 'approved' } : review;
     if (path === '/memories/multimodal') return reference;
-    if (path === '/memories/multimodal/infer') return { ...reference, provider: 'vision', text: 'A test card', usage: null,
+    if (path === '/memories/multimodal/infer' || (path.endsWith(reference.reference_id) && !method)) return { ...reference, provider: 'vision', text: 'A test card', usage: null,
       source_sha256: 'a'.repeat(64), created_at: '2026-01-01' };
     if (method === 'DELETE' && path.endsWith(reference.reference_id)) return null;
     throw Error('Unexpected memory request');
@@ -98,4 +98,48 @@ it('rejects oversized files locally, requires consent, and removes the derived d
   await click(button('Confirm removal'));
   expect(send).toHaveBeenLastCalledWith('/memories/multimodal/' + reference.reference_id, 'DELETE');
   expect(page.container.textContent).not.toContain('A test card');
+});
+
+it('opens an owned description without provider access and closes it without a write', async () => {
+  page = await mount(<MemoryReview profile={{ ...profile, role: 'agent', scopes: ['memories:read'] }} workspace="demo" />);
+  const field = page.container.querySelectorAll('input');
+  await type(field[field.length - 1], reference.reference_id);
+  await click(button('Open saved description'));
+  expect(send).toHaveBeenLastCalledWith('/memories/multimodal/' + reference.reference_id);
+  expect(page.container.textContent).toContain('A test card');
+  expect(button('Remove reference')).toBeUndefined();
+  expect(button('Describe image')).toBeUndefined();
+  await click(button('Close reference'));
+  expect(page.container.textContent).not.toContain('A test card');
+  expect(send.mock.calls.some(([, method]) => method)).toBe(false);
+  expect(send).not.toHaveBeenCalledWith('/reasoning/providers');
+});
+
+it('refuses malformed IDs and never displays or deletes a mismatched saved description', async () => {
+  page = await mount(<MemoryReview profile={profile} workspace="another" />);
+  const input = page.container.querySelector('input[type=file]')!.closest('section')!.querySelector('input')!;
+  await type(input, '../other');
+  expect(button('Open saved description')?.disabled).toBe(true);
+  await type(input, reference.reference_id);
+  await click(button('Open saved description'));
+  expect(page.container.textContent).not.toContain('A test card');
+  expect(button('Remove reference')).toBeUndefined();
+  expect(page.container.querySelector('[role=alert]')).toBeTruthy();
+});
+
+it('recovers a lost inference response using the original reference without resubmitting an image', async () => {
+  page = await mount(<MemoryReview profile={profile} workspace="demo" />);
+  const input = page.container.querySelector('input[type=file]')!;
+  Object.defineProperty(input, 'files', { value: [new File(['abc'], 'example.png', { type: 'image/png' })] });
+  await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
+  await click(page.container.querySelectorAll('input[type=checkbox]')[3]);
+  send.mockResolvedValueOnce(reference).mockRejectedValueOnce(Error('Interrupted'));
+  await click(button('Describe image')); await settle(25);
+  expect(page.container.textContent).toContain(reference.reference_id);
+  expect(button('Describe image')?.disabled).toBe(true);
+  await click(button('Open saved description'));
+  expect(page.container.textContent).toContain('A test card');
+  expect(send.mock.calls.filter(([, method]) => method === 'POST')).toHaveLength(2);
+  await click(button('Remove reference')); await click(button('Confirm removal'));
+  expect(send).toHaveBeenLastCalledWith('/memories/multimodal/' + reference.reference_id, 'DELETE');
 });

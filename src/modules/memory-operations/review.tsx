@@ -149,7 +149,7 @@ const encode = (file: File) => new Promise<string>((resolve, reject) => {
   reader.readAsDataURL(file);
 });
 
-function Media({ workspace, catalog, busy, run }: ProviderControls) {
+function Media({ workspace, profile, provider, busy, run }: Controls & { provider: string | undefined }) {
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -157,13 +157,24 @@ function Media({ workspace, catalog, busy, run }: ProviderControls) {
   }, []);
   const [file, setFile] = useState<File>();
   const [consent, setConsent] = useState(false);
-  const [reference, setReference] = useState<MemoryMediaReference>();
+  const [lookup, setLookup] = useState('');
+  const [reference, setReference] = useState<Pick<MemoryMediaReference, 'reference_id' | 'media_type' | 'workspace_id'>>();
   const [description, setDescription] = useState<MemoryMediaInference>();
   const [removing, setRemoving] = useState(false);
   const [generation, setGeneration] = useState(0);
   const valid = file && file.size > 0 && file.size <= 512 * 1024 && ['image/png', 'image/jpeg'].includes(file.type);
+  const requestedId = MemoryMediaInferenceSchema.shape.reference_id.safeParse(lookup.trim());
+  async function reopen() {
+    const id = reference?.reference_id ?? requestedId.data;
+    if (!id) return;
+    const saved = MemoryMediaInferenceSchema.parse(await memoryRequest('/memories/multimodal/' + segment(id)));
+    if (saved.reference_id !== id || saved.workspace_id !== workspace || (reference && reference.media_type !== saved.media_type))
+      throw Error('Could not confirm the saved image description.');
+    if (!active.current) return;
+    setReference(saved); setDescription(saved); setConsent(false); setRemoving(false);
+  }
   async function describe() {
-    if (!consent || !valid) return;
+    if (!provider || !consent || !valid) return;
     setConsent(false);
     const data = await encode(file);
     if (!active.current) return;
@@ -174,33 +185,44 @@ function Media({ workspace, catalog, busy, run }: ProviderControls) {
     setReference(ref);
     const response = MemoryMediaInferenceSchema.parse(await memoryRequest('/memories/multimodal/infer', 'POST',
       MemoryMediaInferenceRequestSchema.parse({ reference_id: ref.reference_id, data_base64: data, consent: true })));
-    if (response.reference_id !== ref.reference_id || response.workspace_id !== workspace || response.provider !== catalog.media_provider)
+    if (response.reference_id !== ref.reference_id || response.workspace_id !== workspace || response.provider !== provider || response.media_type !== ref.media_type)
       throw Error('Could not confirm the image description.');
     setDescription(response);
+  }
+  function clear() {
+    setDescription(undefined); setReference(undefined); setRemoving(false); setFile(undefined); setConsent(false);
+    setLookup(''); setGeneration(value => value + 1);
   }
   async function remove() {
     if (!reference) return;
     const response = await memoryRequest('/memories/multimodal/' + segment(reference.reference_id), 'DELETE');
     if (response !== null) throw Error('Removal unconfirmed.');
-    setDescription(undefined); setReference(undefined); setRemoving(false); setFile(undefined); setConsent(false);
-    setGeneration(value => value + 1);
+    clear();
   }
-  return <Panel title="Describe an image">
-    <Field label="PNG or JPEG up to 512 KiB"><input key={generation} type="file" accept="image/png,image/jpeg"
-      disabled={busy || !!reference} onChange={e => { setConsent(false); setFile(e.target.files?.[0]); }} /></Field>
-    {file && !valid && <p role="alert">Choose a nonempty PNG or JPEG up to 512 KiB.</p>}
-    {!description && <>
-      <Toggle label={'Send this image to ' + catalog.media_provider + ' through Emberpath and save the description'}
+  return <Panel title="Image descriptions">
+    {!reference && !file && <Field label="Saved image reference">
+      <TextInput disabled={busy} value={lookup} onChange={setLookup} />
+    </Field>}
+    {!description && (!file || reference) && <Button disabled={busy || (!reference && !requestedId.success)}
+      onClick={() => run(reopen)}>Open saved description</Button>}
+    {provider && !description && !lookup && <>
+      <Field label="PNG or JPEG up to 512 KiB"><input key={generation} type="file" accept="image/png,image/jpeg"
+        disabled={busy || !!reference} onChange={e => { setConsent(false); setFile(e.target.files?.[0]); }} /></Field>
+      {file && !valid && <p role="alert">Choose a nonempty PNG or JPEG up to 512 KiB.</p>}
+      <Toggle label={'Send this image to ' + provider + ' through Emberpath and save the description'}
         disabled={busy || !valid} checked={consent} onChange={setConsent} />
       <Button disabled={busy || !valid || !consent} onClick={() => run(describe)}>Describe image</Button>
     </>}
     {reference && <>
       <p>Reference <code>{reference.reference_id}</code></p>
-      {description && <p>{description.text}</p>}
-      {removing && <p>This will delete the reference and its saved description.</p>}
-      <Button disabled={busy} variant="danger" onClick={() => removing ? run(remove) : setRemoving(true)}>
-        {removing ? 'Confirm removal' : 'Remove reference'}</Button>
-      {removing && <Button disabled={busy} onClick={() => setRemoving(false)}>Cancel</Button>}
+      {description && <><p>{description.text}</p><small>{description.provider} · {description.created_at}</small></>}
+      {!removing && <Button disabled={busy} onClick={clear}>Close reference</Button>}
+      {memoryCan(profile, 'memories:write') && <>
+        {removing && <p>This will delete the reference and its saved description.</p>}
+        <Button disabled={busy} variant="danger" onClick={() => removing ? run(remove) : setRemoving(true)}>
+          {removing ? 'Confirm removal' : 'Remove reference'}</Button>
+        {removing && <Button disabled={busy} onClick={() => setRemoving(false)}>Cancel</Button>}
+      </>}
     </>}
   </Panel>;
 }
@@ -247,8 +269,8 @@ export function MemoryReview({ profile, workspace }: Props) {
     {capabilities && <Review {...controls} />}
     {canCompare && capabilities?.provider_comparison === 'emberpath-v1' && catalog && catalog.providers.length >= 2 &&
       <Compare {...controls} catalog={catalog} />}
-    {canDescribe && capabilities?.multimodal === 'inference-v1' && catalog?.media_provider &&
-      <Media {...controls} catalog={catalog} />}
+    {memoryCan(profile, 'memories:read') && operations?.operations.some(item => item.id === 'media' && item.state !== 'unavailable') &&
+      <Media {...controls} provider={canDescribe && capabilities?.multimodal === 'inference-v1' ? catalog?.media_provider ?? undefined : undefined} />}
     {operations && <Panel title="Operation availability">
       {operations.operations.map(item => <details key={item.id}>
         <summary>{item.id} · {item.state}</summary><p>{item.effect}</p>
