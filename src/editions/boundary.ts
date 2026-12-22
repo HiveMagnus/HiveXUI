@@ -19,7 +19,7 @@ export const EDITION_EXCLUDES: Readonly<Record<Edition, readonly string[]>> = {
   suite: [],
   // The pages of the products that run on Agent servers: Emberpath, HiveMem, HiveSkills, ChatterMost.
   ops: [
-    'src/pages/actors', 'src/pages/routers', 'src/pages/providers', 'src/pages/provider-form', 'src/pages/routing', 'src/pages/testing', 'src/pages/traces', 'src/pages/keys', 'src/pages/audit',
+    'src/pages/routers', 'src/pages/providers', 'src/pages/provider-form', 'src/pages/routing', 'src/pages/testing', 'src/pages/traces', 'src/pages/keys', 'src/pages/audit',
     'src/pages/memory-dashboard', 'src/modules/workspaces/', 'src/modules/memory-operations/', 'src/modules/engineering-memory/',
     'src/modules/skills/',
     'src/modules/chat/',
