@@ -455,7 +455,7 @@ With `magnus` in `products`, the fleet pages are the module at `/fleet`, signed 
 like every other product. See `src/modules/magnus/PORTING.md`.
 
 The module reads Magnus per-node credentials from Magnus 3.0.0 through Magnus 4. The vendored browser
-contract comes from the Magnus skill draft update at `10b3f2fd83e2d9c2758e94a0520c815dc19147b0` and includes reviewed Lucent provisioning,
+contract comes from the Magnus runbook revision update at `61ed867f115957d8afef5deb7134db8956bb87a6` and includes reviewed Lucent provisioning,
 the Emberpath client key routes and the captured-skill review routes.
 Nodes has a Node key column and, for
 administrators and operators, a Node credentials panel: the `NODE_AUTH_MODE` in force and whether it
@@ -570,3 +570,11 @@ and disappears with a notice when Oathweave answers 404 (passwordless sign-in tu
 
 Ask usage questions and share examples in [Hive Discussions](https://github.com/HiveMagnus/Hive/discussions).
 For a reproducible bug, [open an issue in HiveXUI](https://github.com/HiveMagnus/HiveXUI/issues/new/choose).
+
+### Proposing a generated runbook
+
+From an anomaly, select an enabled rule and optionally a generated runbook revision.
+Check the target and revision digest. The signed approval bridge presents the server's
+fixed command and its recovery limits for the final decision. Editing the draft
+invalidates approval. The execution list shows the plan, status and evidence.
+The UI cannot grant execution permission or turn a draft into a runnable shell file.

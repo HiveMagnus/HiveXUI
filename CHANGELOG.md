@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Anomaly remediation can attach a generated runbook revision to the exact
+  proposal. The execution list directs operators to the signed approval bridge.
+
 - Memory operations shows the server's capabilities, job runbooks and evidence-linked review.
   Provider comparisons and image descriptions require explicit permission and consent.
   Engineering memory marks private projects as local-only.
