@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## [0.32.0]
+
+- Chat supports PDF and Word document uploads. Documents stay download-only in
+  the conversation and file views. Existing image previews remain available.
+- When you decline a sign-in request, the verified application receives the
+  cancellation so it can close the request.
+
 - Register a Hive node with its HTTPS origin. Independent machines keep a separate,
   explicit management port. Invalid addresses no longer fall back to a direct listener.
 
