@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Memory operations shows the server's capabilities, job runbooks and evidence-linked review.
+  Provider comparisons and image descriptions require explicit permission and consent.
+  Engineering memory marks private projects as local-only.
+
 - The Actors screen reads enrollment and receipts from Oathweave without refreshing unrelated Emberpath data. Counts show each linked service.
 - Governor skips skills marked as drafts when scheduling jobs and refuses to resume jobs for those drafts.
 
