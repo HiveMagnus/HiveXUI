@@ -12,3 +12,11 @@ describe('the Issue key link', () => {
     expect(issueRequest('')).toBe('');
   });
 });
+
+it('round trips the client inference policy without enabling external processing implicitly', async () => {
+  const { clientKeySchema } = await import('../../contracts/emberpath-model-admin.generated');
+  expect(clientKeySchema.parse({ name: 'fixture' }).metadata.allowShadowDecision).toBeUndefined();
+  const metadata = { restrictedInference: true, allowedModels: ['sample'], allowedProviders: ['local'], allowShadowDecision: false };
+  expect(clientKeySchema.parse({ name: 'fixture', metadata }).metadata).toEqual(metadata);
+  expect(clientKeySchema.safeParse({ name:'fixture', metadata: { allowShadowDecision:'yes' } }).success).toBe(false);
+});

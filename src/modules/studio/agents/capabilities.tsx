@@ -10,7 +10,8 @@ import { channelLabel, displayValue, profileHref, taskIsFinal } from '../../magn
 import { SettingsForm, SkillList } from '../../magnus/pages/agents/ardent/profile/editors';
 import { SkillCatalog } from '../../magnus/pages/agents/ardent/profile/skill-catalog';
 import { skillListKey, skillStates } from '../../magnus/pages/agents/ardent/profile/skill-catalog-logic';
-import { channelsSchema, peersSchema, revisionedTextSchema, skillsSchema, taskListSchema } from '../../magnus/pages/agents/ardent/schemas';
+import { AgentAccessReport } from '../../magnus/pages/agents/ardent/profile/access';
+import { channelsSchema, peersSchema, statusSchema, revisionedTextSchema, skillsSchema, taskListSchema } from '../../magnus/pages/agents/ardent/schemas';
 import { StudioLink } from '../link';
 import { projectHref } from '../routes';
 import { installCatalogSkill } from './api';
@@ -208,8 +209,14 @@ function TasksPanel({ context }: { context: AgentContext }) {
 }
 
 export function CapabilitiesTab({ context }: { context: AgentContext }) {
+  const status = useMagnusResource(signal => readResource(context.nodeId, context.profileId, 'status', statusSchema, signal), [context.agentRef]);
   return (
     <div className="page-stack">
+      <Panel title="Agent access" className="min-w-0" actions={<ScopeBadge scope="global" />}>
+        <Loaded resource={status} title="Agent access could not be read from the node">
+          {data => <AgentAccessReport access={data.access} />}
+        </Loaded>
+      </Panel>
       <SkillsPanel context={context} />
       <ModelPanel context={context} />
       <div className="agent-columns">

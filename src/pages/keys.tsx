@@ -79,6 +79,14 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
   const [mode, setMode] = useState<KeyDrawerMode | null>(null);
   const [name, setName] = useState('');
   const [metadataText, setMetadataText] = useState('{}');
+  const policy = (() => {
+    try { return parseMetadataInput(metadataText); } catch { return null; }
+  })();
+  const updatePolicy = (change: Record<string, unknown>) => {
+    if (policy) setMetadataText(JSON.stringify({ ...policy, ...change }, null, 2));
+  };
+  const restricted = policy?.restrictedInference === true;
+  const shadowBlocked = restricted || Array.isArray(policy?.allowedModels) || Array.isArray(policy?.allowedProviders) || policy?.tracePrivacy === 'metadata-only';
   const [enabled, setEnabled] = useState(true);
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<{ name: string; apiKey: string } | null>(null);
@@ -137,6 +145,14 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
       return;
     }
 
+    if (restricted && [metadata.allowedModels, metadata.allowedProviders].some(list => !Array.isArray(list) || !list.length)) {
+      toast.error('Allowlist required', 'Set both allowedModels and allowedProviders in the metadata.');
+      return;
+    }
+    if (shadowBlocked && metadata.allowShadowDecision === true) {
+      toast.error('Conflicting access settings', 'Turn off external classification for restricted keys.');
+      return;
+    }
     const trimmedName = name.trim();
     if (trimmedName.length < 2) {
       toast.error('Name required', 'Key name must be at least 2 characters');
@@ -285,7 +301,19 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
             <Field label="Enabled">
               <Toggle checked={enabled} onChange={setEnabled} label="Enable this key immediately" />
             </Field>
-            <div className="inline-actions"><Button onClick={() => { try { setMetadataText(JSON.stringify({ ...parseMetadataInput(metadataText), tracePrivacy: 'metadata-only' }, null, 2)); } catch { toast.error('Invalid metadata'); } }}>Use metadata-only traces</Button></div>
+            <Field label="Inference permissions" hint="Restricted requests allow text and local functions. List the provider IDs or slugs in allowedProviders and the resolved models in allowedModels below.">
+              <Toggle label="Restrict inference" checked={restricted} disabled={!policy}
+                onChange={value => updatePolicy(value ? { restrictedInference: true, allowShadowDecision: false,
+                  allowedModels: policy?.allowedModels ?? [], allowedProviders: policy?.allowedProviders ?? [] } : { restrictedInference: false })} />
+            </Field>
+            <Field label="External classification" hint={shadowBlocked ? 'Key restrictions prevent external classification.' : 'Allows eligible text and tool definitions to be sent to TypeSafe or OpenRouter when shadow classification is configured, even for local models.'}>
+              <Toggle label="Allow Jev shadow classification" checked={policy?.allowShadowDecision === true}
+                disabled={!policy || (shadowBlocked && policy.allowShadowDecision !== true)}
+                onChange={value => updatePolicy({ allowShadowDecision: value })} />
+            </Field>
+            <div className="inline-actions">
+              <Button disabled={!policy} onClick={() => updatePolicy({ tracePrivacy: 'metadata-only', allowShadowDecision: false })}>Use metadata-only traces</Button>
+            </div>
         {usageError && <p role="alert">{usageError}</p>}
         {usage !== null && <Panel title="Usage and budgets" eyebrow="Null cost means price or usage is unknown"><JsonBlock value={usage} /></Panel>}
         <Field label="Metadata" hint='Optional JSON object e.g. {"owner":"my-api","environment":"prod"}'>

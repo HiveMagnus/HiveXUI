@@ -596,3 +596,18 @@ Check the target and revision digest. The signed approval bridge presents the se
 fixed command and its recovery limits for the final decision. Editing the draft
 invalidates approval. The execution list shows the plan, status and evidence.
 The UI cannot grant execution permission or turn a draft into a runnable shell file.
+
+### Agent access and inference policy
+
+Open **Fleet → Ardent → Overview** or **Agent Studio → Capabilities** for a profile.
+Both read the running profile's authenticated status through Magnus. The report
+distinguishes configured service origins and credential purposes from the tools
+selected on the last task in each context. Older runtimes have no report.
+Native extensions share the profile process. Read-only Codex settings apply
+to the model session and do not isolate these extensions.
+
+In the Emberpath client-key editor, **Restrict inference** requires model and
+provider allowlists in metadata. Include the resolved model. **Allow Jev shadow
+classification** authorizes processing by an external service, even for local
+model routes. Restricting either list or selecting metadata-only traces disables
+that option. Update Emberpath before using the new metadata fields.
