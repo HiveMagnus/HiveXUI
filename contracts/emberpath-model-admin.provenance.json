@@ -2,9 +2,9 @@
   "schema": 1,
   "product": "emberpath-model-admin",
   "contractVersion": 1,
-  "productVersion": "2.16.0",
+  "productVersion": "2.17.0",
   "repository": "https://github.com/HiveMagnus/Emberpath",
-  "revision": "06bb1332ddc32075d851bd2e7d234105f80ea9d0",
+  "revision": "a16dd248aa6b06060482184dcd2f796050b0a3d8",
   "source": "src/contracts/model-admin.ts",
-  "sha256": "4d7fa165084b9d21cc3a3433fe6efb97dcf41aebae808d9ac325ec59be836aa7"
+  "sha256": "0be042152c31cf47e6e9ffe90f2f87a5b66757cc688c74a84fc5f41e7712241e"
 }

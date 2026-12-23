@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccess, configureEndpoint } from '../../../../../lib/transport';
 import { sessionStore } from '../../../session-store';
 import { click, mount, settle, stubApi, stubBrowser, type Mounted } from '../../../test-dom';
+import { statusSchema } from './schemas';
 import ArdentProfilePage from './profile/page';
 
 const runtime = vi.hoisted(() => ({ studio: true }));
@@ -50,6 +51,7 @@ afterEach(async () => {
 describe('Open in Studio on an Ardent profile', () => {
   it('opens the agent in Agent Studio, which closes back to this page', async () => {
     const root = await load();
+    expect(root.textContent).toContain('Access report unavailable');
     const link = studioLink(root);
     expect(link?.getAttribute('href')).toBe('/studio/agents/node-1~lead');
     await click(link);
@@ -71,4 +73,14 @@ describe('Open in Studio on an Ardent profile', () => {
     expect(root.textContent).toContain('Magnus Ardent / lead');
     expect(studioLink(root)).toBeUndefined();
   });
+});
+
+it('discards invalid access reports and keeps the legacy status usable', () => {
+  const status = statusSchema.parse({ backend: 'codex', access: {
+    mode: 'unrestricted', isolation: 'codex-read-only', extensions: [], memory_scope: null,
+    credentials: ['codex-account'], contexts: [],
+    destinations: [{ service: 'model', origin: 'https://example.com/private?value=fixture' }],
+  } });
+  expect(status.backend).toBe('codex');
+  expect(status.access).toBeUndefined();
 });
