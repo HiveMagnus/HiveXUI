@@ -468,8 +468,8 @@ management port defaults to 4100.
 With `magnus` in `products`, the fleet pages are the module at `/fleet`, signed in through Oathweave
 like every other product. See `src/modules/magnus/PORTING.md`.
 
-The module reads Magnus per-node credentials from Magnus 3.0.0 through Magnus 4. The vendored browser
-contract comes from the Magnus runbook revision update at `61ed867f115957d8afef5deb7134db8956bb87a6` and includes reviewed Lucent provisioning,
+The module reads Magnus per-node credentials from Magnus 3.0.0 through Magnus 5.2.0. The vendored browser
+contract comes from Magnus 5.2.0 at `e81369378627409170a18a0be5c58bbe25387c50` and includes reviewed Lucent provisioning,
 the Emberpath client key routes and the captured-skill review routes.
 Nodes has a Node key column and, for
 administrators and operators, a Node credentials panel: the `NODE_AUTH_MODE` in force and whether it

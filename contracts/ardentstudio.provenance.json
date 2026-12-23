@@ -3,7 +3,7 @@
   "product": "ardentstudio-browser",
   "version": 1,
   "repository": "https://github.com/HiveMagnus/ArdentStudio",
-  "revision": "820c6d41f9a766311ecc23914a0f561b08de2bac",
+  "revision": "5f12a91e317934f3f3f58488e61f1a6a869a8fd6",
   "files": [
     {
       "path": "browser.ts",

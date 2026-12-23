@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## [0.33.0]
+
+- Show Ardent access in Fleet and Studio so operators can review the permissions
+  an agent will receive before assigning work.
+- Edit Emberpath key restrictions and keep invalid key metadata visible after
+  identity verification so an administrator can correct it.
+- Refresh the Ardent client and the browser contracts for Emberpath, Oathweave,
+  Magnus and ArdentStudio.
+
 ## [0.32.0]
 
 - Chat supports PDF and Word document uploads. Documents stay download-only in
