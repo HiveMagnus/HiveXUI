@@ -83,7 +83,8 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
     try { return parseMetadataInput(metadataText); } catch { return null; }
   })();
   const updatePolicy = (change: Record<string, unknown>) => {
-    if (policy) setMetadataText(JSON.stringify({ ...policy, ...change }, null, 2));
+    if (!policy) { toast.error('Invalid metadata'); return; }
+    setMetadataText(JSON.stringify({ ...policy, ...change }, null, 2));
   };
   const restricted = policy?.restrictedInference === true;
   const shadowBlocked = restricted || Array.isArray(policy?.allowedModels) || Array.isArray(policy?.allowedProviders) || policy?.tracePrivacy === 'metadata-only';
@@ -312,7 +313,7 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
                 onChange={value => updatePolicy({ allowShadowDecision: value })} />
             </Field>
             <div className="inline-actions">
-              <Button disabled={!policy} onClick={() => updatePolicy({ tracePrivacy: 'metadata-only', allowShadowDecision: false })}>Use metadata-only traces</Button>
+              <Button onClick={() => updatePolicy({ tracePrivacy: 'metadata-only', allowShadowDecision: false })}>Use metadata-only traces</Button>
             </div>
         {usageError && <p role="alert">{usageError}</p>}
         {usage !== null && <Panel title="Usage and budgets" eyebrow="Null cost means price or usage is unknown"><JsonBlock value={usage} /></Panel>}
