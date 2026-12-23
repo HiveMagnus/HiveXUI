@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "product": "Oathweave",
-  "version": "2.13.0",
+  "version": "2.15.1",
   "source": "product-owned docs/browser-contracts.ts",
   "license": "Apache-2.0",
-  "sha256": "f831631a798fd014466f2ae615f8ee48c2782d7de996e9cb828af151c971cd84",
-  "sourceCommit": "5266f5482458e200171bea8d92c0e42c1165eec8"
+  "sha256": "274291b0d0bb000bdcaed4f283c56f130f9e956c88ff295e00ba25ce09a8e7ba",
+  "sourceCommit": "cbf692b79860a00aa9613a2d65ed6f4601b494bc"
 }
