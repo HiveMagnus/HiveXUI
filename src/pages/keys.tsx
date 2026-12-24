@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { clientKeyMetadataSchema } from '@contracts/emberpath-model-admin.generated';
 import { adminApi } from '../lib/api';
 import { useStore } from '../lib/store';
 import { useToast } from '../components/toast';
@@ -30,17 +31,16 @@ import { describeApiError } from '@lib/api-error';
 
 type KeyDrawerMode = 'create' | 'edit';
 
-function metadataToText(metadataJson?: string | null): string {
-  if (!metadataJson) return '{}';
+export function metadataEditor(key: Pick<ClientKey, 'metadataJson' | 'metadataRevision'>) {
+  const text = key.metadataJson ?? '{}';
   try {
-    const parsed = JSON.parse(metadataJson) as Record<string, unknown>;
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return JSON.stringify(parsed, null, 2);
-    }
+    const metadata = parseMetadataInput(text);
+    const managed = Object.keys(metadata).filter(field => !Object.hasOwn(clientKeyMetadataSchema.shape, field));
+    const editable = Object.fromEntries(Object.entries(metadata).filter(([field]) => !managed.includes(field)));
+    return { text: JSON.stringify(editable, null, 2), managed, blocked: managed.length > 0 && !key.metadataRevision };
   } catch {
-    // keep raw value for manual repair
+    return { text, managed: [], blocked: true };
   }
-  return metadataJson;
 }
 
 function parseMetadataInput(input: string): Record<string, unknown> {
@@ -92,6 +92,7 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<{ name: string; apiKey: string } | null>(null);
   const [target, setTarget] = useState<ClientKey | null>(null);
+  const existing = target ? metadataEditor(target) : null;
   const [deleting, setDeleting] = useState(false);
   const usageGeneration = useRef(0);
   const [usage, setUsage] = useState<unknown>(null);
@@ -112,7 +113,7 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
     void adminApi.clientKeyUsage(key.id).then((value) => { if (generation === usageGeneration.current) setUsage(value); }).catch((error: unknown) => { if (generation === usageGeneration.current) setUsageError(describeApiError(error, 'Usage unavailable')); });
     setMode('edit');
     setName(key.name);
-    setMetadataText(metadataToText(key.metadataJson));
+    setMetadataText(metadataEditor(key).text);
     setEnabled(key.enabled);
     setCreated(null);
     setTarget(key);
@@ -146,7 +147,16 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
       return;
     }
 
-    if (restricted && [metadata.allowedModels, metadata.allowedProviders].some(list => !Array.isArray(list) || !list.length)) {
+    if (existing?.blocked) {
+      toast.error('Policy editing unavailable', 'Check the stored metadata and Emberpath version before saving.');
+      return;
+    }
+    if (Object.keys(metadata).some(field => !Object.hasOwn(clientKeyMetadataSchema.shape, field))) {
+      toast.error('Unsupported metadata field', 'Only editable policy fields can be submitted.');
+      return;
+    }
+    const denyAll = [metadata.allowedModels, metadata.allowedProviders].every(list => Array.isArray(list) && list.length === 0);
+    if (restricted && !denyAll && [metadata.allowedModels, metadata.allowedProviders].some(list => !Array.isArray(list) || !list.length)) {
       toast.error('Allowlist required', 'Set both allowedModels and allowedProviders in the metadata.');
       return;
     }
@@ -163,7 +173,8 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
     setSaving(true);
     try {
       if (mode === 'edit' && target) {
-        await adminApi.updateClientKey(target.id, { name: trimmedName, enabled, metadata });
+        await adminApi.updateClientKey(target.id, { name: trimmedName, enabled, metadata,
+          ...(target.metadataRevision ? { ifMetadataRevision: target.metadataRevision } : {}) });
         toast.success('API key updated', 'Changes were saved.');
         closeDrawer();
       } else {
@@ -317,6 +328,10 @@ export function KeysPage({ currentUser }: { currentUser: AdminUser | null }) {
             </div>
         {usageError && <p role="alert">{usageError}</p>}
         {usage !== null && <Panel title="Usage and budgets" eyebrow="Null cost means price or usage is unknown"><JsonBlock value={usage} /></Panel>}
+        {existing?.blocked && <p role="alert">This key needs valid metadata and an Emberpath version that preserves managed fields before its policy can be edited.</p>}
+        {!!existing?.managed.length && <p>Emberpath retains these read-only fields on the server — {existing.managed.join(', ')}.</p>}
+        {restricted && Array.isArray(policy?.allowedModels) && policy.allowedModels.length === 0 &&
+          <p role="status">An empty allowlist blocks inference and model discovery.</p>}
         <Field label="Metadata" hint='Optional JSON object e.g. {"owner":"my-api","environment":"prod"}'>
               <TextArea value={metadataText} onChange={setMetadataText} rows={7} placeholder="{}" />
             </Field>
