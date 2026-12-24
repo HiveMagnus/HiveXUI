@@ -20,3 +20,20 @@ it('round trips the client inference policy without enabling external processing
   expect(clientKeySchema.parse({ name: 'fixture', metadata }).metadata).toEqual(metadata);
   expect(clientKeySchema.safeParse({ name:'fixture', metadata: { allowShadowDecision:'yes' } }).success).toBe(false);
 });
+
+it('keeps server-managed attribution out of editable fields and holds legacy edits', async () => {
+  const { metadataEditor } = await import('./keys');
+  const { clientKeyUpdateSchema } = await import('../../contracts/emberpath-model-admin.generated');
+  const metadataJson = JSON.stringify({ actorId: 'owner', consumer: 'service', future: { private: true },
+    allowedModels: [], allowedProviders: [], restrictedInference: true, tracePrivacy: 'metadata-only' });
+  expect(metadataEditor({metadataJson}).blocked).toBe(true);
+  expect(metadataEditor({metadataJson:'broken'}).blocked).toBe(true);
+  const revision = 'a'.repeat(64);
+  const view = metadataEditor({metadataJson, metadataRevision:revision});
+  expect(view.blocked).toBe(false);
+  expect(view.managed).toEqual(['actorId','consumer','future']);
+  expect(clientKeyUpdateSchema.parse({metadata: JSON.parse(view.text),ifMetadataRevision:revision})).toEqual({
+    metadata:{ allowedModels:[],allowedProviders:[],restrictedInference:true,tracePrivacy:'metadata-only' },ifMetadataRevision:revision
+  });
+  expect(clientKeyUpdateSchema.safeParse({metadata: {actorId:'other'}}).success).toBe(false);
+});

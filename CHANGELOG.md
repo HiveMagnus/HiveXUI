@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.33.1]
+
+- Keep server-managed identity and enrollment fields out of the key editor. Use the Emberpath metadata revision to prevent stale writes. Show when both allowlists block inference.
+
 ## [0.33.0]
 
 - Show Ardent access in Fleet and Studio so operators can review the permissions
