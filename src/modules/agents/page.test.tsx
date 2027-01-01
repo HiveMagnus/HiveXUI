@@ -299,6 +299,23 @@ describe('the Skills tab (HiveSkills and Magnus)', () => {
     expect(text(await open(sources({ skillTargets: async () => { throw forbidden(); } }), 'skills'))).toContain('Not visible to your role');
   });
 
+  it('reads Hermes skills without querying the Ardent endpoint', async () => {
+    const profileSkills = vi.fn();
+    const panel = await open(sources({
+      identity: async () => identity({ runtime: 'hermes' }),
+      profileSkills,
+      hermesProfile: async () => ({
+        id: 'h1', installationId: 'i1', name: 'lead', description: '', profileHome: '', isDefault: false, providerSummary: null, modelSummary: null,
+        distribution: null, gatewayStatus: 'running', apiServerEnabled: false, apiServerHost: '', apiServerPort: null, apiServerKeyConfigured: false,
+        capabilities: {}, envStatus: {}, metadata: {}, lastSyncedAt: null, createdAt: T1, updatedAt: T1,
+        inventory: { skills: [{ slug: 'review-notes', enabled: false }], skipped: 0 },
+      }),
+    }), 'skills');
+    expect(text(panel)).toContain('review-notes');
+    expect(panel.querySelector('[aria-label="Skills on this profile"] tbody')?.textContent).toContain('Disabled');
+    expect(profileSkills).not.toHaveBeenCalled();
+  });
+
   it('hides Ardent profile skills from a role that may not see them', async () => {
     const panel = await open(sources({ identity: async () => { throw notFound(); }, role: async () => 'VIEWER' }), 'skills');
     expect(text(panel)).toContain('Magnus shows Ardent profiles to its ADMIN role only');

@@ -4,6 +4,7 @@ import { ProductLocation, remoteProduct } from '@lib/product-location';
 import { createContext, useContext, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpRight, Bot } from 'lucide-react';
 import { Badge, Button, buttonClass, DataTable, EmptyState, LoadingRows, PageHeader, Panel, ResourceError, Select, statusTone, TabPanel, Tabs, TextInput, type DataTableColumn } from '@ui';
+import { HermesSkillList } from '../../components/hermes-skills';
 import { RouteLink } from '../../components/route-link';
 import { HiveApiError } from '../../lib/api-error';
 import { formatTime, relativeTime } from '../../lib/format';
@@ -600,6 +601,24 @@ function SkillTargets({ sources, agent }: { sources: AgentSources; agent: AgentR
 }
 
 function ProfileSkills({ sources, agent, identity }: { sources: AgentSources; agent: AgentRef; identity: IdentityState }) {
+  if (identity.state === 'resolved' && identity.identity.runtime === 'hermes') {
+    return <HermesSkills sources={sources} agent={agent} />;
+  }
+  return <ArdentSkills sources={sources} agent={agent} identity={identity} />;
+}
+
+function HermesSkills({ sources, agent }: { sources: AgentSources; agent: AgentRef }) {
+  const profile = useLoad((signal) => sources.hermesProfile(agent.nodeId, agent.profile, signal), [agent.agentRef, sources]);
+  return (
+    <Panel title="Installed on this profile" eyebrow="Magnus" description={`Hermes skills for ${agent.profile}`}>
+      <Loaded load={profile} product="magnus" what="this profile's skills">
+        {(found) => <HermesSkillList key={agent.agentRef} inventory={found?.inventory ?? null} />}
+      </Loaded>
+    </Panel>
+  );
+}
+
+function ArdentSkills({ sources, agent, identity }: { sources: AgentSources; agent: AgentRef; identity: IdentityState }) {
   const ardent = identity.state === 'resolved' && identity.identity.runtime === 'ardent';
   const skills = useLoad(ardent ? (signal) => sources.profileSkills(agent.nodeId, agent.profile, signal) : null, [ardent, agent.agentRef, sources]);
   return (
@@ -609,7 +628,7 @@ function ProfileSkills({ sources, agent, identity }: { sources: AgentSources; ag
       ) : identity.state === 'hidden' ? (
         <Forbidden>Magnus shows Ardent profiles to its ADMIN role only.</Forbidden>
       ) : !ardent ? (
-        <EmptyState compact title="No per-profile skills" message={identity.state === 'resolved' ? 'Magnus reports skills for Ardent profiles only.' : 'Magnus has not named this agent.'} />
+        <EmptyState compact title="No per-profile skills" message="Magnus has not named this agent." />
       ) : (
         <Loaded load={skills} product="magnus" what="this profile's skills">
           {(list) => (

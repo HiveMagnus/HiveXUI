@@ -17,9 +17,9 @@ import { enableSystemUpdates } from '../shared/system-updates';
 import type { AskRequest } from './ask';
 import { AgentSelfUpgradeBadge, UpgradeReadinessBadge, UpgradeReadinessPanel } from './badges';
 import { GpuTelemetryCard } from './gpu-card';
-import { HermesCard, SkillsDrawer } from './hermes-card';
+import { HermesCard } from './hermes-card';
 import { NodeMetricsChart } from './metrics-chart';
-import { cockpitLink, detectedSkills, findInstallation, formatBytes, parseServices, parseSystemUpdates, parseWazuh } from './node-data';
+import { cockpitLink, findInstallation, formatBytes, parseServices, parseSystemUpdates, parseWazuh } from './node-data';
 import { NodePersonalityCard } from './personality-card';
 import { DiskCard, ForecastCard, Row, ServiceChecksCard, SystemUpdatesCard, WazuhCard } from './posture-cards';
 import { QuickCommandBar } from './quick-commands';
@@ -71,7 +71,6 @@ export default function NodeDetailPage() {
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [assigning, setAssigning] = useState(false);
-  const [skillsOpen, setSkillsOpen] = useState(false);
   const [pending, setPending] = useState<AskRequest | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [enabling, setEnabling] = useState(false);
@@ -79,7 +78,6 @@ export default function NodeDetailPage() {
 
   const health = healthResource.data?.data ?? null;
   const installation = useMemo(() => (node ? findInstallation(hermesResource.data?.data ?? [], node) : null), [hermesResource.data, node]);
-  const skills = useMemo(() => (installation ? detectedSkills(installation) : []), [installation]);
 
   if (!node) {
     if (nodeResource.loading) {
@@ -244,7 +242,7 @@ export default function NodeDetailPage() {
             </FxPanel>
             {/* Absent on a Magnus older than per-node credentials: then there is nothing to show. */}
             {node.nodeCredential ? <NodeCredentialCard nodeId={node.id} nodeName={node.name} credential={node.nodeCredential} agentVersion={node.agent?.version ?? null} onChanged={refreshNode} /> : null}
-            {hermes ? <HermesCard installation={installation} skills={skills} onShowSkills={() => setSkillsOpen(true)} /> : null}
+            {hermes ? <HermesCard installation={installation} /> : null}
             <ServiceChecksCard services={parseServices(health?.services)} />
           </div>
           <div className="page-stack min-w-0">
@@ -260,7 +258,6 @@ export default function NodeDetailPage() {
       {canDelete ? <NodeDangerOperations key={node.id} node={node} onUnenrolled={() => router.push('/nodes')} /> : null}
 
       {terminal && terminalOpen ? <Suspense fallback={null}><TerminalPanel key={node.id} nodeId={node.id} nodeName={node.name} onClose={() => setTerminalOpen(false)} /></Suspense> : null}
-      <SkillsDrawer open={skillsOpen} nodeName={node.name} skills={skills} onClose={() => setSkillsOpen(false)} />
       <EditNodeDrawer node={editing ? node : null} onClose={() => setEditing(false)} onSaved={refreshNode} />
       <AssignRoleDrawer
         node={assigning ? node : null}

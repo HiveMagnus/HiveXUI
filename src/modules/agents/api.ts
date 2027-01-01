@@ -4,6 +4,7 @@
 // trusted: an older release that ignores it answers with everything, so each filtered read checks
 // support first and reports `unsupported` rather than showing another agent's records as this one's.
 import { z } from 'zod';
+import type { SkillInventory } from '@lib/hermes-skills';
 import { MemoryBrowseResponseSchema, MemorySearchRequestSchema, MemorySearchResponseSchema, MemoryStatsSchema } from '@contracts/hivemem.generated';
 import { tracePageSchema, traceReadSchema } from '@contracts/emberpath-model-admin.generated';
 import { TargetSchema } from '@contracts/hiveskills.generated';
@@ -20,7 +21,7 @@ import { securityCall } from '../security/lib/security-api';
 
 export type AgentIdentity = z.infer<typeof agentIdentityResponseSchema>['data'];
 export type NodeDetail = z.infer<typeof nodeDetailResponseSchema>['data'];
-export type HermesProfile = z.infer<typeof hermesProfilesResponseSchema>['data'][number];
+export type HermesProfile = z.infer<typeof hermesProfilesResponseSchema>['data'][number] & { inventory?: SkillInventory | null };
 export type ProjectSummary = z.infer<typeof listProjectsResponseSchema>['projects'][number];
 export type MemoryRecord = z.infer<typeof MemoryBrowseResponseSchema>['memories'][number];
 export type MemoryStats = z.infer<typeof MemoryStatsSchema>;

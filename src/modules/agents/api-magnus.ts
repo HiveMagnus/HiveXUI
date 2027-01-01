@@ -1,6 +1,7 @@
 // Agent 360's reads from Magnus: who the agent is, its node and profile, and what the profile
 // reports through Magnus. Only an edition with Magnus imports this file (src/editions).
 import { agentIdentityResponseSchema, hermesInstallationsResponseSchema, hermesProfilesResponseSchema, nodeDetailResponseSchema } from '@contracts/magnus/browser';
+import { profileInventory } from '@lib/hermes-skills';
 import { magnus, segment } from '../magnus/api/client';
 import { readInstallation, readResource } from '../magnus/pages/agents/ardent/api';
 import { executionTaskListSchema, skillsSchema } from '../magnus/pages/agents/ardent/schemas';
@@ -19,8 +20,12 @@ async function hermesProfile(nodeId: string, profile: string, signal: AbortSigna
     magnus.get('/orchestra/installations', hermesInstallationsResponseSchema, { signal }),
     magnus.get('/orchestra/profiles', hermesProfilesResponseSchema, { signal }),
   ]);
-  const onNode = new Set(installations.data.filter((installation) => installation.nodeId === nodeId).map((installation) => installation.id));
-  return profiles.data.find((entry) => entry.name === profile && onNode.has(entry.installationId)) ?? null;
+  for (const installation of installations.data) {
+    if (installation.nodeId !== nodeId || installation.status === 'not_installed') continue;
+    const found = profiles.data.find((entry) => entry.name === profile && entry.installationId === installation.id);
+    if (found) return { ...found, inventory: profileInventory(installation, found) };
+  }
+  return null;
 }
 
 export const magnusSources = {
