@@ -86,7 +86,7 @@ function buildImages() {
     if (imageExists(tag) && process.env.STUDIO_E2E_REBUILD !== '1') continue;
     if (!existsSync(context)) throw new Error(`Missing checkout ${context}; set STUDIO_E2E_PRODUCTS_ROOT`);
     say(`building ${tag} from ${context}`);
-    const result = spawnSync('docker', ['build', '-q', '-f', file.startsWith('/') ? file : join(context, file), '-t', tag, context], { stdio: ['ignore', 'ignore', 'inherit'] });
+    const result = spawnSync('docker', ['build', '-q', ...(context === hivexui ? ['--build-arg', 'EDITION=suite'] : []), '-f', file.startsWith('/') ? file : join(context, file), '-t', tag, context], { stdio: ['ignore', 'ignore', 'inherit'] });
     if (result.status !== 0) throw new Error(`docker build failed for ${tag}`);
   }
 }

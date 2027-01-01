@@ -35,7 +35,12 @@ jobs:
           "$directory/rg" --version
           printf '%s\n' "$directory" >> "$GITHUB_PATH"
       - run: npm ci
-      - run: npm run build
+      - name: Verify the default Ops build and the full accessibility fixture
+        run: |
+          npm run build
+          grep -Fq 'data-edition="ops"' dist/index.html
+          HIVEXUI_EDITION=suite npm run build
+          grep -Fq 'data-edition="suite"' dist/index.html
       - run: npm run check:bundle
       - name: Build the Ops and Agents editions and check their bundles
         run: npm run check:editions

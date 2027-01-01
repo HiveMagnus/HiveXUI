@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Breaking distribution change.** Publish Ops and Agents images only. Builds
+  default to Ops. Keep existing full image digests for recovery. To build the
+  compatibility fixture explicitly, select `HIVEXUI_EDITION=suite`.
+
 ## [0.34.0]
 
 - Inspect installed skills and their enabled status for each Hermes profile in

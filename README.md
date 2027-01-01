@@ -89,24 +89,43 @@ infrastructure credentials. Configure HTTPS and API routing in a separate ingres
 
 ### Editions
 
-One source tree builds three UIs. `HIVEXUI_EDITION` chooses at build time, and the image takes the
-same choice as the build argument `EDITION`:
+Starting with the next release after 0.34.0, the release workflow publishes two images.
+Read the **Ops edition** and **Agents edition** entries in the release notes and pin
+the digest for each server. Automation that reads the former single `Image` entry
+must select the matching edition. Existing full-image tags and digests stay in place.
+
+Use `HIVEXUI_EDITION` for a source build or the `EDITION` build argument for Docker.
 
 | Edition | Name shown | Screens | Image |
 | --- | --- | --- | --- |
-| `suite` (default) | HiveXUI | Every product in one UI | `hivexui` |
-| `ops` | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Agent servers, Magnus, Studio, Oathweave, Actors, Embermend, Cindertrace | `hivexui-ops` |
+| `suite` | HiveXUI | Legacy test and recovery builds | Previous `hivexui` digests only |
+| `ops` (default) | Hive:Magnus Ops | Installation, Setup, Software, Incidents, Agent servers, Magnus, Studio, Oathweave, Actors, Embermend, Cindertrace | `hivexui-ops` |
 | `agents` | Hive:Magnus Agents | Installation, Setup, Software, Emberpath, HiveMem, HiveSkills, ChatterMost | `hivexui-agents` |
 
 Agent 360, Search, the Inbox, API Docs and Settings are in every edition, each over the products
 its edition has. A product outside the edition never shows, even when `runtime.json` configures it.
 
 ```bash
-npm run build                          # the suite edition, into dist/
-HIVEXUI_EDITION=ops npm run build      # one other edition, into dist/
+npm run build                          # Ops, into dist/
+HIVEXUI_EDITION=agents npm run build   # Agents, into dist/
 npm run check:editions                 # build Ops and Agents into dist-editions/ and check their size
 docker build --build-arg EDITION=agents -t hivexui-agents .
 ```
+
+An existing full-edition installation should keep its exact digest until the operator
+has verified the two destinations, enrollment and credential recovery. For standalone
+Cindertrace use the product's managed upgrade. Preserve its local sign-in and gateway.
+Do not repoint the old image tag or change authenticated runtime `mode: "suite"`.
+
+For local Hive ingress tests, keep the image name and edition together. Build in this
+checkout, then run the test from the matching Hive checkout with its ingress image.
+
+| Test | Build here | Selection in Hive |
+| --- | --- | --- |
+| Ops ingress | `docker build -t hivexui-ops:candidate .` | `HIVEXUI_TEST_IMAGE=hivexui-ops:candidate npm run test:suite:ingress` |
+| Full compatibility and mixed Oathweave/Emberpath fixtures | `docker build --build-arg EDITION=suite -t hivexui:candidate .` | Keep the fixture's default `hivexui:candidate` |
+
+For a local full build without Docker, run `HIVEXUI_EDITION=suite npm run build`.
 
 Each edition is a folder under `src/editions` with the same files: its route table, its names and
 the few places where shared code reaches into one product. Shared code imports them as
@@ -116,41 +135,32 @@ holds a page its edition must not have (`src/editions/boundary.ts`).
 Hive 4 installs these editions: a tenant runs the Ops edition on its one Ops server and the Agents
 edition on each Agent server (`./hive.sh install --kind ops` or `--kind agents`). On the Ops
 server, **Agent servers** creates join tokens, approves join requests and assigns access. An Agent
-server's UI signs in through the Ops server (see [runtime.json](#runtimejson)). The suite edition
-serves Hive 3 suite installations until they move to Ops and Agent servers with the Hive suite 3
-split migration.
+server's UI signs in through the Ops server (see [runtime.json](#runtimejson)). For a historical Hive 3
+installation, keep the original full image, signed controller, configuration and backup together.
+The [Suite 3 split procedure is retired](https://github.com/HiveMagnus/Hive/blob/v4.3.0/deployment/SPLIT_MIGRATION.md).
+A new tenant needs fresh Ops and Agent installations.
 
 ### runtime.json
 
-Mount a public `/usr/share/nginx/html/runtime.json` in the static container:
+Mount a public `/usr/share/nginx/html/runtime.json` in the static container.
+For the default Ops image, list the installed Ops products and their registered clients.
+This minimal example enables Oathweave and Magnus.
 
 ```json
 {
   "schema": 1,
+  "edition": "ops",
+  "mode": "suite",
   "products": {
-    "emberpath": "/api/emberpath",
     "oathweave": "/api/oathweave",
-    "hivemem": "/api/hivemem",
-    "hiveskills": "/api/hiveskills",
-    "cindertrace": "/api/cindertrace",
-    "chattermost": "/api/chattermost",
-    "magnus": "/api/magnus",
-    "ardentstudio": "/api/ardentstudio",
-    "embermend": "/api/embermend"
+    "magnus": "/api/magnus"
   },
   "identity": {
     "issuer": "https://identity.example.com",
     "apiPrefix": "/api/oathweave",
     "clients": {
-      "emberpath": "hivexui-emberpath",
       "oathweave": "hivexui-oathweave",
-      "hivemem": "hivexui-hivemem",
-      "hiveskills": "hivexui-hiveskills",
-      "cindertrace": "hivexui-cindertrace",
-      "chattermost": "hivexui-chattermost",
-      "magnus": "hivexui-magnus",
-      "ardentstudio": "hivexui-ardentstudio",
-      "embermend": "hivexui-embermend"
+      "magnus": "hivexui-magnus"
     }
   }
 }
@@ -163,8 +173,7 @@ is, so an Ops server cannot come up with the Agents UI by mistake. Without it, a
 Write `"edition"` only for an `ops` or `agents` installation. A `suite` installation's
 `runtime.json` must not carry it: every HiveXUI image older than this field reads `runtime.json`
 strictly and refuses to start on a key it does not know, so a suite installation that carried
-`"edition"` could not roll back to an earlier image. The Ops and Agents images have no earlier
-version to roll back to.
+`"edition"` could not roll back to an earlier image. Keep each configuration with its matching edition.
 
 An optional `"trial": true` marks a trial that runs both servers on one machine. Every screen, sign-in
 included, then says that they share the machine and are not isolated. Leave it out everywhere else:
@@ -202,7 +211,7 @@ store): no product ever receives a person's password. A `mode: "legacy"` runtime
 sign in with a password through Emberpath's native console API, now shows **Configure Oathweave
 browser sign-in** instead of a sign-in form: add the `identity` block above (the installation's
 `IAM_BROWSER_ISSUER`, its Oathweave API prefix and a public client per product) and reload. The
-legacy `links.magnus` runtime key is accepted and ignored for one release.
+legacy `links.magnus` runtime key is validated and stripped when reading older configurations. New installations use local Fleet navigation.
 
 ### Re-authentication (step-up)
 

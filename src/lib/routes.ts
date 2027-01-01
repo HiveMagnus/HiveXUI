@@ -1,24 +1,23 @@
 // The one table of every screen this build of HiveXUI shows. The sidebar, the command palette, the
 // breadcrumb, page titles, deep links and the page renderer are all derived from it. The entries
 // are in src/editions: one file per product (sections/), put together per edition, and `@edition`
-// is the edition being built (HIVEXUI_EDITION; `suite` by default). Adding a screen means adding
+// is the edition being built (HIVEXUI_EDITION; `ops` by default). Adding a screen means adding
 // one entry to its product's section. Every component is a dynamic import, so this file adds no
 // page code to the main chunk and tests can import it without loading any page.
 import { ROUTES as EDITION_ROUTES } from '@edition/routes';
-import type { ROUTES as SUITE_ROUTES } from '../editions/suite/routes';
+import type { ROUTES as OPS_ROUTES } from '../editions/ops/routes';
+import type { ROUTES as AGENT_ROUTES } from '../editions/agents/routes';
 import type { AGENT_PAGES, CINDERTRACE_PAGES, STUDIO_PAGES } from './route-pages';
 import { fill, joinPath, routeAddress, withQuery, type LinkParams, type ScreenRoute, type SubRoute } from './route-table';
 
 export * from './route-table';
 export { AGENT_PAGES, AGENT_SOURCES, CINDERTRACE_PAGES, SECURITY_PREFIX, STUDIO_PAGES } from './route-pages';
 
-/**
- * This edition's screens. The types are the suite's, which has every screen: a narrower edition
- * lacks some of them at run time, so look a route up with `routeFor` and expect undefined.
- */
-export const ROUTES: typeof SUITE_ROUTES = EDITION_ROUTES;
-
-export type ViewKey = (typeof SUITE_ROUTES)[number]['id'];
+// Every supported destination belongs to at least one split edition. Import only
+// their types. The selected build remains the only source of runtime routes.
+type Destination = (typeof OPS_ROUTES)[number] | (typeof AGENT_ROUTES)[number];
+export const ROUTES = EDITION_ROUTES;
+export type ViewKey = Destination['id'];
 export type IamViewKey = Extract<ViewKey, `iam-${string}`>;
 
 const BY_ID = new Map<string, ScreenRoute>(ROUTES.map((route) => [route.id, route]));
@@ -27,10 +26,10 @@ export const routeFor = (view: string): ScreenRoute | undefined => BY_ID.get(vie
 
 /** Screens of each product that `linkTo` can address. */
 export interface LinkScreens {
-  hive: Exclude<Extract<(typeof SUITE_ROUTES)[number], { product: 'hive' }>['id'], 'agents'>;
-  oathweave: Extract<(typeof SUITE_ROUTES)[number], { product: 'oathweave' }>['id'];
-  emberpath: Extract<(typeof SUITE_ROUTES)[number], { product: 'emberpath' }>['id'];
-  hivemem: Extract<(typeof SUITE_ROUTES)[number], { product: 'hivemem' }>['id'];
+  hive: Exclude<Extract<Destination, { product: 'hive' }>['id'], 'agents'>;
+  oathweave: Extract<Destination, { product: 'oathweave' }>['id'];
+  emberpath: Extract<Destination, { product: 'emberpath' }>['id'];
+  hivemem: Extract<Destination, { product: 'hivemem' }>['id'];
   hiveskills: 'skills' | 'skills-signatures';
   embermend: 'embermend';
   chattermost: 'chat';

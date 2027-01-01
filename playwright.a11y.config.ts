@@ -12,7 +12,7 @@ export default defineConfig({
   timeout: 60_000,
   reporter: [['list']],
   webServer: {
-    command: process.env.HIVEXUI_A11Y_PREBUILT === '1' ? preview : `npx vite build --logLevel warn && ${preview}`,
+    command: process.env.HIVEXUI_A11Y_PREBUILT === '1' ? preview : `HIVEXUI_EDITION=suite npx vite build --logLevel warn && ${preview}`,
     url: `http://127.0.0.1:${PORT}/`,
     timeout: 240_000,
     reuseExistingServer: false,

@@ -13,11 +13,11 @@ import { BRAND as opsBrand } from './src/editions/ops/brand';
 import { BRAND as suiteBrand } from './src/editions/suite/brand';
 
 /**
- * The edition this build is: `suite` (the default: every product in one UI), `ops` or `agents`.
+ * The edition this build is: `ops` (default), `agents`, or the explicit `suite` test fixture.
  * `@edition` resolves to its folder under src/editions, so a bundle holds only its own edition's
  * screens and names. See src/editions/types.ts.
  */
-const edition: Edition = parseEdition(process.env.HIVEXUI_EDITION);
+const edition: Edition = parseEdition(process.env.HIVEXUI_EDITION ?? (process.env.VITEST ? 'suite' : undefined));
 const BRANDS: Record<Edition, Brand> = { suite: suiteBrand, ops: opsBrand, agents: agentsBrand };
 
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!);
