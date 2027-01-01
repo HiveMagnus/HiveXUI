@@ -187,11 +187,11 @@ export function PdfCompare({ before, after, labels }: { before: Content; after: 
 }
 
 function DocxCompare({ before, after, labels }: { before: Revision; after: Revision; labels: [string, string] }) {
-  const left = useDocx(before.id);
-  const right = useDocx(after.id);
+  const left = useDocx(before.id, before.blob_sha256);
+  const right = useDocx(after.id, after.blob_sha256);
   if (left.status === 'loading' || right.status === 'loading') return <LoadingRows rows={6} />;
   if (left.status !== 'ready' || right.status !== 'ready')
-    return <EmptyState compact title="Word revisions can't be compared yet" message="Comparing Word documents needs the Studio service's Word codec, which isn't installed. Download both revisions to compare them." />;
+    return <EmptyState compact title="Word comparison is unavailable" message="One or both previews could not be loaded. Download both revisions to compare them." />;
   const text = (document: typeof left.document) => document.paragraphs.map((paragraph) => paragraph.text).join('\n\n');
   return <TextCompare before={text(left.document)} after={text(right.document)} labels={labels} />;
 }

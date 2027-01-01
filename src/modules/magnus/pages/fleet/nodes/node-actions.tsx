@@ -5,6 +5,7 @@ import { magnus, segment } from '../../../api/client';
 import { errorMessage } from '../../../api/errors';
 import { useMagnusSession } from '../../../session';
 import { ActionConfirm } from '../../../ui/action-confirm';
+import { hiveNodeEndpoint, independentNodeEndpoint } from './registration';
 import { parseTags, type NodeRow } from './nodes-api';
 
 const splitTags = (value: string) => value.split(',').map((tag) => tag.trim()).filter(Boolean);
@@ -65,6 +66,9 @@ export function RegisterNodeDrawer({ open, onClose, onRegistered }: { open: bool
   const [name, setName] = useState('');
   const [hostname, setHostname] = useState('');
   const [port, setPort] = useState('4100');
+  const [hiveServer, setHiveServer] = useState(true);
+  const [origin, setOrigin] = useState('');
+  const endpoint = hiveServer ? hiveNodeEndpoint(origin) : independentNodeEndpoint(hostname, port);
   const [os, setOs] = useState('linux');
   const [arch, setArch] = useState('x86_64');
   const [tags, setTags] = useState('');
@@ -74,6 +78,8 @@ export function RegisterNodeDrawer({ open, onClose, onRegistered }: { open: bool
     setName('');
     setHostname('');
     setPort('4100');
+    setHiveServer(true);
+    setOrigin('');
     setOs('linux');
     setArch('x86_64');
     setTags('');
@@ -81,16 +87,16 @@ export function RegisterNodeDrawer({ open, onClose, onRegistered }: { open: bool
   }
   async function register(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim() || !hostname.trim()) return;
+    if (saving || !name.trim() || !endpoint) return;
     setSaving(true);
     setError('');
     try {
       await magnus.post('/nodes/register', registerNodeResponseSchema, {
         body: {
           name: name.trim(),
-          hostname: hostname.trim(),
-          ipAddress: hostname.trim(),
-          port: Number(port) || 4100,
+          hostname: endpoint.hostname,
+          ipAddress: endpoint.hostname,
+          port: endpoint.port,
           os,
           arch,
           tags: splitTags(tags),
@@ -107,20 +113,34 @@ export function RegisterNodeDrawer({ open, onClose, onRegistered }: { open: bool
     }
   }
   return (
-    <Drawer open={open} title="Register node" eyebrow="A node already running the agent" onClose={onClose}>
+    <Drawer open={open} title="Register node" eyebrow="Node connection" onClose={() => { reset(); onClose(); }}>
       <form className="grid gap-4" onSubmit={(event) => void register(event)}>
         <Field label="Node name"><TextInput value={name} onChange={setName} placeholder="web-server-01" required /></Field>
-        <Field label="FQDN or hostname"><TextInput value={hostname} onChange={setHostname} placeholder="node-1.example.com" required /></Field>
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="Port"><TextInput type="number" value={port} onChange={setPort} /></Field>
+        <Field label="Connection">
+          <Select value={hiveServer ? 'hive' : 'independent'} options={[
+            { value: 'hive', label: 'Hive server' },
+            { value: 'independent', label: 'Independent machine' },
+          ]} onChange={value => { setHiveServer(value === 'hive'); setError(''); }} />
+        </Field>
+        {hiveServer ? <>
+          <Field label="Server HTTPS origin" hint="Use the enrolled Agent server address or the Ops management address, including its custom HTTPS port.">
+            <TextInput value={origin} onChange={setOrigin} placeholder="https://agent.example.com" required />
+          </Field>
+          {endpoint ? <p role="status">Signed callbacks to {endpoint.hostname} on port {endpoint.port}</p> :
+            origin && <p role="alert">Enter an HTTPS hostname with an optional console port. Leave out paths, credentials and the private node port.</p>}
+        </> : <>
+          <Field label="FQDN or hostname"><TextInput value={hostname} onChange={setHostname} placeholder="node-1.example.com" required /></Field>
+          <Field label="Agent port"><TextInput type="number" value={port} onChange={setPort} required /></Field>
+        </>}
+        <div className="grid grid-cols-2 gap-3">
           <Field label="OS"><Select value={os} onChange={setOs} options={OS_OPTIONS} /></Field>
           <Field label="Architecture"><Select value={arch} onChange={setArch} options={ARCH_OPTIONS} /></Field>
         </div>
         <Field label="Tags" hint="A comma-separated list"><TextInput value={tags} onChange={setTags} placeholder="web, production, us-east" /></Field>
         <FormError message={error} />
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" loading={saving} disabled={!name.trim() || !hostname.trim()}>Register node</Button>
+          <Button type="button" variant="ghost" onClick={() => { reset(); onClose(); }}>Cancel</Button>
+          <Button type="submit" variant="primary" loading={saving} disabled={!name.trim() || !endpoint}>Register node</Button>
         </div>
       </form>
     </Drawer>

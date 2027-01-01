@@ -1,8 +1,8 @@
 import { listAllNodes } from '../../fleet/nodes/nodes-api';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Clock, Pause, Play, Plus, RefreshCw, Server, SlidersHorizontal, Terminal, Trash2 } from 'lucide-react';
-import { cronCreateResponseSchema, cronDeleteResponseSchema, cronListResponseSchema, cronUpdateResponseSchema, nodeListResponseSchema, skillListItemSchema, skillListResponseSchema } from '@contracts/magnus/browser';
-import { z } from 'zod';
+import { cronCreateResponseSchema, cronDeleteResponseSchema, cronListResponseSchema, cronUpdateResponseSchema, nodeListResponseSchema, skillListResponseSchema } from '@contracts/magnus/browser';
+import type { z } from 'zod';
 import { Badge, Button, ConfirmDialog, Drawer, EmptyState, Field, IconButton, PageHeader, Select, StatusDot, statusTone, TextInput, LoadingRows, ResourceError } from '@ui';
 import { formatTime } from '@lib/format';
 import { cn } from '@lib/cn';
@@ -17,11 +17,7 @@ import { AI_JOB_PREFIX, createJobBody, CUSTOM_SCHEDULE, DEFAULT_SCHEDULE, descri
 
 type Job = z.output<typeof cronListResponseSchema>['data'][number];
 type NodeOption = z.output<typeof nodeListResponseSchema>['data'][number];
-// Keep older servers compatible until the pinned Magnus export includes the optional draft flag.
-const skillCatalog = skillListResponseSchema.extend({
-  data: z.array(skillListItemSchema.extend({ draft: z.boolean().optional() })),
-});
-type Skill = z.output<typeof skillCatalog>['data'][number];
+type Skill = z.output<typeof skillListResponseSchema>['data'][number];
 
 function AddJobDrawer({ open, nodes, skills, onClose, onCreated }: { open: boolean; nodes: readonly NodeOption[]; skills: readonly Skill[]; onClose: () => void; onCreated: () => void }) {
   const [name, setName] = useState('');
@@ -92,7 +88,7 @@ export default function OperationsPage() {
   const canWrite = can(WRITE_ROLES);
   const jobs = useMagnusResource((signal) => magnus.get('/cron', cronListResponseSchema, { signal }));
   const nodes = useMagnusResource(listAllNodes);
-  const skills = useMagnusResource((signal) => magnus.get('/skills', skillCatalog, { signal }));
+  const skills = useMagnusResource((signal) => magnus.get('/skills', skillListResponseSchema, { signal }));
   const catalog = skills.error || skills.refreshing ? undefined : skills.data?.data;
   const available = catalog?.filter(item => !item.draft) ?? [];
   // Governor creates commands with this exact prefix. Pausing and deleting remain available.

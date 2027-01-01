@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Bot, Server } from 'lucide-react';
+import { Server } from 'lucide-react';
 import { Badge, EmptyState, PageHeader, LoadingRows, ResourceError, Fact } from '@ui';
 import { cn } from '@lib/cn';
 import { errorMessage } from '../../../../api/errors';
@@ -7,6 +7,7 @@ import { HERMES_POLL_MS } from '../../../../api/rate-gate';
 import { useMagnusResource } from '../../../../api/use-resource';
 import { FxPanel, PageItem } from '../../../../effects';
 import { useSearchParams } from '../../../../navigation';
+import { ProfileSkills } from '../profile-skills';
 import { useMagnusSession } from '../../../../session';
 import { HermesStatus, HiveMemTokenStatus, installLabel, isDetected, readInstallations, synced } from '../shared';
 
@@ -48,11 +49,10 @@ export default function HermesInstallationsPage() {
                       <Fact label="Memory"><Badge tone={configuration?.hiveMemConfigured ? 'success' : 'warning'}>{configuration?.hiveMemConfigured ? 'HiveMem active' : 'not configured'}</Badge><HiveMemTokenStatus configuration={configuration} /></Fact>
                       <Fact label="OpenAI runtime"><Badge tone={configuration?.openaiRuntime === 'codex_app_server' ? 'success' : 'warning'}>{configuration?.openaiRuntime === 'codex_app_server' ? 'Codex app-server' : 'Hermes default'}</Badge></Fact>
                     </div>
-                    {installation.profiles?.length ? (
-                      <div className="flex flex-wrap gap-2">
-                        {installation.profiles.slice(0, 6).map((profile) => <span key={profile.id} className="inline-flex items-center gap-1 rounded-chip border border-border px-2 py-1 text-xs text-text-muted"><Bot className="size-3" />{profile.name}</span>)}
-                      </div>
-                    ) : null}
+                    <div className="grid gap-2">
+                      <h4 className="m-0 text-sm font-medium">Skills by profile</h4>
+                      <ProfileSkills installation={installation} />
+                    </div>
                     {configuration ? <p className="m-0 text-xs text-text-muted">Magnus Hermes plugins: adapter required for upstream Hermes Agent plugin compatibility.</p> : null}
                   </div>
                 </FxPanel>

@@ -1,5 +1,5 @@
 // Deterministic OpenAI-compatible streaming model for the Studio end-to-end stack.
-// It is the stack's only fixture: every other service is built from source. Replies are
+// The recovery spec also arms an isolated fixture tool in the node. Replies are
 // scripted per Studio role and request, streamed as chat-completion SSE chunks, and may
 // call Ardent's mission tools (team_ask_user, team_propose_decision, team_handoff,
 // artifact_write, document_render). Synthetic content only.
@@ -128,6 +128,10 @@ const rules = [
   { role: 'lead_researcher', match: /^Revision request/m, steps: [
     tool('artifact_write', { name: 'research-report.md', mime: 'text/markdown', text: researchMarkdown(true) }),
     text('Revised the report: the summary now cites recovery rates [S2].')] },
+  { role: 'lead_researcher', match: /Word field report/i, steps: [
+    tool('document_render', { name: 'field-report.docx', format: 'docx',
+      source_markdown: '# Forest survey\n\nThree stands of birch were recorded.\n\n| Plot | Height |\n| --- | --- |\n| North | 42 m |\n| South | 38 m |' }),
+    text('The field report is attached.')] },
   { role: 'lead_researcher', match: /large survey map/i, steps: [
     tool('artifact_write', { name: 'survey-map.svg', mime: 'image/svg+xml', text: '@large-map' }),
     text('The large survey map of the recycling sites is attached.')] },
@@ -160,6 +164,13 @@ function plan(body) {
     && !(message.tool_calls ?? []).every(call => call.function?.name === 'mission_context_item')).length;
   const rule = rules.find(item => item.role === role && item.match.test(request));
   const offered = new Set((body.tools ?? []).map(entry => entry.function?.name));
+  const probe = /Studio recovery probe ([a-f0-9]{32})/.exec(request);
+  if (probe && role === 'lead_researcher' && offered.has('fixture_write')) {
+    const calls = messages.slice(index + 1).flatMap(message => message.tool_calls ?? []).filter(call => call.function?.name === 'fixture_write');
+    const declined = messages.slice(index + 1).some(message => message.role === 'tool' && content(message).includes('NOT_APPLIED'));
+    if (!calls.length || (calls.length === 1 && declined)) return tool('fixture_write', { token: probe[1] });
+    return text('The recovery probe finished.');
+  }
   // A tool the agent is not given is a step the model would not take.
   const steps = (rule?.steps ?? [text(role ? `Noted. (${role})` : 'Noted.')]).filter(item => !item.tool || offered.has(item.tool));
   const next = steps[step] ?? text('Done.');

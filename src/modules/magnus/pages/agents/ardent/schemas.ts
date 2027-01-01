@@ -147,7 +147,35 @@ export const executionTaskListSchema = z.object({ tasks: z.array(executionTaskSc
 export const taskEventSchema = z.object({ sequence: z.number(), kind: z.string(), detail: z.unknown(), created_ms: z.number() });
 export type ArdentTaskEvent = z.output<typeof taskEventSchema>;
 export const taskEventsSchema = z.object({ events: z.array(taskEventSchema) });
-export const statusSchema = z.object({ backend: z.string().nullable().optional() });
+// Ardent management status. Discard the entire optional report if it contains unsafe origins.
+const contexts = ['direct', 'scheduled', 'peer', 'mission', 'preview'] as const;
+const toolName = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
+const origin = z.string().max(300).refine(value => {
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) && url.origin === value && !url.hostname.includes('*');
+  } catch { return false; }
+}, 'Expected a canonical HTTP(S) origin without credentials, path, query or fragment');
+const origins = z.array(origin).max(64);
+const effect = z.enum(['read', 'memory-write', 'artifact-write', 'external-write']);
+const toolSummary = z.strictObject({ name: toolName, effect, extension: z.boolean(), origins: origins.nullable() });
+const AccessSummary = z.strictObject({
+  mode: z.enum(['enforced', 'unrestricted']),
+  isolation: z.enum(['codex-read-only', 'native']),
+  memory_scope: z.enum(['private', 'project']).nullable(),
+  extensions: z.array(z.string().regex(/^[A-Za-z0-9_.@/-]{1,128}$/)),
+  credentials: z.array(z.enum(['codex-account', 'model-api', 'memory', 'research', 'peer', 'telegram', 'mattermost', 'control-read'])),
+  destinations: z.array(z.strictObject({ service: z.enum(['model', 'memory', 'search', 'extraction', 'mattermost', 'telegram', 'control']), origin: origin.nullable() })),
+  contexts: z.array(z.strictObject({
+    context: z.enum(contexts), services: origins.nullable(), grants: z.record(toolName, origins).nullable(),
+    sampled_at: z.string().datetime().nullable(), tools: z.array(toolSummary), denied: z.array(toolName),
+  })),
+});
+export type AgentAccess = z.output<typeof AccessSummary>;
+export const statusSchema = z.object({
+  backend: z.string().nullable().optional(),
+  access: AccessSummary.optional().catch(undefined),
+});
 
 /** Provider and channel status: named entries whose fields the page lists as they come. */
 const entrySchema = z.record(z.string(), z.unknown());

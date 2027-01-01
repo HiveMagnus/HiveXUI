@@ -187,11 +187,45 @@ describe('Deliverable Review', () => {
     expect(sent('POST', `/deliverables/${item.id}/final`)[0]!.body).toEqual({ revision_id: REVISION_ID });
   });
 
-  it("says Word preview isn't available yet when the service cannot convert DOCX", async () => {
+  it('renders final Word text, headings and tables and comments on the stored cell paragraph', async () => {
+    item = deliverable({ name: 'Adventure book', revisions: [revision({ blob_sha256: sha, size: bytes.length, mime: DOCX_MIME })] });
+    serve(request => {
+      if (request.path === `/revisions/${REVISION_ID}/docx`) return {
+        source: { kind: 'revision', id: REVISION_ID }, blob_sha256: sha, codec: 'example', codec_version: '1.0.0', document_sha256: 'a'.repeat(64),
+        paragraphs: [{ id: 'h', text: 'Hillside 🏔' }, { id: 'p', text: 'North 42 m' }],
+        document: { format: 'studio-docx-v1', losses: [{ code: 'example', count: 1 }], blocks: [
+          { type: 'paragraph', heading: 1, id: 'h' }, { type: 'table', rows: [[['p']]] },
+        ] },
+      };
+      if (request.method === 'POST' && request.path === `/revisions/${REVISION_ID}/comments`)
+        return comment({ anchor: (request.body as { anchor: ReviewComment['anchor'] }).anchor });
+      return undefined;
+    });
+    const root = await open();
+    expect(root.querySelector('.review-docx [role="heading"]')?.textContent).toBe('Hillside 🏔');
+    expect(text(root)).toContain('Some Word features could not be converted.');
+    const cell = root.querySelector('.review-docx td p')!;
+    expect(cell.textContent).toBe('North 42 m');
+    await act(async () => {
+      const range = document.createRange();
+      range.setStart(cell.firstChild!, 0);
+      range.setEnd(cell.firstChild!, 5);
+      document.getSelection()!.removeAllRanges();
+      document.getSelection()!.addRange(range);
+      cell.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    });
+    await type(field('Comment', root), 'Check the direction.');
+    await click(button('Comment', root));
+    await settle();
+    expect(sent('POST', `/revisions/${REVISION_ID}/comments`)[0]!.body)
+      .toMatchObject({ anchor: { kind: 'docx', paragraph_id: 'p', start: 0, end: 5, quote: 'North' } });
+  });
+
+  it("says Word preview is unavailable when the service cannot convert DOCX", async () => {
     item = deliverable({ name: 'Adventure book', revisions: [revision({ blob_sha256: sha, size: bytes.length, mime: DOCX_MIME })] });
     serve((request) => (request.path === `/revisions/${REVISION_ID}/docx` ? Response.json({ error: { code: 'DOCX_CONVERTER_UNAVAILABLE', message: 'The canvas Word codec is not installed' } }, { status: 501 }) : undefined));
     const root = await open();
-    expect(text(root)).toContain("Word preview isn't available yet");
+    expect(text(root)).toContain("Word preview is unavailable");
     expect(button('Download', root.querySelector('.review-viewer')!)).toBeDefined();
     expect(text(root.querySelector('.review-composer')!)).toContain('Whole file');
   });

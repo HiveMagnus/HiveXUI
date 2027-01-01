@@ -6,6 +6,49 @@
   default to Ops. Keep existing full image digests for recovery. To build the
   compatibility fixture explicitly, select `HIVEXUI_EDITION=suite`.
 
+## [0.34.0]
+
+- Inspect installed skills and their enabled status for each Hermes profile in
+  Fleet, Hermes installations, Hermes profiles and Agent 360. Search the list
+  or filter by status. Named profiles without a report show “Not reported”.
+
+## [0.33.1]
+
+- Keep server-managed identity and enrollment fields out of the key editor. Use the Emberpath metadata revision to prevent stale writes. Show when both allowlists block inference.
+
+## [0.33.0]
+
+- Show Ardent access in Fleet and Studio so operators can review the permissions
+  an agent will receive before assigning work.
+- Edit Emberpath key restrictions and keep invalid key metadata visible after
+  identity verification so an administrator can correct it.
+- Refresh the Ardent client and the browser contracts for Emberpath, Oathweave,
+  Magnus and ArdentStudio.
+
+## [0.32.0]
+
+- Chat supports PDF and Word document uploads. Documents stay download-only in
+  the conversation and file views. Existing image previews remain available.
+- When you decline a sign-in request, the verified application receives the
+  cancellation so it can close the request.
+
+- Register a Hive node with its HTTPS origin. Independent machines keep a separate,
+  explicit management port. Invalid addresses no longer fall back to a direct listener.
+
+- Fleet overview now hides command, cron and file shortcuts from viewers.
+  Direct links retain their role checks. The [migration table](src/modules/magnus/PORTING.md#former-dashboard-pages)
+  lists the destination and access requirements of each former Magnus page.
+
+- Anomaly remediation can attach a generated runbook revision to the exact
+  proposal. The execution list directs operators to the signed approval bridge.
+
+- Memory operations shows the server's capabilities, job runbooks and evidence-linked review.
+  Provider comparisons and image descriptions require explicit permission and consent.
+  Engineering memory marks private projects as local-only.
+
+- Review Word deliverables as final text with headings and tables. Select one paragraph or
+  table-cell passage to add a comment. Download the original when a preview is unavailable.
+
 - Ops Actors can manage technical identities and recover enrollment receipts for an explicitly selected, authorized Agent server. Existing directory and product links are preserved.
 
 - The Actors screen reads enrollment and receipts from Oathweave without refreshing unrelated Emberpath data. Counts show each linked service.

@@ -25,7 +25,8 @@ import type {
 import { productPrefix } from "../../lib/transport";
 import { HiveApiError } from "../../lib/api-error";
 import { productEnabled } from "../../lib/runtime";
-import { chat, chatResource, json, reactionPath, safeId } from "./api";
+import { ChatAttachment } from "./attachment";
+import { chat, json, reactionPath, safeId } from "./api";
 import { createReconnector } from "./reconnect";
 import ChatAdministration from "./admin";
 import {
@@ -1213,27 +1214,7 @@ function ConnectedChat() {
                 ) : null}
                 <p>{post.message}</p>
                 {post.file_ids.map((id) => (
-                  <a
-                    key={id}
-                    href={chatResource("/files/" + safeId(id))}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {files[id] &&
-                      /^image\/(png|jpeg|gif|webp)$/.test(
-                        files[id].mime_type,
-                      ) && (
-                        <img
-                          className="chat-preview"
-                          src={chatResource(
-                            "/files/" + safeId(id) + "/preview",
-                          )}
-                          alt={files[id].name}
-                          loading="lazy"
-                        />
-                      )}
-                    {files[id]?.name || "Open attachment"}
-                  </a>
+                  <ChatAttachment key={id} id={id} file={files[id]} />
                 ))}
                 {reactions[post.id]?.length ? (
                 <footer className="chat-post-reactions">
@@ -1434,7 +1415,8 @@ function ConnectedChat() {
           <p id="chat-attachment-help" className="chat-attachment-help">
             Enter sends and Shift+Enter starts a new line. Type / for commands
             in a conversation with a bot. Drop files here, paste an image, or
-            choose files, up to 10 attachments.
+            choose files, up to 10 attachments. On supported servers, PDF and non-macro DOCX
+            files are download only, up to 10 MiB each.
           </p>
           {attachments[composerKey]?.error && (
             <p role="alert" className="error-banner">

@@ -5386,7 +5386,7 @@
   "info": {
     "description": "Centralized Identity & Access Management API for the Hive platform. Handles authentication (RS256 JWT), authorization (RBAC), user management, service accounts, audit logging, MFA, and password policies.",
     "title": "Hive IAM Core API",
-    "version": "2.13.0"
+    "version": "2.15.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5757,7 +5757,20 @@
     },
     "/api/v1/audit/stream": {
       "get": {
+        "description": "Starts at the current end of the log and sends each new event once, in (timestamp, id) order, as a `data:` line with the event as JSON. To resume after a reconnect, send the `id` of the last event received in `Last-Event-ID`; an unknown ID starts at the current end. Polling stops when the client disconnects.",
         "operationId": "streamAuditEvents",
+        "parameters": [
+          {
+            "description": "The `id` of the last event received; the stream resumes after it",
+            "in": "header",
+            "name": "Last-Event-ID",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

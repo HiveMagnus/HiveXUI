@@ -44,7 +44,7 @@ export const requestRevision = (projectId: string, body: { comment_ids: string[]
 export const listExports = (projectId: string, signal?: Signal) => studio.get(project(projectId, '/exports'), listExportsResponseSchema, { signal }).then((result) => result.exports);
 export const createExport = (projectId: string, deliverableIds: string[] | undefined, idempotencyKey?: Key) =>
   studio.post(project(projectId, '/exports'), exportResponseSchema, { body: deliverableIds ? { deliverable_ids: deliverableIds } : {}, idempotencyKey });
-/** 501 DOCX_CONVERTER_UNAVAILABLE until the Word codec package is published. */
+/** Read the stored final text and paragraph anchors. Older services may return 501. */
 export const getRevisionDocx = (revisionId: string, signal?: Signal) => studio.get(`/revisions/${segment(revisionId)}/docx`, docxDocumentResponseSchema, { signal });
 
 /** Large files take a while on a slow link. */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, Pencil, Plus, RefreshCw, Search, Trash2, Zap } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Pencil, Plus, RefreshCw, Search, Trash2, Zap } from 'lucide-react';
 import { Badge, Button, ConfirmDialog, EmptyState, IconButton, JsonBlock, PageHeader, DataTable, sortBy, sortTime, TextInput, Toggle, LoadingRows, ResourceError, Fact } from '@ui';
 import { cn } from '@lib/cn';
 import { formatTime } from '@lib/format';
@@ -10,11 +10,10 @@ import { useMagnusResource } from '../../../../api/use-resource';
 import { FxPanel, PageItem } from '../../../../effects';
 import Link, { useRouter, useSearchParams } from '../../../../navigation';
 import { ADMIN_ONLY, useMagnusSession, WRITE_ROLES } from '../../../../session';
-import { ActionConfirm } from '../../../../ui/action-confirm';
 import { severityTone } from '../../shared/severity';
 import { useSweep } from '../../shared/sweep';
 import { executionIsLive, executionTone, filterRules } from '../model';
-import { remediationApproveResponseSchema, remediationDeleteResponseSchema, remediationExecutionListResponseSchema, remediationRuleListResponseSchema, remediationRuleResponseSchema, type RemediationExecution, type RemediationRule } from '../schemas';
+import { remediationDeleteResponseSchema, remediationExecutionListResponseSchema, remediationRuleListResponseSchema, remediationRuleResponseSchema, type RemediationRule } from '../schemas';
 import { RuleDrawer } from './rule-drawer';
 
 const EXECUTION_PAGE = 50;
@@ -32,8 +31,6 @@ export default function RemediationPage() {
   const [drawer, setDrawer] = useState<{ rule: RemediationRule | null } | null>(null);
   const [deleting, setDeleting] = useState<RemediationRule | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const [approving, setApproving] = useState<RemediationExecution | null>(null);
-  const [approveBusy, setApproveBusy] = useState(false);
   async function confirmDelete() {
     if (!deleting) return;
     setDeleteBusy(true);
@@ -46,20 +43,6 @@ export default function RemediationPage() {
       toast.error('The rule could not be deleted', errorMessage(error));
     } finally {
       setDeleteBusy(false);
-    }
-  }
-  async function confirmApprove() {
-    if (!approving) return;
-    setApproveBusy(true);
-    try {
-      await magnus.post(`/remediation/executions/${segment(approving.id)}/approve`, remediationApproveResponseSchema);
-      toast.success('Plan approved');
-      await executions.refresh();
-    } catch (error) {
-      toast.error('The plan was not approved', errorMessage(error));
-    } finally {
-      setApproving(null);
-      setApproveBusy(false);
     }
   }
   const ruleList = rules.data?.data;
@@ -124,7 +107,7 @@ export default function RemediationPage() {
                             {execution.output ? <JsonBlock value={execution.output} /> : null}
                           </div>
                         </details>
-                        {execution.status === 'pending_approval' && canWrite ? <Button size="sm" className="mt-2" icon={<Check className="size-4" />} onClick={() => setApproving(execution)}>Approve displayed plan</Button> : null}
+                        {execution.status === 'pending_approval' && <p className="mt-2 text-sm">Use the signed approval bridge to review this exact plan and target. No command runs from this page.</p>}
                       </>
                     ),
                   },
@@ -135,8 +118,7 @@ export default function RemediationPage() {
         </PageItem>
       )}
       {drawer ? <RuleDrawer key={drawer.rule?.id ?? 'new'} rule={drawer.rule} takenNames={ruleList?.map(({ name }) => name) ?? []} onClose={() => setDrawer(null)} onSaved={() => void rules.refresh()} /> : null}
-      <ConfirmDialog open={!!deleting} title="Delete this rule?" message={deleting ? `${deleting.name} and its execution history are removed. This cannot be undone.` : ''} loading={deleteBusy} onConfirm={() => void confirmDelete()} onCancel={() => setDeleting(null)} />
-      <ActionConfirm open={!!approving} title="Approve this plan?" message="Approve the runbook plan displayed in this row." confirmLabel="Approve plan" loading={approveBusy} onConfirm={() => void confirmApprove()} onCancel={() => setApproving(null)} />
+      <ConfirmDialog open={!!deleting} title="Delete this rule?" message={deleting ? `${deleting.name} will be removed only if it has no execution history. Disable rules with history instead.` : ''} loading={deleteBusy} onConfirm={() => void confirmDelete()} onCancel={() => setDeleting(null)} />
     </div>
   );
 }

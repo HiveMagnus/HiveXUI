@@ -213,6 +213,7 @@ jobs:
           OPS: ${{ needs.publish.outputs.digest-ops }}
           AGENTS: ${{ needs.publish.outputs.digest-agents }}
         run: |
-          test -n "$OPS" && test -n "$AGENTS"
+          [[ "$OPS" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$AGENTS" =~ ^sha256:[0-9a-f]{64}$ ]]
           notes=$(printf 'Ops edition: `%s-ops@%s`\n\nAgents edition: `%s-agents@%s`\n' "$IMAGE" "$OPS" "$IMAGE" "$AGENTS")
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "$notes"

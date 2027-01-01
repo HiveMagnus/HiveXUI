@@ -440,6 +440,17 @@ export function createBrowserAuth(
             await json('/oauth/authorize', { ...parameters, consent: 'deny' });
           } catch (denied) {
             current();
+            // Oathweave's 403 denial puts the OAuth fields in the callback only.
+            // Accept this shape solely for the answer to an explicit refusal.
+            if (denied instanceof IdentityApiError && denied.status === 403 && denied.data.error === 'ACCESS_DENIED') {
+              const { redirectTo } = denied.data;
+              if (typeof redirectTo !== 'string' || !URL.canParse(redirectTo)) throw new Error('Invalid authorization response');
+              const fields = new URL(redirectTo).searchParams;
+              return capability(authorizationErrorRedirect(parameters, {
+                error: 'access_denied', error_description: fields.get('error_description'),
+                state: fields.get('state'), iss: fields.get('iss'), redirectTo,
+              }, config.issuer, ownSignIn()));
+            }
             const back = toApplication(denied);
             if (back) return back;
           }

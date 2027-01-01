@@ -354,6 +354,7 @@ export function Records({ view, onDecision }: Actions) {
   const current = all.find((x) => x.key === selected) ?? all[0];
   return (
     <>
+      {view.classification === 'private' && <p role="status">Private project · Local access only</p>}
       <details>
         <summary>Repository {view.repository.slice(0, 12)}</summary>
         <p>

@@ -354,7 +354,7 @@ Accepted, Rejected or Superseded.
 | Plain text, CSV, JSON | Text | A selected passage, by offsets and quote |
 | Images (PNG, JPEG, WebP, GIF, SVG) | An `<img>` from a `blob:` URL; SVG is never inlined | A dragged region, normalized; SVG regions also carry `viewBox` coordinates, and **Source** takes text comments |
 | PDF | pdf.js, a page at a time with selectable text and zoom | A selected quote on a page, or **Mark a region** and drag |
-| Word (.docx) | The service's conversion, as paragraphs | A selected passage inside one paragraph, by paragraph id |
+| Word (.docx) | Final body text, including headings and table cells | A selected passage inside one paragraph, by paragraph id |
 | Anything else | Name, type, size and **Download** | The whole file |
 
 **Renditions** (Studio 0.5.0, artifact transfer v2). When a revision has a preview that suits (HiveCommon
@@ -451,10 +451,9 @@ drops it.
 
 ## Known limits
 
-- **Word preview.** Word documents show as plain paragraphs from the service's conversion. The
-  page view waits for the canvas engine package to be published; comment anchors (paragraph ids)
-  will stay the same. When the service has no Word converter, Review says so and offers the
-  download.
+- **Word preview.** Studio shows final body text and table cells with stable paragraph anchors.
+  Download the original for page layout, images and Word markup. If conversion is unavailable,
+  you can still download the document and leave whole-file comments.
 - **HiveSkills install** needs a Magnus release with `skill-install` and its HiveSkills registry
   configured (`MAGNUS_ARDENT_HIVESKILLS_URL`); otherwise Install says what is missing. Only the
   stable channel's release is offered.

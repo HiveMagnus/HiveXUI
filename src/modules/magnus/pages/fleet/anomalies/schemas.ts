@@ -91,13 +91,6 @@ export const remediationExecutionListResponseSchema = z.object({
   data: z.object({ executions: z.array(remediationExecutionSchema), total: z.number() }),
 });
 
-export const remediationTriggerResponseSchema = z.object({
-  data: z.object({ executionId: z.string(), status: z.string() }),
-});
-
-/** The server answers an approval with a refusal or a body of no fixed shape. */
-export const remediationApproveResponseSchema = z.unknown();
-
 export type AnomalyEvent = z.output<typeof anomalyEventSchema>;
 export type AnomalySummary = z.output<typeof anomalySummarySchema>;
 export type AnomalyCorrelation = z.output<typeof anomalyCorrelationSchema>;

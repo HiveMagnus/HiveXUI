@@ -35,6 +35,32 @@ describe('external relying-party authorization',()=>{
   (await auth.approveAuthorization(request())).redirect(navigate);expect(navigate).toHaveBeenCalledWith(redirectTo);
   expect(send).toHaveBeenCalledTimes(2);expect(JSON.parse(String(send.mock.calls[1]?.[1]?.body))).toMatchObject({consent:'deny',state});
  });
+ it('handles the Oathweave 403 denial envelope only after a person declines consent', async () => {
+  unsubscribe = subscribeIdentityPrompts(prompt => { if (prompt?.kind === 'consent') prompt.resolve(false); });
+  const target = new URL(request().redirectUri);
+  target.search = new URLSearchParams({
+   error: 'access_denied', error_description: 'The user declined access', state, iss: config.issuer,
+  }).toString();
+  const refused = (redirectTo: string, status = 403) =>
+   Response.json({ error: 'ACCESS_DENIED', message: 'Authorization declined', redirectTo }, { status });
+  const attempt = (redirectTo: string, status = 403) => createBrowserAuth(config, async (_input, init) =>
+   JSON.parse(String(init?.body)).consent === 'deny'
+    ? refused(redirectTo, status)
+    : Response.json({ error: 'CONSENT_REQUIRED', clientName: 'Security', clientDescription: null, audience: 'cindertrace', scope: 'openid', permissions: [] }, { status: 403 })
+  ).approveAuthorization(request());
+  const navigate = vi.fn();
+  (await attempt(target.href)).redirect(navigate);
+  expect(navigate).toHaveBeenCalledExactlyOnceWith(target.href);
+  for (const invalid of [
+   target.href.replace('security.example.com', 'other.example.com'), target.href.replace('callback', 'other'),
+   target.href.replace(state, 'wrong'), target.href.replace('identity.example.com', 'other.example.com'),
+   target.href.replace('access_denied', 'login_required'), target.href + '&state=wrong', target.href + '&code=injected',
+   target.href + '#fragment', target.href + '&iss=other', target.href + '&error=other',
+   target.href.replace('callback', 'unexpected/../callback'), target.href.replace('&state=', '&old='),
+  ]) await expect(attempt(invalid)).rejects.toThrow('Invalid authorization response');
+  await expect(attempt(target.href, 500)).rejects.toThrow('Invalid authorization response');
+  await expect(createBrowserAuth(config, async () => refused(target.href)).approveAuthorization(request())).rejects.toThrow('Invalid authorization response');
+ });
  it('keeps a declined consent local when Oathweave does not return it to the application',async()=>{
   unsubscribe=subscribeIdentityPrompts(prompt=>{if(prompt?.kind==='consent')prompt.resolve(false);});
   const send=vi.fn<typeof fetch>().mockImplementation(async()=>Response.json({error:'CONSENT_REQUIRED',clientName:'Security',clientDescription:null,audience:'cindertrace',scope:'openid',permissions:[]},{status:403}));const auth=createBrowserAuth(config,send);

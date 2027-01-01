@@ -9,7 +9,7 @@ import { applyStoredFxLevel } from './effects';
 import { LiveBand } from './live/live-band';
 import { useLiveEvents } from './live/use-live-events';
 import Link, { MagnusNotFound, RouteParams, usePathname } from './navigation';
-import { matchRoute, type MagnusRoute } from './routes';
+import { matchRoute, routeRefusal, type MagnusRoute } from './routes';
 import { sessionStore } from './session-store';
 import { useMagnusSession } from './session';
 
@@ -67,8 +67,9 @@ function Page() {
   }, [path]);
   if (!found) return <Missing glitch title="Not found" message="This Magnus page does not exist here." />;
   const { route, params } = found;
-  if (route.capability === 'hermes' && !session.hermes) return <Missing title="Hermes is not enabled" message="This installation has not turned on Hermes Agent management." />;
-  if (route.roles && !session.can(route.roles)) return <Missing title="Not available for your role" message="Your Magnus role does not include this page." />;
+  const refusal = routeRefusal(route, session);
+  if (refusal === 'hermes') return <Missing title="Hermes is not enabled" message="This installation has not turned on Hermes Agent management." />;
+  if (refusal === 'role') return <Missing title="Not available for your role" message="Your Magnus role does not include this page." />;
   const Content = pageFor(route);
   return (
     <RouteParams.Provider value={params}>

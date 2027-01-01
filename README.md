@@ -33,7 +33,7 @@ beneath, plus Hive and System.
 | Hive | | Installation overview; Inbox, the HiveEvent feeds of every installed product (also the header bell); Incidents across Emberpath, Oathweave and HiveMem; the setup checklist for administrators (opened from the header nudge); and Agent 360 at `/agents`, one agent's view across Magnus, HiveMem, Studio, Cindertrace, Emberpath and HiveSkills (opened from agent links) |
 | Oathweave | `oathweave` | Overview, account security (password change, your own sessions, passkeys, MFA, recovery, consent and step-up), users, roles, service accounts, clients, sessions, system users, security and audit |
 | Oathweave: Actors (Suite) | `oathweave`, `emberpath`, `hivemem` | Agent enrollment. Needs all three products, because each enrollment links all three |
-| Oathweave: Actors (Ops) | `oathweave` | Select an active Agent server to review explicit subject roles. Links open with your own access on that server. When Oathweave confirms enrollment access, create, rotate, disable or recover identities on the selected server. Switching servers clears the form and receipts. |
+| Oathweave: Actors (Ops) | `oathweave` | Select an active Agent server to review explicit subject roles. Links open with your own access on that server. Enter the ID of an existing HiveMem workspace you administer. The implicit default workspace cannot be used. Oathweave coordinates credentials for Emberpath and HiveMem. For a partial or uncertain result, review the existing actor, recover the receipt and resume the recorded operation. Switching servers clears the form and receipts. |
 | Emberpath | `emberpath` | Routers, providers, routing, testing, traces, API keys and audit log |
 | HiveMem | `hivemem` | Memories, memory operations, workspaces and opt-in engineering memory |
 | HiveSkills | `hiveskills` | Skills catalogue, immutable releases, assignments, agent targets, distribution receipts, deployment jobs and registry audit; Signatures: pinned publisher and revocation keys, each release's signature status, the signed revocation list and the transparency log head (registry administrators) |
@@ -89,8 +89,12 @@ infrastructure credentials. Configure HTTPS and API routing in a separate ingres
 
 ### Editions
 
-New releases publish the Ops and Agents images. The full edition remains available as a compatibility fixture. `HIVEXUI_EDITION` chooses at build time, and the image takes the
-same choice as the build argument `EDITION`:
+Starting with the next release after 0.34.0, the release workflow publishes two images.
+Read the **Ops edition** and **Agents edition** entries in the release notes and pin
+the digest for each server. Automation that reads the former single `Image` entry
+must select the matching edition. Existing full-image tags and digests stay in place.
+
+Use `HIVEXUI_EDITION` for a source build or the `EDITION` build argument for Docker.
 
 | Edition | Name shown | Screens | Image |
 | --- | --- | --- | --- |
@@ -112,7 +116,16 @@ An existing full-edition installation should keep its exact digest until the ope
 has verified the two destinations, enrollment and credential recovery. For standalone
 Cindertrace use the product's managed upgrade. Preserve its local sign-in and gateway.
 Do not repoint the old image tag or change authenticated runtime `mode: "suite"`.
-For regression tests across the older route set, run `HIVEXUI_EDITION=suite npm run build`.
+
+For local Hive ingress tests, keep the image name and edition together. Build in this
+checkout, then run the test from the matching Hive checkout with its ingress image.
+
+| Test | Build here | Selection in Hive |
+| --- | --- | --- |
+| Ops ingress | `docker build -t hivexui-ops:candidate .` | `HIVEXUI_TEST_IMAGE=hivexui-ops:candidate npm run test:suite:ingress` |
+| Full compatibility and mixed Oathweave/Emberpath fixtures | `docker build --build-arg EDITION=suite -t hivexui:candidate .` | Keep the fixture's default `hivexui:candidate` |
+
+For a local full build without Docker, run `HIVEXUI_EDITION=suite npm run build`.
 
 Each edition is a folder under `src/editions` with the same files: its route table, its names and
 the few places where shared code reaches into one product. Shared code imports them as
@@ -122,41 +135,32 @@ holds a page its edition must not have (`src/editions/boundary.ts`).
 Hive 4 installs these editions: a tenant runs the Ops edition on its one Ops server and the Agents
 edition on each Agent server (`./hive.sh install --kind ops` or `--kind agents`). On the Ops
 server, **Agent servers** creates join tokens, approves join requests and assigns access. An Agent
-server's UI signs in through the Ops server (see [runtime.json](#runtimejson)). The suite edition
-serves Hive 3 suite installations until they move to Ops and Agent servers with the Hive suite 3
-split migration.
+server's UI signs in through the Ops server (see [runtime.json](#runtimejson)). For a historical Hive 3
+installation, keep the original full image, signed controller, configuration and backup together.
+The [Suite 3 split procedure is retired](https://github.com/HiveMagnus/Hive/blob/v4.3.0/deployment/SPLIT_MIGRATION.md).
+A new tenant needs fresh Ops and Agent installations.
 
 ### runtime.json
 
-Mount a public `/usr/share/nginx/html/runtime.json` in the static container:
+Mount a public `/usr/share/nginx/html/runtime.json` in the static container.
+For the default Ops image, list the installed Ops products and their registered clients.
+This minimal example enables Oathweave and Magnus.
 
 ```json
 {
   "schema": 1,
+  "edition": "ops",
+  "mode": "suite",
   "products": {
-    "emberpath": "/api/emberpath",
     "oathweave": "/api/oathweave",
-    "hivemem": "/api/hivemem",
-    "hiveskills": "/api/hiveskills",
-    "cindertrace": "/api/cindertrace",
-    "chattermost": "/api/chattermost",
-    "magnus": "/api/magnus",
-    "ardentstudio": "/api/ardentstudio",
-    "embermend": "/api/embermend"
+    "magnus": "/api/magnus"
   },
   "identity": {
     "issuer": "https://identity.example.com",
     "apiPrefix": "/api/oathweave",
     "clients": {
-      "emberpath": "hivexui-emberpath",
       "oathweave": "hivexui-oathweave",
-      "hivemem": "hivexui-hivemem",
-      "hiveskills": "hivexui-hiveskills",
-      "cindertrace": "hivexui-cindertrace",
-      "chattermost": "hivexui-chattermost",
-      "magnus": "hivexui-magnus",
-      "ardentstudio": "hivexui-ardentstudio",
-      "embermend": "hivexui-embermend"
+      "magnus": "hivexui-magnus"
     }
   }
 }
@@ -169,8 +173,7 @@ is, so an Ops server cannot come up with the Agents UI by mistake. Without it, a
 Write `"edition"` only for an `ops` or `agents` installation. A `suite` installation's
 `runtime.json` must not carry it: every HiveXUI image older than this field reads `runtime.json`
 strictly and refuses to start on a key it does not know, so a suite installation that carried
-`"edition"` could not roll back to an earlier image. The Ops and Agents images have no earlier
-version to roll back to.
+`"edition"` could not roll back to an earlier image. Keep each configuration with its matching edition.
 
 An optional `"trial": true` marks a trial that runs both servers on one machine. Every screen, sign-in
 included, then says that they share the machine and are not isolated. Leave it out everywhere else:
@@ -395,15 +398,34 @@ and retains that ID for retry after a failed response. Check the original queue 
 creating replacement work after a browser reload.
 
 Deep links use `?page=memories&memoryTab=sessions&workspace=default` (also `webhooks`, `graph`,
-`conflicts`, `consolidation`, `queue`); optional `session` and `webhook` IDs reopen permitted
+`conflicts`, `consolidation`, `queue`, `review`); optional `session` and `webhook` IDs reopen permitted
 records. Disabled operations explain the missing product permission. These workflows do not certify a
 production migration or enable cutover.
+
+### Review and inference
+
+In Memory operations, open **Review and inference**. Inspect a memory in the selected
+workspace and request suggestions. A human reviewer with `memories:review` can record
+a decision against the exact evidence. The source memory stays unchanged.
+
+The server lists available operations. Comparison needs `inference:compare`. Select two
+to four permitted aliases and confirm sending the typed prompt. Image descriptions need
+`inference:media` and accept a PNG or JPEG up to 512 KiB. Explicitly consent to sending
+the chosen image to the displayed provider. HiveMem stores its description with the
+reference. Removing the reference deletes that description. These actions use Emberpath
+and require separate server configuration and memory access.
+
+Keep the reference ID to reopen a description after reloading. In the original workspace,
+enter the ID in **Saved image reference** and select **Open saved description**. If the
+response was interrupted, check for a saved result before retrying. This read uses no
+provider. **Close reference** leaves the record intact. **Remove reference** asks for
+confirmation and requires write access.
 
 ### Engineering memory
 
 In the suite or Agents console, open **Agent memory → Engineering memory**. Select an
 enrolled project to review its source references, retention period, task checkpoints and
-lesson revisions. The opt-in preview supports synthetic projects. HiveMem must grant
+lesson revisions. Private projects are local-only and also require an explicit `engineering:private` grant. HiveMem must grant
 `engineering:read` explicitly and authorize the project and workspace. Ordinary memory
 search does not include these records.
 
@@ -444,11 +466,19 @@ explicitly rotating a replacement and updating the owning agent's protected conf
 
 ### Magnus
 
+To register a node on a Hive server with shared HTTPS callbacks, choose **Hive server**
+and enter the enrolled Agent server HTTPS origin or the Ops management origin. Include
+the console port when it differs from 443. Check the displayed host and port before
+submitting. Configure the signed callback relay on that installation. For an existing
+binding, use the Hive controller's reviewed migration instead of registering again.
+Choose **Independent machine** for a node without a Hive installation. Its direct
+management port defaults to 4100.
+
 With `magnus` in `products`, the fleet pages are the module at `/fleet`, signed in through Oathweave
 like every other product. See `src/modules/magnus/PORTING.md`.
 
-The module reads Magnus per-node credentials from Magnus 3.0.0 through Magnus 4. The vendored browser
-contract comes from the Magnus runtime reporting update at `ea92ed91cc01482ab1f5f22cb35722cd5bced74b` and includes reviewed Lucent provisioning,
+The module reads Magnus per-node credentials from Magnus 3.0.0 through Magnus 5.2.0. The vendored browser
+contract comes from Magnus 5.2.0 at `e81369378627409170a18a0be5c58bbe25387c50` and includes reviewed Lucent provisioning,
 the Emberpath client key routes and the captured-skill review routes.
 Nodes has a Node key column and, for
 administrators and operators, a Node credentials panel: the `NODE_AUTH_MODE` in force and whether it
@@ -494,9 +524,13 @@ module, which Magnus enrolls in HiveMem as its own Oathweave service identity (t
 no HiveMem token), installs the synthetic HiveSkills skill the bootstrap publishes from Agent Studio,
 applies a model change from Agent Studio's draft, and watches Magnus renew the agent's HiveMem
 credential: the stack issues one-hour credentials (`STUDIO_E2E_HIVEMEM_HOURS`), and the spec makes
-one due and restarts Magnus, whose renewal job runs at start. The only fixture is the model:
+one due and restarts Magnus, whose renewal job runs at start. The stack uses a fixture model in
 `e2e/stack/model/server.mjs`, a deterministic OpenAI-compatible streaming server with scripted
-replies and mission tool calls. Every secret and certificate is generated per run.
+replies and mission tool calls. The recovery test also arms a one-use fixture in the disposable
+node’s Ardent user service. It stops that gateway on either side of a synthetic write, checks its
+restart, verifies that the task waits for an operator, then confirms exactly one effect after
+a repeated decision request. The fixture is never loaded by a product image. Every secret and
+certificate is generated per run.
 
 ```bash
 npm run e2e:stack -- up      # build the images (once), start, enroll the node, deploy two agents
@@ -506,8 +540,8 @@ npm run e2e:stack -- down    # remove the stack's containers, volumes and run di
 
 Docker with Compose is required; without it the specs are skipped, so `npm run e2e` stays green
 where Docker is unavailable. `STUDIO_E2E_REQUIRED=1` makes it a gate instead: missing Docker, a stack
-that does not start (whose containers are then removed) and any skipped spec fail the run. A scenario
-declared with `test.fixme` (not written yet) is listed as not implemented and does not fail it. The
+that does not start (whose containers are then removed) and any skipped spec fail the run. This includes
+scenarios declared with `test.fixme`. The
 `Real-stack end-to-end` workflow (`.github/workflows/e2e-stack.yml`) runs it that way nightly and on
 demand, building the stack from every product's default branch. The token renewal check waits out
 one access token lifetime (15 minutes by default); `STUDIO_E2E_ACCESS_TTL=120` when starting a stack
@@ -563,3 +597,26 @@ and disappears with a notice when Oathweave answers 404 (passwordless sign-in tu
 
 Ask usage questions and share examples in [Hive Discussions](https://github.com/HiveMagnus/Hive/discussions).
 For a reproducible bug, [open an issue in HiveXUI](https://github.com/HiveMagnus/HiveXUI/issues/new/choose).
+
+### Proposing a generated runbook
+
+From an anomaly, select an enabled rule and optionally a generated runbook revision.
+Check the target and revision digest. The signed approval bridge presents the server's
+fixed command and its recovery limits for the final decision. Editing the draft
+invalidates approval. The execution list shows the plan, status and evidence.
+The UI cannot grant execution permission or turn a draft into a runnable shell file.
+
+### Agent access and inference policy
+
+Open **Fleet → Ardent → Overview** or **Agent Studio → Capabilities** for a profile.
+Both read the running profile's authenticated status through Magnus. The report
+distinguishes configured service origins and credential purposes from the tools
+selected on the last task in each context. Older runtimes have no report.
+Native extensions share the profile process. Read-only Codex settings apply
+to the model session and do not isolate these extensions.
+
+In the Emberpath client-key editor, **Restrict inference** requires model and
+provider allowlists in metadata. Include the resolved model. **Allow Jev shadow
+classification** authorizes processing by an external service, even for local
+model routes. Restricting either list or selecting metadata-only traces disables
+that option. Update Emberpath before using the new metadata fields.

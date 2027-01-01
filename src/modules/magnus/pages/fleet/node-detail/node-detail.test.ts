@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cockpitLink, cockpitUrl, detectedPlugins, detectedSkills, findInstallation, findPluginLabel, formatBytes, hermesDashboardAddress, parseRoleSteps, parseServices, parseSystemUpdates, parseWazuh, selfUpgradeReport, skillSummary, type HermesInstallation } from './node-data';
+import { cockpitLink, cockpitUrl, detectedPlugins, findInstallation, findPluginLabel, formatBytes, hermesDashboardAddress, parseRoleSteps, parseServices, parseSystemUpdates, parseWazuh, selfUpgradeReport, type HermesInstallation } from './node-data';
 import { computePersonality } from './personality';
 
 describe('values a node reports as JSON', () => {
@@ -110,16 +110,12 @@ describe('Hermes', () => {
     expect(findInstallation([installation({ nodeId: 'n', status: 'not_installed' })], node)).toBeNull();
     expect(findInstallation([], node)).toBeNull();
   });
-  it('reads skills and plugins from the raw status', () => {
-    const raw = installation({ rawStatus: { skills: [{ slug: 'a', category: null, source: 'local', enabled: true }, { slug: 'b', source: 'local', enabled: false }, 'junk'], plugins: [{ slug: 'web-search', pluginType: 'tool', version: '1', status: 'enabled' }, { slug: 'firecrawl', pluginType: 'tool', status: 'not enabled' }, { slug: 'browser', status: 'Enabled' }] } });
-    const skills = detectedSkills(raw);
-    expect(skillSummary(skills)).toBe('1 enabled / 2 total');
-    expect(skillSummary([])).toBe('0 synced');
+  it('reads plugins from the raw status', () => {
+    const raw = installation({ rawStatus: { plugins: [{ slug: 'web-search', pluginType: 'tool', version: '1', status: 'enabled' }, { slug: 'firecrawl', pluginType: 'tool', status: 'not enabled' }, { slug: 'browser', status: 'Enabled' }] } });
     const plugins = detectedPlugins(raw);
     expect(findPluginLabel(plugins, 'search')).toBe('web-search 1');
     expect(findPluginLabel(plugins, 'crawl')).toBe('browser');
     expect(findPluginLabel([], 'crawl')).toBe('none enabled');
-    expect(detectedSkills(installation({}))).toEqual([]);
   });
   it('shows a reachable address for a dashboard bound to every interface', () => {
     expect(hermesDashboardAddress(installation({}))).toBe('h:9119');

@@ -119,12 +119,22 @@ export function authorizationRedirect(request: PortalAuthorizationRequest, value
  */
 export function authorizationErrorRedirect(request: PortalAuthorizationRequest, value: unknown, issuer: string, own?: ConsoleSignIn): string {
   const input = validatePortalAuthorization(request, own);
-  const result = BrowserAuthorizationErrorResponseSchema.parse(value);
-  if (result.state !== input.state || result.iss !== issuer) throw new Error('Invalid authorization response');
-  const target = new URL(result.redirectTo);
-  const callback = new URL(input.redirectUri);
-  if (target.origin !== callback.origin || target.pathname !== callback.pathname || !result.redirectTo.startsWith(input.redirectUri) ||
-      target.searchParams.get('error') !== result.error || target.searchParams.get('state') !== input.state || target.searchParams.get('iss') !== issuer)
+  const parsed = BrowserAuthorizationErrorResponseSchema.safeParse(value);
+  if (!parsed.success) throw new Error('Invalid authorization response');
+  const result = parsed.data;
+  if (!input.state || result.state !== input.state || result.iss !== issuer || !URL.canParse(result.redirectTo))
     throw new Error('Invalid authorization response');
+  // Rebuild the complete callback to reject extra or repeated fields. Normalize
+  // equivalent query encodings such as %20 and + before comparing the two URLs.
+  const target = new URL(result.redirectTo);
+  if (target.href !== result.redirectTo) throw new Error('Invalid authorization response');
+  const callback = new URL(input.redirectUri);
+  callback.searchParams.set('error', result.error);
+  callback.searchParams.set('error_description', result.error_description);
+  callback.searchParams.set('state', input.state);
+  callback.searchParams.set('iss', issuer);
+  target.searchParams.sort();
+  callback.searchParams.sort();
+  if (target.href !== callback.href) throw new Error('Invalid authorization response');
   return result.redirectTo;
 }

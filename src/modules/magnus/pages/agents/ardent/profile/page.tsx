@@ -1,3 +1,4 @@
+import { AgentAccessReport } from './access';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Download, ExternalLink, RefreshCw } from 'lucide-react';
 import { Badge, Button, EmptyState, PageHeader, Select, statusTone, StatusDot, LoadingRows, ResourceError, Fact } from '@ui';
@@ -51,18 +52,22 @@ function TabBody<T>({ tab, name, render }: { tab: { data: T | undefined; loading
 }
 
 function OverviewTab({ nodeId, profileId, running, backend }: ProfileRef & { running: boolean | undefined; backend: string | null | undefined }) {
-  const tab = useMagnusResource(async (signal) => {
-    const [status, tasks] = await Promise.all([readResource(nodeId, profileId, 'status', statusSchema, signal), readResource(nodeId, profileId, 'tasks', taskListSchema, signal)]);
-    return { status, tasks: tasks.tasks };
-  });
+  const tab = useMagnusResource(signal => readResource(nodeId, profileId, 'status', statusSchema, signal), [nodeId, profileId]);
+  const activity = useMagnusResource(signal => readResource(nodeId, profileId, 'tasks', taskListSchema, signal), [nodeId, profileId]);
+  const tasks = activity.data?.tasks ?? [];
   return (
-    <TabBody tab={tab} name="This profile" render={({ status, tasks }) => (
+    <TabBody tab={tab} name="This profile" render={(status) => (
       <div className="grid gap-3 sm:grid-cols-3">
         <FxPanel padding="sm" hero fxTone={running ? 'success' : 'warning'}><Fact label="Runtime"><span className={cn('flex items-center gap-2 font-semibold', running ? 'glow-text-success text-success' : 'text-warning')}><StatusDot status={running ? 'RUNNING' : 'STOPPED'} />{running ? 'Connected' : 'Disconnected'}</span></Fact></FxPanel>
         <FxPanel padding="sm" hero><Fact label="Backend"><span className="font-semibold">{displayValue(status.backend ?? backend)}</span></Fact></FxPanel>
-        <FxPanel padding="sm" hero><Fact label="Recent tasks"><span className="num font-semibold">{tasks.length}</span></Fact></FxPanel>
+        <FxPanel padding="sm" hero><Fact label="Recent tasks"><span className="num font-semibold">{activity.data ? tasks.length : '—'}</span></Fact></FxPanel>
+        <FxPanel padding="sm" className="min-w-0 sm:col-span-3" title="Agent access" interactive={false}>
+          <AgentAccessReport access={status.access} />
+        </FxPanel>
         <FxPanel padding="sm" className="sm:col-span-3" title="Task activity" interactive={false}>
-          {tasks.length ? (
+          {activity.loading ? <LoadingRows /> : activity.error ? (
+            <ResourceError error={activity.error} title="Task activity could not be read" onRetry={() => void activity.refresh()} />
+          ) : tasks.length ? (
             <div className="grid gap-2">
               {tasks.slice(0, 5).map((task) => (
                 <div key={`${task.id}:${task.state}`} className="scan-sweep flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-sm">

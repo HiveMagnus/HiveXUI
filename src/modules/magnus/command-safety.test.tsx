@@ -16,6 +16,7 @@ import { destructiveWarning } from './pages/operations/commands/quick-actions';
 import CronPage from './pages/operations/cron/page';
 import FilesPage from './pages/operations/files/page';
 import GovernorPage from './pages/operations/governor-operations/page';
+import AnomalyDetailPage from './pages/fleet/anomalies/detail/page';
 import { DeployDrawer } from './pages/provisioning/library/drawers';
 import InstalledSkillsPage from './pages/provisioning/skills/page';
 import { sessionStore } from './session-store';
@@ -512,4 +513,43 @@ describe('other actions that change a host ask first', () => {
     expect(sent.mock.calls.map((call) => call[0])).toEqual(['/ops/maintenance/window-1/cancel']);
     await mounted.unmount();
   });
+});
+
+it('proposes the selected revision on the anomaly target without approving or issuing commands', async () => {
+  const draft = { name: 'check-host', sha256: 'a'.repeat(64) };
+  const stub = stubApi(req => {
+    const path = req.path.split('?')[0];
+    if (path === '/anomalies/event/fixture/correlation') return { success: true, data: {
+      anomaly: { id: 'fixture', nodeId: 'node-1', metric: 'cpu', value: 90, severity: 'warning', zScore: 3, createdAt: AT, resolved: false },
+      group: { anomalies: [], relatedCommands: [] },
+      analysis: { blastRadius: 'local', suspectedTriggers: [], recommendedActions: [], summary: 'Fixture' },
+    } };
+    if (path === '/assistant/conversations') return { success: true, data: { conversations: [] } };
+    if (path === '/remediation/executions') return { data: { executions: [], total: 0 } };
+    if (path === '/remediation/rules') return { data: [{ id: 'rule', name: 'Review uptime', description: '', metric: 'cpu',
+      severityThreshold: 'warning', agentDefinitionId: 'diagnostics.v1', input: '', cooldownMinutes: 30, maxConcurrentRuns: 1,
+      nodeFilter: null, enabled: true, createdAt: AT }] };
+    if (path === '/skills') return { success: true, data: [{ name: draft.name, draft: true, runbookRevision: draft, files: [], installations: [] }] };
+    if (path === '/remediation/trigger') return Response.json({ data: { executionId: 'request', orchestraRunId: null, status: 'pending_approval',
+      plan: { draft, nodeId: 'node-1', runbookVersion: 'diagnostics.v1', command: '/usr/bin/uptime', args: [], expiresAt: AT, timeoutSeconds: 60 } } }, { status: 201 });
+    return route(req, 'OPERATOR', SOFTWARE);
+  });
+  vi.stubGlobal('fetch', stub.request);
+  await sessionStore.load();
+  const view = await mount(<AnomalyDetailPage />, { anomalyId: 'fixture' });
+  try {
+    await settle();
+    const select = view.container.querySelector('select')!;
+    await act(async () => {
+      select.value = draft.sha256;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(view.container.textContent).toContain(draft.sha256);
+    expect(stub.mutations()).toEqual([]);
+    await click(button('Review uptime'));
+    expect(stub.mutations()).toEqual([{ method: 'POST', path: '/remediation/trigger',
+      body: { ruleId: 'rule', anomalyEventId: 'fixture', draft } }]);
+  } finally {
+    await view.unmount();
+  }
 });

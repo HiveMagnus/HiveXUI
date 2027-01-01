@@ -189,9 +189,11 @@
     padding-left: var(--space-3);
     border-left: 2px solid var(--color-border-strong);
   }
+  .review-docx table,
   .review-md__body table {
     border-collapse: collapse;
   }
+  .review-docx td,
   .review-md__body :is(td, th) {
     padding: var(--space-1) var(--space-2);
     border: 1px solid var(--color-border);
@@ -200,7 +202,35 @@
     font-family: var(--font-mono);
     font-size: var(--text-sm);
   }
+  .review-docx__note {
+    display: grid;
+    gap: var(--space-1);
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .review-docx [role='heading'] {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+  .review-docx [aria-level='1'] {
+    font-size: var(--text-2xl);
+  }
+  .review-docx table {
+    width: 100%;
+    margin-bottom: var(--space-3);
+  }
+  .review-docx td {
+    vertical-align: top;
+  }
+  .review-docx td p:last-child {
+    margin-bottom: 0;
+  }
   .review-docx__paragraph {
+    white-space: pre-wrap;
     margin: 0 0 var(--space-3);
   }
   ::highlight(review-comment) {

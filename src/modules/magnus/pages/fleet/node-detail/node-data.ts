@@ -177,12 +177,9 @@ export function cockpitLink(address: string): CockpitLink | null {
 
 export const cockpitUrl = (address: string): string | null => cockpitLink(address)?.href ?? null;
 
-const skillSchema = z.object({ slug: z.string(), category: z.string().nullable().optional(), source: z.string(), enabled: z.boolean() });
 const pluginSchema = z.object({ slug: z.string(), pluginType: z.string().optional().default(''), version: z.string().nullable().optional(), status: z.string(), metadata: z.object({ description: z.string().optional() }).optional() });
-export type HermesSkill = z.output<typeof skillSchema>;
 type HermesPlugin = z.output<typeof pluginSchema>;
 
-export const detectedSkills = (installation: HermesInstallation): HermesSkill[] => each(skillSchema, installation.rawStatus['skills']);
 export const detectedPlugins = (installation: HermesInstallation): HermesPlugin[] => each(pluginSchema, installation.rawStatus['plugins']);
 
 /** The installation on this node: by id, or for an unlinked one by its host. */
@@ -201,10 +198,6 @@ export function findPluginLabel(plugins: readonly HermesPlugin[], purpose: 'sear
     return purpose === 'search' ? /\b(search|web)\b/.test(haystack) : /\b(crawl|browser|firecrawl|browserbase|browser-use)\b/.test(haystack);
   });
   return match ? `${match.slug}${match.version ? ` ${match.version}` : ''}` : 'none enabled';
-}
-export function skillSummary(skills: readonly HermesSkill[]): string {
-  if (skills.length === 0) return '0 synced';
-  return `${skills.filter((skill) => skill.enabled).length} enabled / ${skills.length} total`;
 }
 const LOOPBACK_HOSTS = new Set(['', '0.0.0.0', '127.0.0.1', 'localhost', '::', '::1']);
 /** Where the dashboard listens, as the operator would reach it. It is shown, never embedded or opened from here. */

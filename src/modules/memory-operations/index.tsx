@@ -23,8 +23,10 @@ import {
 } from "../../components/ui";
 import { describeApiError } from '@lib/api-error';
 
+import { MemoryReview } from "./review";
+
 type Tab =
-  "sessions" | "webhooks" | "graph" | "conflicts" | "consolidation" | "queue";
+  "sessions" | "webhooks" | "graph" | "conflicts" | "consolidation" | "queue" | "review";
 const scopes: Record<Tab, string> = {
   sessions: "sessions:read",
   webhooks: "webhooks:read",
@@ -32,6 +34,7 @@ const scopes: Record<Tab, string> = {
   conflicts: "memories:read",
   consolidation: "memories:read",
   queue: "queue:read",
+  review: "memories:read",
 };
 const labels: Record<Tab, string> = {
   sessions: "Sessions",
@@ -40,6 +43,7 @@ const labels: Record<Tab, string> = {
   conflicts: "Conflicts",
   consolidation: "Consolidation",
   queue: "Queue",
+  review: "Review and inference",
 };
 const object = (value: string): Record<string, unknown> => {
   const parsed: unknown = JSON.parse(value);
@@ -72,6 +76,7 @@ export default function MemoryOperationsModule({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const [reviewVersion, setReviewVersion] = useState(0);
   const lock = useRef(false),
     generation = useRef(0);
   const [sessions, setSessions] = useState<Session[]>([]),
@@ -381,7 +386,7 @@ export default function MemoryOperationsModule({
         </div>
         <Button
           disabled={busy || !can(scopes[tab])}
-          onClick={() => void action(refresh, "Current view refreshed.")}
+          onClick={() => tab === "review" ? setReviewVersion(n => n + 1) : void action(refresh, "Current view refreshed.")}
         >
           Refresh {labels[tab].toLowerCase()}
         </Button>
@@ -394,6 +399,9 @@ export default function MemoryOperationsModule({
           </p>
         )}
       </Panel>
+      {can(scopes[tab]) && tab === "review" && (
+        <MemoryReview key={JSON.stringify([profile, workspace, reviewVersion])} profile={profile} workspace={workspace} />
+      )}
       {can(scopes[tab]) && tab === "sessions" && (
         <div className="page-grid page-grid--2">
           <Panel title="Session history">
@@ -1041,6 +1049,7 @@ export default function MemoryOperationsModule({
                   </span>
                 </button>
                 <div className="inline-actions">
+                  <Button disabled={busy} onClick={() => void action(async () => setJob(await api.runbook(id)))}>View runbook</Button>
                   <Button
                     disabled={
                       busy ||

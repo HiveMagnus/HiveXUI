@@ -22,7 +22,7 @@
 //                             uid differs from the images' 1000; the secrets are throwaway on a throwaway host)
 //   STUDIO_E2E_ACCESS_TTL     Oathweave's access token lifetime in seconds (default: Oathweave's own, 900), so the
 //                             console's token renewal spec can run in minutes
-// Only the model is a fixture (e2e/stack/model/server.mjs). Nothing here uses real credentials.
+// The scripted model and explicitly armed recovery write are fixtures. Credentials are disposable.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -247,7 +247,8 @@ function configure(port) {
     + line('MAGNUS_AGENT_PRIVILEGED', 'true') + line('MAGNUS_AGENT_SELF_UPGRADE', 'false') + line('MAGNUS_EXECUTION_SUPERVISOR_ENABLED', 'true')
     + line('AGENT_INSTALL_DIR', '/var/lib/magnus-agent') + line('ARDENT_OWNER_USER', 'ardent') + line('ARDENT_STAGED_PACKAGE', '/opt/ardent-stage/ardent-package.tgz'));
   // The Ardent gateways are user services; the owner's user manager gives them the stack's CA.
-  write(join(config, 'ardent-user-environment.conf'), line('NODE_EXTRA_CA_CERTS', '/etc/studio-e2e/ca.pem'), 0o644);
+  write(join(config, 'ardent-user-environment.conf'), line('NODE_EXTRA_CA_CERTS', '/etc/studio-e2e/ca.pem')
+    + line('NODE_OPTIONS', '--import=/etc/studio-e2e/recovery.mjs'), 0o644);
 
   write(join(config, 'ardentstudio.env'), line('NODE_ENV', 'production') + line('NODE_EXTRA_CA_CERTS', '/config/authority.pem')
     + line('ARDENT_STUDIO_HOST', '0.0.0.0') + line('ARDENT_STUDIO_PORT', '8097') + line('ARDENT_STUDIO_DATA', '/data') + identity

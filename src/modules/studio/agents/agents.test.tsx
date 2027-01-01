@@ -41,6 +41,12 @@ let view: Mounted | undefined;
 
 /** The agent's node, as Magnus relays it. */
 const node: Record<string, unknown> = {
+  status: { backend: 'llamacpp', access: {
+    mode: 'enforced', isolation: 'native', credentials: ['memory'], extensions: ['example'], memory_scope: 'private',
+    destinations: [{ service: 'memory', origin: 'https://memory.example.com' }],
+    contexts: [{ context: 'scheduled', services: [], grants: { lookup: ['https://search.example.com'] }, sampled_at: AT,
+      tools: [{ name: 'lookup', extension: true, effect: 'read', origins: ['https://search.example.com'] }], denied: ['post'] }],
+  } },
   'identity/soul': { text: 'Calm and exact.', revision: SHA('a') },
   'identity/identity': { text: 'Story lead.', revision: SHA('b') },
   'identity/soul/history': { history: [{ name: 'SOUL.md.2026-11-01', revision: SHA('9') }] },
@@ -242,6 +248,10 @@ describe('Preview', () => {
       return node[request.path.slice(NODE.length + 1)];
     };
     const root = await open(`/studio/p/${PROJECT_ID}/agents/${REF}?tab=capabilities`);
+    expect(text(root)).toContain('Task policy active');
+    expect(text(root)).toContain('https://memory.example.com');
+    expect(text(root)).toContain('Blocked by policy · post');
+    expect(text(root)).toContain('Read · Extension');
     expect(text(root)).toContain('Disabled — applies after restart');
     expect(text(root)).toContain('Enabled — applies after restart');
     // research is enabled in the configuration, so its switch turns it off.

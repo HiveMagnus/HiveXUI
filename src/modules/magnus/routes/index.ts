@@ -2,7 +2,7 @@ import { agentsRoutes } from './agents';
 import { fleetRoutes } from './fleet';
 import { operationsRoutes } from './operations';
 import { provisioningRoutes } from './provisioning';
-import type { MagnusRoute } from './types';
+import type { ConsoleRole, MagnusRoute } from './types';
 
 export type { ConsoleRole, MagnusCapability, MagnusRoute } from './types';
 
@@ -44,3 +44,10 @@ export function matchRoute(path: string, routes: readonly MagnusRoute[] = MAGNUS
 
 /** Whether a console path has been ported. Use it to offer a link only once it can be followed. */
 export const hasRoute = (path: string): boolean => matchRoute(path.split(/[?#]/, 1)[0]!) !== null;
+
+/** The overview shortcuts and direct navigation share the session's role and capability checks. */
+export function routeRefusal(route: MagnusRoute, session: { role: ConsoleRole | null; hermes: boolean }): 'hermes' | 'role' | null {
+  if (route.capability === 'hermes' && !session.hermes) return 'hermes';
+  if (route.roles && (!session.role || !route.roles.includes(session.role))) return 'role';
+  return null;
+}

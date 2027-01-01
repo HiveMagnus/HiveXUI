@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { CINDERTRACE_PAGES, SECURITY_PREFIX } from '../../../lib/route-pages';
+import { matchSubroute } from '../../../lib/route-table';
+import { toConsolePath, toFleetHref } from '../paths';
 import { describe, expect, it } from 'vitest';
 import { activeMagnusNavPath, MAGNUS_NAV, visibleMagnusNav } from '../nav';
 import { fleetRoutes } from './fleet';
-import { hasRoute, MAGNUS_ROUTES, matchRoute, type MagnusRoute } from './index';
+import { hasRoute, MAGNUS_ROUTES, matchRoute, routeRefusal, type MagnusRoute } from './index';
 
 const load = async () => ({ default: () => null });
 const route = (path: string): MagnusRoute => ({ path, title: path, load });
@@ -37,19 +41,48 @@ describe('the route files', () => {
     const lists = MAGNUS_ROUTES.filter((item) => !item.path.includes(':')).map((item) => item.path);
     expect(lists.filter((path) => !listed.has(path))).toEqual([]);
   });
-  // Operator workflows in Magnus 3ea3dd9. PORTING.md accounts for the other eleven pages.
-  it('keeps every migrated dashboard path reachable', () => {
-    const paths = [
-      '/', '/anomalies', '/anomalies/example', '/anomalies/remediation', '/api-docs',
-      '/application-operations', '/ardent', '/ardent/installations', '/ardent/profiles', '/ardent/profiles/example',
-      '/audit', '/codex', '/codex/installations', '/commands', '/cron',
-      '/files', '/fleet-map', '/fleet-readiness', '/fleet-timeline', '/governor/operations',
-      '/hermes-drift', '/incidents', '/library', '/logs', '/mission-control',
-      '/nodes', '/nodes/example', '/notifications', '/orchestra', '/orchestra/installations',
-      '/orchestra/profiles', '/retention', '/roles', '/rollouts', '/skills',
-      '/webhooks', '/webhooks/example', '/webhooks/new',
-    ];
-    for (const path of paths) expect(hasRoute(path), path).toBe(true);
+  it('accounts for every former page and compares its role grant with the public migration table', () => {
+    const guide = readFileSync(new URL('../PORTING.md', import.meta.url), 'utf8');
+    const pages = [...guide.matchAll(/^\| `(\/[^\n`]*)` \| `([^\n`]+)` \| ([^|\n]+) \|$/gm)];
+    expect(pages).toHaveLength(49);
+    expect(new Set(pages.map(row => row[1])).size).toBe(49);
+    const mapped = new Set<string>();
+    const retired: string[] = [];
+    const counts = { ADMIN: 0, OPERATOR: 0, VIEWER: 0, Cindertrace: 0, Oathweave: 0 };
+    const example = (path: string) => path.replace(/\[(\w+)\]/g, 'sample-$1');
+    for (const [, previous, target, access] of pages) {
+      const source = example(previous!);
+      const destination = example(target!);
+      if (access === 'None') {
+        retired.push(source);
+        expect(target).toBe('Retired');
+        expect(hasRoute(source)).toBe(false);
+      } else if (access === 'Oathweave') {
+        expect([source, destination]).toEqual(['/login', 'Suite sign-in']);
+        expect(hasRoute(source)).toBe(false);
+        counts.Oathweave++;
+      } else if (access === 'Cindertrace') {
+        expect(hasRoute(source)).toBe(false);
+        expect(toFleetHref(source)).toBe(destination);
+        expect(matchSubroute(SECURITY_PREFIX, CINDERTRACE_PAGES, destination), destination).toBeTruthy();
+        counts.Cindertrace++;
+      } else {
+        expect(toFleetHref(source), source).toBe(destination);
+        const found = matchRoute(toConsolePath(destination));
+        expect(found, destination).toBeTruthy();
+        const path = previous!.replace(/\[(\w+)\]/g, ':$1');
+        expect(found!.route.path).toBe(path === '/webhooks/new' ? '/webhooks/:id' : path);
+        mapped.add(found!.route.path);
+        for (const role of ['ADMIN', 'OPERATOR', 'VIEWER'] as const) {
+          const allowed = !routeRefusal(found!.route, { role, hermes: true });
+          expect(allowed, role + ' ' + source).toBe(access!.split(' ').includes(role));
+          if (allowed) counts[role]++;
+        }
+      }
+    }
+    expect(counts).toEqual({ ADMIN: 38, OPERATOR: 29, VIEWER: 26, Cindertrace: 8, Oathweave: 1 });
+    expect(retired).toEqual(['/hermes-security', '/orchestra/web-gateway']);
+    expect(MAGNUS_ROUTES.filter(route => !mapped.has(route.path)).map(route => route.path)).toEqual(['/orchestra/skill-captures']);
     expect(matchRoute('/webhooks/new')?.params).toEqual({ id: 'new' });
     expect(hasRoute('/nodes?page=2')).toBe(true);
   });

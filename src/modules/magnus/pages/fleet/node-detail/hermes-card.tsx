@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Bot, MousePointerClick, Puzzle, Search } from 'lucide-react';
-import { Badge, Drawer, statusTone, DataTable, sortBy, type Tone } from '@ui';
+import { MousePointerClick, Search } from 'lucide-react';
+import { Badge, statusTone, type Tone } from '@ui';
 import { formatTime } from '@lib/format';
 import { FxPanel } from '../../../effects';
-import { detectedPlugins, findPluginLabel, hermesDashboardAddress, skillSummary, type HermesInstallation, type HermesSkill } from './node-data';
+import { ProfileSkills } from '../../agents/orchestra/profile-skills';
+import { detectedPlugins, findPluginLabel, hermesDashboardAddress, type HermesInstallation } from './node-data';
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -33,7 +34,7 @@ function HiveMemTokenStatus({ configuration }: { configuration: NonNullable<Herm
  * What the node's Hermes Agent reports. Its dashboard address is shown, not opened: nothing from a node is
  * embedded in the console. Deployment from here is gone, because POST /hermes/deploy is retired.
  */
-export function HermesCard({ installation, skills, onShowSkills }: { installation: HermesInstallation | null; skills: readonly HermesSkill[]; onShowSkills: () => void }) {
+export function HermesCard({ installation }: { installation: HermesInstallation | null }) {
   if (!installation) {
     return (
       <FxPanel title="Hermes Agent" description="No Hermes Agent installed or found">
@@ -72,59 +73,15 @@ export function HermesCard({ installation, skills, onShowSkills }: { installatio
             <Badge tone={configuration?.hiveMemConfigured ? 'success' : 'warning'}>{configuration?.memoryProvider ?? 'not configured'}</Badge>
             {configuration ? <HiveMemTokenStatus configuration={configuration} /> : null}
           </Item>
-          <Item label="Skills">
-            <button type="button" className="role-chip role-chip--button inline-flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-60" disabled={skills.length === 0} onClick={onShowSkills}>
-              <Puzzle aria-hidden="true" className="size-4" />{skillSummary(skills)}
-            </button>
-          </Item>
           <Item label="Last sync"><span className="num text-xs">{formatTime(installation.lastSyncedAt)}</span></Item>
         </dl>
         {configuration?.modelBaseUrl ? <p className="m-0 text-xs text-text-muted">Base URL: <span className="font-mono break-all">{configuration.modelBaseUrl}</span></p> : null}
         {configuration?.configPath ? <p className="m-0 text-xs text-text-muted">Config: <span className="font-mono break-all">{configuration.configPath}</span></p> : null}
-        <div className="flex flex-wrap items-center gap-2">
-          {(installation.profiles ?? []).slice(0, 6).map((profile) => <span key={profile.id} className="role-chip inline-flex items-center gap-1"><Bot aria-hidden="true" className="size-3" />{profile.name}</span>)}
-          {(installation.profiles?.length ?? 0) === 0 ? <span className="text-sm text-text-muted">No profiles synced</span> : null}
+        <div className="grid gap-2">
+          <h4 className="m-0 text-sm font-medium">Skills by profile</h4>
+          <ProfileSkills installation={installation} />
         </div>
       </div>
     </FxPanel>
-  );
-}
-
-function Tile({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 rounded-control border border-border bg-surface-sunken p-3">
-      <p className="m-0 text-xs text-text-muted">{label}</p>
-      <div className="mt-1">{children}</div>
-    </div>
-  );
-}
-
-export function SkillsDrawer({ open, nodeName, skills, onClose }: { open: boolean; nodeName: string; skills: readonly HermesSkill[]; onClose: () => void }) {
-  const enabled = skills.filter((skill) => skill.enabled).length;
-  const sources = [...new Set(skills.map((skill) => skill.source))].filter(Boolean).join(', ') || 'unknown';
-  const sorted = [...skills].sort((left, right) => Number(right.enabled) - Number(left.enabled) || left.slug.localeCompare(right.slug));
-  return (
-    <Drawer open={open} title="Hermes skills" eyebrow={`${enabled} enabled on ${nodeName}`} onClose={onClose}>
-      <div className="grid gap-4">
-        <div className="grid grid-cols-2 gap-3">
-          <Tile label="Enabled"><span className="num text-lg font-semibold">{enabled}</span></Tile>
-          <Tile label="Total"><span className="num text-lg font-semibold">{skills.length}</span></Tile>
-          <div className="col-span-2"><Tile label="Sources"><span className="font-mono text-sm break-all">{sources}</span></Tile></div>
-        </div>
-        <DataTable
-          label="Hermes skills on this node"
-          rows={sorted}
-          rowKey={(skill) => `${skill.slug}-${skill.source}`}
-          className="max-h-[55vh]"
-          rowClassName={() => "fx-rail"}
-          columns={[
-            { key: 'skill', header: 'Skill', className: 'font-mono', cell: (skill) => skill.slug, sort: sortBy((skill) => skill.slug) },
-            { key: 'category', header: 'Category', className: 'text-text-muted', cell: (skill) => skill.category ?? 'uncategorized', sort: sortBy((skill) => skill.category ?? "uncategorized") },
-            { key: 'source', header: 'Source', className: 'text-text-muted', cell: (skill) => skill.source, sort: sortBy((skill) => skill.source) },
-            { key: 'status', header: 'Status', cell: (skill) => <Badge tone={skill.enabled ? 'success' : 'neutral'}>{skill.enabled ? 'enabled' : 'disabled'}</Badge>, sort: sortBy((skill) => (skill.enabled ? "enabled" : "disabled")) },
-          ]}
-        />
-      </div>
-    </Drawer>
   );
 }
