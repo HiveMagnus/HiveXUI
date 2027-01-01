@@ -1294,6 +1294,29 @@ kbd.key {
   transform: translateX(1.125rem);
 }
 
+/* ===== HERMES PROFILE SKILLS ===== */
+.hermes-skills-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-strong);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+.hermes-skills-link:hover,
+.hermes-skills-link:focus-visible {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+}
+.table-wrap table.hermes-skill-table {
+  min-width: 0;
+  table-layout: fixed;
+}
+
 /* ===== TABLES ===== */
 .table-wrap {
   min-width: 0;

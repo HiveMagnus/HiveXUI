@@ -4,6 +4,7 @@ import { errorMessage } from '../../../../api/errors';
 import { HERMES_POLL_MS } from '../../../../api/rate-gate';
 import { useMagnusResource } from '../../../../api/use-resource';
 import { FxPanel, PageItem } from '../../../../effects';
+import { ProfileSkills } from '../profile-skills';
 import { useMagnusSession } from '../../../../session';
 import { AgentPageLink } from '../../../../../agents/link';
 import { groupProfiles, HermesStatus, installLabel, isDetected, readInstallations, readProfiles } from '../shared';
@@ -60,6 +61,7 @@ export default function HermesProfilesPage() {
                             <Fact label="Model">{profile.modelSummary ?? 'unknown'}</Fact>
                             <Fact label="API server"><Badge tone={profile.apiServerEnabled ? 'success' : 'neutral'}>{profile.apiServerEnabled ? `enabled:${profile.apiServerPort ?? '?'}` : 'disabled'}</Badge></Fact>
                           </div>
+                          <div className="mt-3"><ProfileSkills installation={installation} profiles={linked} profile={profile} /></div>
                         </div>
                       ))}
                       {linked.length === 0 ? <p className="m-0 rounded-control border border-border bg-surface-sunken p-4 text-sm text-text-muted">No profiles were reported by this running Hermes Agent.</p> : null}

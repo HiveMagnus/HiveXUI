@@ -94,6 +94,18 @@ verify terminal open, output, close and the audit record. Also verify a refused 
 a gateway-disabled installation. Record only aggregate outcomes, with no tokens, terminal
 output, command results or host details in shared reports.
 
+### Hermes skill inventory
+
+Open a profile's skill count on a fleet node, in Hermes installations or in Hermes profiles.
+The drawer switches between profiles on the same installation. Agent 360 also shows the
+selected Hermes profile on its Skills tab. Search by skill name, category or source and
+filter by enabled state. The display is read-only.
+
+The default profile uses the installation's latest `rawStatus.skills`. A named profile uses
+its own `metadata.skills` in `rawStatus.profiles`. A missing report stays unavailable. An
+empty list means the profile reported zero skills. Entries without a usable name or a
+boolean enabled state are excluded and counted in the drawer.
+
 ## Maintaining the module
 
 For historical comparisons, read files at their recorded revision. Keep source hashes in
