@@ -27,10 +27,11 @@ export function ProfileSkills({ installation, profiles = installation.profiles ?
         const name = item?.name ?? 'Installation';
         return (
           <button key={item?.id ?? ''} className="hermes-skills-link" type="button" aria-haspopup="dialog"
-            aria-label={`Skills for ${name} on ${label}, ${summary}`} onClick={() => setSelection(item?.id ?? '')}>
+            onClick={() => setSelection(item?.id ?? '')}>
             <Puzzle aria-hidden="true" className="size-4 shrink-0 text-accent" />
             <span className="min-w-0 flex-1 text-left font-medium wrap-anywhere">{profile ? 'Skills' : name}</span>
             <span className="num text-xs text-text-muted">{summary}</span>
+            <span className="sr-only">{profile ? `for ${name}` : 'skills'} on {label}</span>
             <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
           </button>
         );

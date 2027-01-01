@@ -25,7 +25,10 @@ test('operators can inspect and filter each profile without leaking the previous
   await page.route('**/api/magnus/orchestra/installations', (route) => route.fulfill({ json: { success: true, data: [installation] } }));
   await page.route('**/api/magnus/orchestra/profiles', (route) => route.fulfill({ json: { success: true, data: profiles } }));
   await page.goto('/fleet/orchestra/profiles');
-  const trigger = page.getByRole('button', { name: /Skills for research/ });
+  const trigger = page.getByRole('button', { name: /Skills 1 enabled \/ 2 total for research/ });
+  await expect(trigger).toBeVisible();
+  const labels = await new AxeBuilder({ page }).include('.hermes-skills-link').withRules(['label-content-name-mismatch']).analyze();
+  expect(labels.violations.map((v) => v.id)).toEqual([]);
   await trigger.click();
   const drawer = page.getByRole('dialog', { name: 'Hermes skills' });
   const select = drawer.getByRole('combobox', { name: 'Profile' });
