@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## [0.34.0]
+
+- Inspect installed skills and their enabled status for each Hermes profile in
+  Fleet, Hermes installations, Hermes profiles and Agent 360. Search the list
+  or filter by status. Named profiles without a report show “Not reported”.
+
 ## [0.33.1]
 
 - Keep server-managed identity and enrollment fields out of the key editor. Use the Emberpath metadata revision to prevent stale writes. Show when both allowlists block inference.
